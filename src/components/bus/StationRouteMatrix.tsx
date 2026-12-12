@@ -14,13 +14,12 @@ import { routeHref, routeStatus } from "./model";
 import { RouteBadge } from "./RouteBadge";
 import { Cars } from "./BusMarker";
 import { DirectionPager } from "./DirectionPager";
-import { EXIT_MS, FADE, MARK_DELAY } from "./motion";
+import { EXIT_MS, FADE } from "./motion";
 
 const ROW = 52; // 每列高度
 const COL = 60; // 每條路線欄寬
 const C = ROW / 2; // 站點中心
 const DOT = 14; // 一般站點圓點
-const GAP = 16; // 行駛中的車（半徑 8 縮到 7）和站（半徑 7）之間留 2px
 const PAD_B = 12; // 卡片下緣內距
 const ICON = 20; // 站名左邊預留給「離你最近的站」定位圖示的寬度
 
@@ -155,7 +154,7 @@ function RouteRail({ rows, state, spots, known, closed }: { rows: number[]; stat
       {rows.map((row) => (
         <StationDot key={row} top={yOf(row)} mark={state.get(row)} />
       ))}
-      <Cars spots={spots} ys={ys} gap={GAP} known={known} />
+      <Cars spots={spots} ys={ys} known={known} />
     </div>
   );
 }
@@ -168,8 +167,8 @@ function StationDot({ top, mark }: { top: number; mark?: Mark }) {
         "absolute left-1/2 z-[1] rounded-full transition-[background-color,box-shadow]",
         on ? "bg-primary-light shadow-[0_0_8px_var(--color-primary-light)]" : "bg-surface shadow-dimple",
       )}
-      // 車到站時，亮綠等車蓋上來才退
-      style={{ top: top - DOT / 2, width: DOT, height: DOT, marginLeft: -DOT / 2, transitionDuration: `${FADE}ms`, transitionDelay: `${on ? MARK_DELAY.arriving : mark === "stop" ? MARK_DELAY.stop : 0}ms` }}
+      // 和車、膠囊同一刻換，不延遲
+      style={{ top: top - DOT / 2, width: DOT, height: DOT, marginLeft: -DOT / 2, transitionDuration: `${FADE}ms` }}
     />
   );
 }

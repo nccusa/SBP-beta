@@ -258,7 +258,7 @@ function Track({ loop, T, marks, cars, dot }: { loop: Loop; T: number; marks: (M
       {loop.nodes.map(([x, y], k) => {
         // 起站和返程終點是同一個點
         const mark = k === 0 && marks[N] !== undefined && marks[0] !== "stop" ? marks[N] : marks[k];
-        return <StopDot key={k} mark={mark} sync className="absolute z-[1]" style={{ left: x - DOT / 2, top: y - DOT / 2, scale: dot / DOT }} />;
+        return <StopDot key={k} mark={mark} className="absolute z-[1]" style={{ left: x - DOT / 2, top: y - DOT / 2, scale: dot / DOT }} />;
       })}
     </div>
   );
@@ -331,7 +331,7 @@ function LoopCar({ car, loop, T, badge }: { car: Car; loop: Loop; T: number; bad
       </svg>
       <span ref={body} className="absolute left-0 top-0 z-[2] block size-0">
         <span ref={dot} className="absolute block">
-          <StopGlow ring={ring} size={CAR} still>
+          <StopGlow ring={ring} size={CAR}>
             <img src={busIcon} alt="" width={12.5} height={12.5} />
           </StopGlow>
         </span>

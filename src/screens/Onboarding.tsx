@@ -146,10 +146,10 @@ const DEMO_C: Computed = { queue: "", isClosed: false, notYet: false, diff: 4, b
 
 type Step = { bus: LiveBus; hold: number };
 const at = (i: number, onStop: boolean): LiveBus => ({ id: "demo", no: "2", dir: "up", stop: DEMO_STOPS[i], onStop });
-// 停站多停一下；每一步都比動效本身（TRAVEL）長，前一個動作一定做完才換下一步
+// 停站多停一下：車依資料間隔滑行，進站後還有約半秒停在站上，看得出「停靠」
 const SCRIPT: Step[] = DEMO_STOPS.flatMap((_, i) => [
-  { bus: at(i, true), hold: TRAVEL + 1400 },
-  ...(i < DEMO_STOPS.length - 1 ? [{ bus: at(i, false), hold: TRAVEL + 1100 }] : []),
+  { bus: at(i, true), hold: TRAVEL + 2300 },
+  ...(i < DEMO_STOPS.length - 1 ? [{ bus: at(i, false), hold: TRAVEL + 1300 }] : []),
 ]);
 
 /** 依劇本推進；App 切到背景時暫停。一輪結束先淡出，換新的一輪再淡入（不倒著滑回起點） */
@@ -182,13 +182,8 @@ function useScript() {
 
 function Demo() {
   const { step, round, fading } = useScript();
-  // 圖例跟著車「看起來」的樣子亮：出發時外型馬上開始變，所以立刻亮「在兩站之間」；
-  // 到站時綠點滑進下一站（TRAVEL）才換回「停在這一站」
-  const [shown, setShown] = useState<"stop" | "move">("stop");
-  useEffect(() => {
-    const t = setTimeout(() => setShown(step.bus.onStop ? "stop" : "move"), step.bus.onStop ? TRAVEL : 0);
-    return () => clearTimeout(t);
-  }, [step]);
+  // 圖例和車、站點同一刻換
+  const shown = step.bus.onStop ? "stop" : "move";
   const row = (on: boolean) => cn("flex items-center gap-3 text-start transition-opacity duration-300", on ? "opacity-100" : "opacity-35");
   return (
     <div className="flex items-center gap-4">

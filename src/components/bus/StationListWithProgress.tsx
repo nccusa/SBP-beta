@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { Cars } from "./BusMarker";
 import { ArrivalSlot, type Arrival } from "./ArrivalStatus";
 import { BusTypeIndicator } from "./BusTypeIndicator";
-import { FADE, MARK_DELAY } from "./motion";
+import { FADE } from "./motion";
 import { MARK_TEXT, marksOf, type BusSpot, type Mark } from "./realtime";
 
 export const ROW = 58; // 一列的高度
@@ -16,7 +16,6 @@ const STEP_GAP = 22; // 列間：10 + 分隔線 2 + 10
 const STEP = ROW + STEP_GAP; // 相鄰兩站中心的距離
 const RAIL_X = 15; // 軸線左緣（20px 站點置中於 x=17）
 const PAD = { x: 16, top: 20, bottom: 16 };
-const GAP = 20; // 行駛中的車（半徑 8）和站（半徑 10）之間留 2px
 
 export type Departure = { big: string; small?: string; sr?: string };
 
@@ -53,7 +52,7 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
       {stops.map((name, i) => {
         const mark = marks[i];
         const arrival: Arrival | null = mark
-          ? { tone: ARRIVAL[mark], big: MARK_TEXT[mark], sr: "公車", delay: MARK_DELAY[mark] }
+          ? { tone: ARRIVAL[mark], big: MARK_TEXT[mark], sr: "公車" }
           : i === 0 && departure
             ? { tone: "idle", ...departure }
             : null;
@@ -78,7 +77,7 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
       })}
       <li aria-hidden="true" className="contents">
         <div className="pointer-events-none absolute w-1" style={{ left: PAD.x + RAIL_X, top: PAD.top + CENTER }}>
-          <Cars spots={spots} ys={ys} gap={GAP} known={known} tag={(n) => <BusTypeIndicator count={n} />} />
+          <Cars spots={spots} ys={ys} known={known} tag={(n) => <BusTypeIndicator count={n} />} />
         </div>
       </li>
     </ol>
@@ -86,8 +85,8 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
 }
 
 /** Figma realtimeBusState：站點的內凹圓點；車正開往這一站時亮綠 2（和首頁路線圖一致） */
-/** sync：和車、膠囊同一刻換，不延遲（環線用） */
-export function StopDot({ mark, sync, className, style }: { mark?: Mark; sync?: boolean; className?: string; style?: CSSProperties }) {
+/** 和車、膠囊同一刻換，不延遲 */
+export function StopDot({ mark, className, style }: { mark?: Mark; className?: string; style?: CSSProperties }) {
   const on = mark === "arriving";
   return (
     <span
@@ -96,7 +95,7 @@ export function StopDot({ mark, sync, className, style }: { mark?: Mark; sync?: 
         on ? "bg-primary-light shadow-[0_0_8px_var(--color-primary-light)]" : "bg-surface shadow-dimple",
         className,
       )}
-      style={{ ...style, transitionDuration: `${FADE}ms`, transitionDelay: `${sync ? 0 : on ? MARK_DELAY.arriving : mark === "stop" ? MARK_DELAY.stop : 0}ms` }}
+      style={{ ...style, transitionDuration: `${FADE}ms`, }}
     />
   );
 }

@@ -33,12 +33,9 @@ const CONSTS: [file: string, find: string, label: string][] = [
   ["src/logic.ts", "QUEUE_SWITCH =", "平日 3 路排隊側切換"],
   ["src/geo.ts", "MARK_METERS =", "標「離你最近的站」距離上限"],
   ["src/geo.ts", "NEAR_METERS =", "自動選方向距離上限"],
-  ["src/components/bus/motion.ts", "MOVE =", "離站、進站的快慢（彈簧）"],
   ["src/components/bus/motion.ts", "TRAIL =", "車身後的線收進車裡的快慢"],
-  ["src/components/bus/motion.ts", "GLIDE =", "兩站之間依 GPS 前進的快慢"],
-  ["src/components/bus/motion.ts", "MARK_DELAY =", "各站標示換狀態的先後"],
+  ["src/components/bus/motion.ts", "GLIDE_SLACK =", "車依資料間隔滑行（多留的時間比例）"],
   ["src/components/bus/motion.ts", "SLIDE =", "換方向滑動"],
-  ["src/components/bus/motion.ts", "PULSE =", "停靠光暈週期"],
   ["src/components/bus/motion.ts", "FADE =", "狀態換色、換字"],
 ];
 
