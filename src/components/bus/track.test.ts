@@ -77,4 +77,10 @@ describe("彈簧", () => {
     expect(n.x - at.x).toBeLessThan(2);
   });
   it("從背景回來（時間差很大）直接到位", () => expect(atRest(step({ x: 0, v: 50 }, 100, GLIDE, 60), 100, 0.1)).toBe(true));
+  it("環線：停在終點的車接著停在起站時是同一顆，不是一顆淡出、一顆淡入", () => {
+    const prev: Car[] = [{ id: "A", at: 9, onStop: true, key: 1 }];
+    const { cur, gone } = trackCars(prev, [{ id: "B", at: 0, onStop: true }], 9, true, () => 2, true);
+    expect(cur).toEqual([{ id: "B", at: 0, onStop: true, key: 1 }]);
+    expect(gone).toEqual([]);
+  });
 });

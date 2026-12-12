@@ -126,12 +126,15 @@ export function rowMarks(r: Route, marks: (Mark | undefined)[]): ({ mark: Mark; 
   return out;
 }
 
-/** 車的目標：head 車、tail 剛離開的站、goal 這個方向的終點（車前方的線畫到這裡），都是沿圈的長度；a 是 1（在）或 0（不在） */
-export function loopTarget(c: Car, loop: Loop, T: number, gap: number) {
+/**
+ * 車的目標：head 車、tail 剛離開的站、goal 這個方向的終點（車前方的線畫到這裡），都是沿圈的長度；a 是 1（在）或 0（不在）。
+ * 行駛中的車照實際進度放在兩站之間（站心到站心，含轉角），不壓縮兩端：離站從站心起步、進站滑進站心，中間不會跳一段。
+ */
+export function loopTarget(c: Car, loop: Loop, T: number) {
   const N = loop.stops.length - 1;
   const from = loop.stops[c.at];
-  const room = c.at < N ? loop.stops[c.at + 1] - from - 2 * gap : 0;
-  const head = c.onStop || c.at >= N ? from : from + gap + room * (c.f ?? 0.5);
+  const room = c.at < N ? loop.stops[c.at + 1] - from : 0;
+  const head = c.onStop || c.at >= N ? from : from + room * (c.f ?? 0.5);
   if (c.exit) return { head, tail: from, goal: head, a: 0 };
   return { head, tail: from, goal: c.at < T ? loop.stops[T] : loop.total, a: 1 };
 }

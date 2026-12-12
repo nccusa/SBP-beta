@@ -7,7 +7,7 @@
 // 畫面完全由 head（車）、tail（線尾）、a（在不在）三個值決定，每一格都能從當下接到新目標。
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { cn } from "@/lib/utils";
-import { DEPART, EXIT_MS, GLIDE, MOVE, PRESENCE, PULSE, TRAIL, atRest, clamp01, frameTime, loopTiming, onFrame, prefersReducedMotion, step, type Spring } from "./motion";
+import { DEPART, EXIT_MS, GLIDE, GLIDE_FIRST, GLIDE_MAX, GLIDE_MIN, GLIDE_SLACK, MOVE, PRESENCE, PULSE, TRAIL, atRest, clamp01, frameTime, glideStep, loopTiming, onFrame, prefersReducedMotion, step, type Spring } from "./motion";
 import type { BusSpot } from "./realtime";
 import { carOrigin, carTarget, progressOf, trackCars, type Car } from "./track";
 
@@ -15,12 +15,13 @@ const GLOW = 16; // 綠點直徑，蓋滿 14px 的站點
 const DOCK = 12; // 離站中心多近開始算「停好」（px）
 
 /** 綠點：純 CSS，以圓心對稱；脈動是一圈細環，全站同一拍 */
-export function StopGlow({ className, ring, size = GLOW, children }: { className?: string; ring?: Ref<HTMLSpanElement>; size?: number; children?: ReactNode }) {
+export function StopGlow({ className, ring, size = GLOW, still, children }: { className?: string; ring?: Ref<HTMLSpanElement>; size?: number; still?: boolean; children?: ReactNode }) {
   const [timing] = useState(() => loopTiming(PULSE));
   return (
     <span className={cn("relative block", className)} style={{ width: size, height: size }}>
       <span ref={ring} className="absolute inset-0">
-        <span className="stop-ring absolute inset-0 rounded-full" style={timing} />
+        {/* still：不脈動，停靠時只有一圈固定的外框 */}
+        <span className={cn("absolute rounded-full", still ? "stop-ring-still -inset-[5px]" : "stop-ring inset-0")} style={still ? undefined : timing} />
       </span>
       <span className="stop-core absolute inset-0 grid place-items-center rounded-full">{children}</span>
     </span>
@@ -28,17 +29,17 @@ export function StopGlow({ className, ring, size = GLOW, children }: { className
 }
 
 /** 依每次的資料回傳帶固定 key 的車；離開的車多留一下把離場演完 */
-export function useCars(spots: BusSpot[], last: number, known: boolean): Car[] {
+export function useCars(spots: BusSpot[], last: number, known: boolean, loop = false): Car[] {
   const seq = useRef(0);
   const prev = useRef<{ cars: Car[]; known: boolean } | null>(null);
   const sig = spots.map((s) => `${s.id}:${s.at}${s.onStop ? "s" : "m"}${s.f ?? ""}`).join(",");
   const res = useMemo(() => {
     const p = prev.current;
-    const r = trackCars(p?.cars ?? [], spots, last, !!p?.known && known, () => ++seq.current);
+    const r = trackCars(p?.cars ?? [], spots, last, !!p?.known && known, () => ++seq.current, loop);
     // 畫面剛打開時車本來就在那裡，不演出現
     return p ? r : { ...r, cur: r.cur.map((c) => ({ ...c, enter: undefined })) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sig, last, known]);
+  }, [sig, last, known, loop]);
   const [leaving, setLeaving] = useState<Car[]>([]);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   useLayoutEffect(() => {
@@ -93,18 +94,23 @@ type Pose<K extends string> = Record<K, number>;
  * speed：各個值的彈簧快慢；moved 表示這次換了路段（離站、進站、離場），同一段路上的新 GPS 是 false。
  * settle：換目標前調整目前的值（環線繞完一圈時把長度接回起點）。
  */
-export function useMotion<K extends string>({ origin, to, leg, speed, paint, settle }: {
+export function useMotion<K extends string>({ origin, to, leg, speed, paint, settle, glide }: {
   origin: Pose<K>;
   to: Pose<K>;
   leg: string;
   speed: (k: K, moved: boolean) => number;
   paint: (v: Pose<K>) => void;
   settle?: (v: Pose<K>) => Pose<K>;
+  /**
+   * 這個值這次改用等速滑行：用「上一筆到這一筆資料隔了多久」走完這段，剛好在下一筆資料來時到位。
+   * 資料一筆接一筆來時車一直以真實的速度在動，不會先慢後快（彈簧追不上、換段時突然衝過去）。
+   */
+  glide?: (k: K) => boolean;
 }) {
   const keys = Object.keys(to) as K[];
   const map = <T,>(f: (k: K) => T) => Object.fromEntries(keys.map((k) => [k, f(k)])) as Record<K, T>;
   // 目前畫面的值（位置＋速度）；只在第一次用 origin
-  const cur = useRef<{ v: Record<K, Spring>; leg: string }>({ v: map((k) => ({ x: origin[k], v: 0 })), leg: "" });
+  const cur = useRef<{ v: Record<K, Spring>; leg: string; at: number; every: number; frame: number }>({ v: map((k) => ({ x: origin[k], v: 0 })), leg: "", at: 0, every: GLIDE_FIRST, frame: 0 });
   const draw = () => paint(map((k) => cur.current.v[k].x));
   useLayoutEffect(() => {
     const moved = cur.current.leg !== leg;
@@ -119,12 +125,25 @@ export function useMotion<K extends string>({ origin, to, leg, speed, paint, set
       return false;
     };
     if (prefersReducedMotion()) return void land();
+    // 資料的間隔：第一筆用即時資料的輪詢間隔；之後取實際間隔。隔太久（例如停站很久才離站）不算，沿用上一個估計
+    const t0 = performance.now();
+    const since = (t0 - cur.current.at) / 1000;
+    if (cur.current.at && since <= GLIDE_MAX) cur.current.every = Math.max(GLIDE_MIN, since);
+    cur.current.at = t0;
+    // 滑行的速度：從目前畫面上的位置算起（不是從上一筆資料的位置），比資料間隔多留一點時間，
+    // 正常情況下下一筆資料總是在車到位之前就來，車不會走走停停
+    const vel = map((k) => (glide?.(k) ? Math.abs(to[k] - cur.current.v[k].x) / (cur.current.every * GLIDE_SLACK) : null));
     draw();
-    let last = performance.now();
+    // 換目標時接著上一個動畫的時鐘走：新資料進來的那一格車照常前進，不會停一格
+    let last = t0 - cur.current.frame < 100 ? cur.current.frame : t0;
     return onFrame((now) => {
       const dt = frameTime(now - last);
       last = Math.max(last, now);
-      const n = map((k) => step(cur.current.v[k], to[k], speed(k, moved), dt));
+      cur.current.frame = last;
+      const n = map((k): Spring => {
+        const u = vel[k];
+        return u === null ? step(cur.current.v[k], to[k], speed(k, moved), dt) : glideStep(cur.current.v[k], to[k], u, dt);
+      });
       cur.current.v = n;
       if (keys.every((k) => atRest(n[k], to[k], k === "a" ? 0.005 : 0.1))) return land();
       draw();

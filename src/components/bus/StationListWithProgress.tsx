@@ -86,7 +86,8 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
 }
 
 /** Figma realtimeBusState：站點的內凹圓點；車正開往這一站時亮綠 2（和首頁路線圖一致） */
-export function StopDot({ mark, className, style }: { mark?: Mark; className?: string; style?: CSSProperties }) {
+/** sync：和車、膠囊同一刻換，不延遲（環線用） */
+export function StopDot({ mark, sync, className, style }: { mark?: Mark; sync?: boolean; className?: string; style?: CSSProperties }) {
   const on = mark === "arriving";
   return (
     <span
@@ -95,7 +96,7 @@ export function StopDot({ mark, className, style }: { mark?: Mark; className?: s
         on ? "bg-primary-light shadow-[0_0_8px_var(--color-primary-light)]" : "bg-surface shadow-dimple",
         className,
       )}
-      style={{ ...style, transitionDuration: `${FADE}ms`, transitionDelay: `${on ? MARK_DELAY.arriving : mark === "stop" ? MARK_DELAY.stop : 0}ms` }}
+      style={{ ...style, transitionDuration: `${FADE}ms`, transitionDelay: `${sync ? 0 : on ? MARK_DELAY.arriving : mark === "stop" ? MARK_DELAY.stop : 0}ms` }}
     />
   );
 }

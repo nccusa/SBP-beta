@@ -15,7 +15,7 @@ export const progressOf = (s: Pick<BusSpot, "at" | "onStop">) => s.at + (s.onSto
  * last：這個方向最後一站的索引。continuous：上一次也有即時資料；
  * 沒有的話（第一筆、或剛從中斷恢復）不能說車是「剛開進來」或「剛開走」。
  */
-export function trackCars(prev: Car[], next: BusSpot[], last: number, continuous: boolean, newKey: () => number): { cur: Car[]; gone: Car[] } {
+export function trackCars(prev: Car[], next: BusSpot[], last: number, continuous: boolean, newKey: () => number, loop = false): { cur: Car[]; gone: Car[] } {
   const pool = [...prev];
   const take = (f: (p: Car) => boolean) => {
     const i = pool.findIndex(f);
@@ -24,7 +24,8 @@ export function trackCars(prev: Car[], next: BusSpot[], last: number, continuous
   const matched = next.map((s) => [s, take((p) => p.id === s.id)] as const);
   const cur = matched.map(([s, same]): Car => {
     // 依班表推定停在起站的車，等真的車回報了就由它接手，不是一台消失、另一台出現
-    const p = same ?? (s.at === 0 ? take((q) => !!q.presumed) : undefined);
+    // 環線的起站和返程終點是同一點：停在終點的車和接著停在起站的車畫成同一顆，不是一顆淡出、一顆淡入
+    const p = same ?? (s.at === 0 ? (take((q) => !!q.presumed) ?? (loop ? take((q) => q.at === last && q.onStop && !next.some((n) => n.id === q.id)) : undefined)) : undefined);
     if (!p) return { ...s, key: newKey(), enter: continuous && s.at === 0 ? "start" : "place" };
     // GPS 會飄：同一段路上只往前，不倒退
     const sameLeg = p.at === s.at && !p.onStop && !s.onStop;

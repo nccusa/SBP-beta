@@ -230,19 +230,29 @@
     opacity: 0;
   }
 }
+/* 環線的車停靠時：一圈固定的外框，不脈動 */
+.stop-ring-still {
+  box-shadow: 0 0 0 2px var(--figma-primary);
+}
 /* ── 行駛中車身後的線：起點（剛離開的站）淡、車身端實，看得出從哪來、往哪去 ── */
 .car-trail {
   background: linear-gradient(to bottom, #59cc9540, var(--figma-primary) 75%);
 }
 /* ── 膠囊換字：時間由 motion.ts 的 FADE 給 ── */
+/* 交叉淡化：新字一開始就快速浮現、舊字先撐住再淡出，過程中至少一組字清楚可讀，不會閃一下空白 */
 .swap-in {
   animation: swap ease-out backwards;
 }
 .swap-out {
-  animation: swap ease-out reverse forwards;
+  animation: swap-out ease-in forwards;
 }
 @keyframes swap {
   from {
+    opacity: 0;
+  }
+}
+@keyframes swap-out {
+  to {
     opacity: 0;
   }
 }

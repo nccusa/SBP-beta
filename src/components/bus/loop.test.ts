@@ -34,8 +34,13 @@ describe("環線", () => {
   });
   it("車前方的線：去程到折返站，停在折返站就改畫返程", () => {
     const [, l] = shapes[4];
-    expect(loopTarget({ ...car, at: 2, onStop: true }, l, 5, 18).goal).toBe(l.stops[5]);
-    expect(loopTarget({ ...car, at: 5, onStop: true }, l, 5, 18).goal).toBe(l.total);
+    expect(loopTarget({ ...car, at: 2, onStop: true }, l, 5).goal).toBe(l.stops[5]);
+    expect(loopTarget({ ...car, at: 5, onStop: true }, l, 5).goal).toBe(l.total);
+  });
+  it("行駛中的車照實際進度放在站心之間：剛離站貼著站心、快到站貼著下一站心", () => {
+    const [, l] = shapes[4];
+    expect(loopTarget({ ...car, at: 2, onStop: false, f: 0 }, l, 5).head).toBeCloseTo(l.stops[2]);
+    expect(loopTarget({ ...car, at: 2, onStop: false, f: 1 }, l, 5).head).toBeCloseTo(l.stops[3]);
   });
 });
 
