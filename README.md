@@ -2,15 +2,13 @@
 
 政大校園公車 1、2、3 路的即時位置、下一班發車、排隊位置，以及平日／假日班表與乘車規定。
 
-- 網站：https://rnccu.github.io/SBP-beta/
-- 開發用檢視頁：https://rnccu.github.io/SBP-beta/admin.html
-- 環線版測試頁：https://rnccu.github.io/SBP-beta/loop.html
+網站：https://rnccu.github.io/SBP-beta/
 
 政大學生會 NCCUSA 製作，Design by Open NCCU。
 
 ## 技術
 
-React 19、Tailwind CSS v4、Vite。`npm run build` 把每個頁面各輸出成單一檔案（`dist/index.html`、`dist/admin.html`、`dist/loop.html`），字型從 jsDelivr 載入。沒有後端，即時位置由瀏覽器直接讀公開資料。
+React 19、Tailwind CSS v4、Vite。`npm run build` 把每個頁面各輸出成單一檔案，字型從 jsDelivr 載入。沒有後端，即時位置由瀏覽器直接讀公開資料。
 
 ## 使用
 
@@ -33,16 +31,6 @@ npm run build    # 產生 dist/
 | `#route-1`、`#route-2`、`#route-3` | 一條路線的即時位置與班表 |
 | `#info`（`#ride` 直接捲到乘車規定） | 班表與規定、定位與隱私、資料來源 |
 
-## 測試模式
-
-- `?test`：出現測試面板，可調時間與平日／假日，位置改用模擬資料。
-- `?test=10:15`：直接以該時間開啟；加 `&day=weekend` 當作假日。
-- `?onboarding`：強制顯示介紹頁。
-
-環線版測試頁 `loop.html` 的開關在頁面最下面：切換真實／模擬資料、改時間與速度、換版型。也能用網址指定：`loop.html?test=10:17&day=weekend&view=clip#route-2`。
-
-模擬資料是同步產生的，測不到「資料還沒回來」「抓取失敗」這類情況，改這些行為時要用真實資料驗證。
-
 ## 即時位置
 
 判斷規則、時效與抓取時段見 [docs/bus-position-logic.md](docs/bus-position-logic.md)。總務處更改路線或站點時，要同步更新 `src/live.ts` 的 `STOP` 對照表（測試會檢查站名是否對得上）。
@@ -63,5 +51,4 @@ npm run build    # 產生 dist/
 - `src/geo.ts`：站牌座標、最近的站、定位偏好
 - `src/components/bus/vehicles.ts`：車輛模型，所有畫面共用
 - `src/components/bus/`、`src/screens/`：元件與頁面
-- `src/admin/`：開發用檢視頁
 - `src/styles.css`：設計 token；規範見 `DESIGN.md`
