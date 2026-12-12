@@ -205,7 +205,7 @@
   }
 }
 
-/* ── 停靠中綠點（綠 1）：圓心對稱的光暈＋凸起高光；脈動是一圈細環，全站同一拍（animation-delay 由 motion.ts 的 loopTiming 對齊） ── */
+/* ── 停靠中綠點（綠 1）：圓心對稱的光暈＋凸起高光；停靠時外面一圈固定的外框，不脈動 ── */
 .stop-core {
   background: var(--figma-primary);
   box-shadow:
@@ -215,23 +215,6 @@
     inset -1px -1px 2px #0000001f;
 }
 .stop-ring {
-  box-shadow: 0 0 0 2px var(--figma-primary);
-  opacity: 0;
-  animation: stop-ring cubic-bezier(0.2, 0.6, 0.3, 1) infinite; /* 週期由 motion.ts 的 PULSE 給 */
-}
-@keyframes stop-ring {
-  0% {
-    transform: scale(1);
-    opacity: 0.55;
-  }
-  70%,
-  100% {
-    transform: scale(2.4);
-    opacity: 0;
-  }
-}
-/* 環線的車停靠時：一圈固定的外框，不脈動 */
-.stop-ring-still {
   box-shadow: 0 0 0 2px var(--figma-primary);
 }
 /* ── 行駛中車身後的線：起點（剛離開的站）淡、車身端實，看得出從哪來、往哪去 ── */
@@ -257,7 +240,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .stop-ring,
   .swap-in {
     animation: none;
   }

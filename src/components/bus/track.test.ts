@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { GLIDE, MOVE, TRAVEL, atRest, step } from "./motion";
+import { TRAIL, atRest, glideStep, step } from "./motion";
 import { carOrigin, carTarget, trackCars, type Car } from "./track";
 import type { BusSpot } from "./realtime";
 
 const ys = [0, 50, 100, 150];
 const LAST = 3;
-const GAP = 16;
 let k = 0;
 const track = (prev: Car[], next: BusSpot[], continuous = true) => trackCars(prev, next, LAST, continuous, () => ++k);
 const stop = (id: string, at: number): BusSpot => ({ id, at, onStop: true });
@@ -46,15 +45,34 @@ describe("認車", () => {
 describe("位置", () => {
   const car = (s: BusSpot, o: Partial<Car> = {}): Car => ({ ...s, key: 1, ...o });
   it("停靠在站上；行駛中在兩站之間，線連回剛離開的站", () => {
-    expect(carTarget(car(stop("A", 1)), ys, GAP)).toEqual({ head: 50, tail: 50, a: 1 });
-    expect(carTarget(car(move("A", 1, 0)), ys, GAP)).toEqual({ head: 66, tail: 50, a: 1 });
-    expect(carTarget(car(move("A", 1, 1)), ys, GAP)).toEqual({ head: 84, tail: 50, a: 1 });
-    expect(carTarget(car(move("A", 1)), ys, GAP).head).toBe(75);
+    expect(carTarget(car(stop("A", 1)), ys)).toEqual({ head: 50, tail: 50, a: 1 });
+    expect(carTarget(car(move("A", 1, 0)), ys)).toEqual({ head: 50, tail: 50, a: 1 });
+    expect(carTarget(car(move("A", 1, 1)), ys)).toEqual({ head: 100, tail: 50, a: 1 });
+    expect(carTarget(car(move("A", 1)), ys).head).toBe(75);
   });
   it("開進來從起站上方，開出去到終點下方，訊號中斷留在原地", () => {
-    expect(carOrigin(car(stop("A", 0), { enter: "start" }), ys, GAP).head).toBeLessThan(0);
-    expect(carTarget(car(stop("A", LAST), { exit: "end" }), ys, GAP)).toMatchObject({ a: 0, head: 170 });
-    expect(carTarget(car(stop("A", 1), { exit: "lost" }), ys, GAP)).toEqual({ head: 50, tail: 50, a: 0 });
+    expect(carOrigin(car(stop("A", 0), { enter: "start" }), ys).head).toBeLessThan(0);
+    expect(carTarget(car(stop("A", LAST), { exit: "end" }), ys)).toMatchObject({ a: 0, head: 170 });
+    expect(carTarget(car(stop("A", 1), { exit: "lost" }), ys)).toEqual({ head: 50, tail: 50, a: 0 });
+  });
+});
+
+describe("滑行", () => {
+  const glide = (want: number, ms: number, from = { x: 0, v: 0 }, to = 100) => {
+    const out = [from];
+    for (let t = 0; t < ms; t += 16) out.push(glideStep(out[out.length - 1], to, want, 0.016));
+    return out;
+  };
+  it("速度平順：每格變化有限，停在目標上不越過、不回彈", () => {
+    const g = glide(60, 4000);
+    expect(g[g.length - 1]).toEqual({ x: 100, v: 0 });
+    expect(Math.max(...g.map((s) => s.x))).toBeLessThanOrEqual(100);
+    for (let i = 1; i < g.length; i++) expect(Math.abs(g[i].v - g[i - 1].v)).toBeLessThan(8);
+  });
+  it("快到目標時減速，不是全速撞停", () => {
+    const g = glide(60, 4000);
+    const i = g.findIndex((s) => s.x === 100);
+    expect(Math.abs(g[i - 1].v)).toBeLessThan(10);
   });
 });
 
@@ -64,19 +82,12 @@ describe("彈簧", () => {
     for (let t = 0; t < ms; t += 16) out.push(step(out[out.length - 1], to, w, 0.016));
     return out;
   };
-  it("進站動作在 TRAVEL 內看起來到位，不衝過頭", () => {
-    const r = run(MOVE, TRAVEL);
+  it("線收進車裡：不衝過頭", () => {
+    const r = run(TRAIL, 1500);
     expect(r[r.length - 1].x).toBeGreaterThan(95);
     expect(Math.max(...r.map((s) => s.x))).toBeLessThanOrEqual(100);
   });
-  it("滑行中途改成進站：位置與速度都連續", () => {
-    const g = run(GLIDE, 3000);
-    const at = g[g.length - 1];
-    const n = step(at, 150, MOVE, 0.016);
-    expect(n.x).toBeGreaterThan(at.x);
-    expect(n.x - at.x).toBeLessThan(2);
-  });
-  it("從背景回來（時間差很大）直接到位", () => expect(atRest(step({ x: 0, v: 50 }, 100, GLIDE, 60), 100, 0.1)).toBe(true));
+  it("從背景回來（時間差很大）直接到位", () => expect(atRest(step({ x: 0, v: 50 }, 100, TRAIL, 60), 100, 0.1)).toBe(true));
   it("環線：停在終點的車接著停在起站時是同一顆，不是一顆淡出、一顆淡入", () => {
     const prev: Car[] = [{ id: "A", at: 9, onStop: true, key: 1 }];
     const { cur, gone } = trackCars(prev, [{ id: "B", at: 0, onStop: true }], 9, true, () => 2, true);

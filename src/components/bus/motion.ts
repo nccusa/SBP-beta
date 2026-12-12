@@ -1,21 +1,17 @@
 // 動效參數：全站只在這裡定義。
 //
-// 原則：畫面上會動的東西都對應一件真的發生的事，而且看得出從哪來、往哪去。
-//   車離站、進站（事件）   → MOVE：馬上動，約 0.7 秒到位
-//   車在兩站之間前進（GPS）→ GLIDE：慢慢滑向新位置，滑到下一筆 GPS 來，不會走走停停
-//   唯一的循環動畫是停靠中的脈動（PULSE）
+// 原則：畫面上會動的東西都對應一件真的發生的事，而且看得出從哪來、往哪去；沒有閃爍、閃現。
+//   車（離站、行駛、進站）→ 滑行（glideStep）：依資料間隔估速度，一直平順地往最新位置走，進站時減速停進站心
+//   車身後的線、出現與離場 → 臨界阻尼彈簧（step）：從當下的位置與速度接著走，不衝過頭再彈回來
+//   車、站點、膠囊、文字在同一刻換；換字一律交叉淡化。沒有循環動畫（停靠是一圈固定外框）
 //
-// 位移用臨界阻尼彈簧：只記「現在的位置、速度」和「目標」，新資料隨時可以換目標，
-// 從當下的位置與速度接著走，不會跳、不會重播，也不會衝過頭再彈回來。
+// 新資料隨時可以換目標，從當下的位置與速度接著走，不會跳、不會重播。
 
 /** 彈簧的快慢（每秒）；約 4.7 ÷ 數值 = 走完 95% 的秒數 */
-export const MOVE = 7;
 /** 車身後的線收進車裡：比車慢一點，看得出是被車帶走的 */
 export const TRAIL = 4.5;
-/** 車機約 20 秒回報一次位置，用約 12 秒滑過去：先快後慢，一直有在動 */
-export const GLIDE = 0.4;
 /**
- * 滑行（環線的車）：車以接近真實的速度一直往最新位置走，速度只會平順地變，快到目標時減速停好。
+ * 滑行（所有的車）：車以接近真實的速度一直往最新位置走，速度只會平順地變，快到目標時減速停好。
  * FIRST：還不知道資料間隔時的假設（即時資料每 5 秒一筆）；超過 MAX 秒的間隔不算（停站很久）。
  * SLACK：用「資料間隔 × SLACK」走完這段，下一筆資料通常在車到位前就來，所以不會走走停停。
  */
@@ -27,7 +23,7 @@ export const GLIDE_SLACK = 1.2;
 const GLIDE_EASE = 0.2;
 /** 停下來前的減速時間（秒）：從當下速度均勻減到 0，剛好停在目標 */
 const GLIDE_BRAKE = 0.45;
-/** 環線的車離場時的彈簧 */
+/** 車離場（訊號中斷）時的彈簧 */
 export const ARRIVE = 5;
 /** 車出現；訊號中斷時淡出 */
 export const PRESENCE = 12;
@@ -45,14 +41,6 @@ export const SWAP_OUT = { animationDuration: `${FADE * 0.75}ms`, animationDelay:
 /** 換方向時兩張圖滑動；和方向切換器的選取塊同一個時間與曲線 */
 export const SLIDE = 380;
 export const SLIDE_EASE = "cubic-bezier(.32,.72,0,1)";
-/** 停靠中的脈動週期 */
-export const PULSE = 2400;
-
-/**
- * 各站標示換狀態的先後（ms）：從車的位置往前傳。離站時先換下一站，再換更前面的站；
- * 「停靠中」等車真的滑進站才亮。旁白文字不延遲。
- */
-export const MARK_DELAY = { stop: 240, arriving: 80, soon: 160 } as const;
 
 export const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
@@ -100,7 +88,5 @@ export function onFrame(f: FrameFn) {
   if (!raf) raf = requestAnimationFrame(loop);
   return () => void subs.delete(f);
 }
-/** 脈動的週期與相位：用負的 animation-delay 接上全站時間，讓所有車對齊同一拍。週期只在這裡給，styles.css 不寫 */
-export const loopTiming = (period: number) => ({ animationDuration: `${period}ms`, animationDelay: `${-(performance.now() % period)}ms` });
 
 export const prefersReducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;

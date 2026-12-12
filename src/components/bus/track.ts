@@ -41,20 +41,19 @@ const OUTSIDE = 20;
 
 /**
  * 一台車的目標畫面：head 車身、tail 線尾（剛離開的站），單位 px；a 是 1（在）或 0（不在）。
- * ys：各站中心。gap：車和站至少隔多遠，行駛中不會貼在站上被看成停靠。
+ * ys：各站中心。行駛中的車照實際進度放在兩站中心之間，不壓縮兩端：離站從站心起步、進站滑進站心，中間不會跳一段。
  */
-export function carTarget(c: Car, ys: number[], gap: number): { head: number; tail: number; a: number } {
+export function carTarget(c: Car, ys: number[]): { head: number; tail: number; a: number } {
   const last = ys.length - 1;
   if (c.exit === "end") return { head: ys[last] + OUTSIDE, tail: ys[last] + OUTSIDE, a: 0 };
   const a = c.exit ? 0 : 1;
   const y = ys[c.at];
   if (c.onStop || c.at >= last) return { head: y, tail: y, a };
-  const room = ys[c.at + 1] - y - 2 * gap;
-  return { head: y + gap + room * (c.f ?? 0.5), tail: y, a };
+  return { head: y + (ys[c.at + 1] - y) * (c.f ?? 0.5), tail: y, a };
 }
 
 /** 車剛出現時從哪裡開始 */
-export function carOrigin(c: Car, ys: number[], gap: number): { head: number; tail: number; a: number } {
+export function carOrigin(c: Car, ys: number[]): { head: number; tail: number; a: number } {
   if (c.enter === "start") return { head: ys[0] - OUTSIDE, tail: ys[0] - OUTSIDE, a: 0 };
-  return { ...carTarget(c, ys, gap), a: c.enter ? 0 : 1 };
+  return { ...carTarget(c, ys), a: c.enter ? 0 : 1 };
 }
