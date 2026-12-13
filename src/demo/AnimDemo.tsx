@@ -12,7 +12,7 @@
 //
 // 時間與幅度都可在頁面下方調（params.ts）。
 // React 狀態（停在哪站、在不在路上）負責綠點與淡綠；requestAnimationFrame 每格畫綠線（線頭 head、線尾 tail，沿環線的長度）。
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { BUS_DATA, type Route } from "@/data";
 import { cn } from "@/lib/utils";
 import { DirectionSegmentedControl } from "@/components/bus/DirectionSegmentedControl";
@@ -46,72 +46,234 @@ const ROUTES = BUS_DATA.weekday;
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
+/** 寬螢幕（電腦）：中間是 iPhone 15 畫面，左右放控制與參數 */
+const WIDE = "(min-width: 1100px)";
+/** iPhone 15 的畫面大小（pt） */
+const PHONE = { w: 393, h: 852, top: 54, bottom: 34 };
+
+function useMedia(q: string) {
+  const [on, set] = useState(() => matchMedia(q).matches);
+  useEffect(() => {
+    const m = matchMedia(q);
+    const f = () => set(m.matches);
+    m.addEventListener("change", f);
+    return () => m.removeEventListener("change", f);
+  }, [q]);
+  return on;
+}
+
+/** 手機框在螢幕放不下時等比縮小；「實際大小」時不縮 */
+function useFit(actual: boolean) {
+  const [h, setH] = useState(() => innerHeight);
+  useEffect(() => {
+    const f = () => setH(innerHeight);
+    addEventListener("resize", f);
+    return () => removeEventListener("resize", f);
+  }, []);
+  return actual ? 1 : Math.min(1, (h - 48) / (PHONE.h + 24));
+}
+
+export type Ctl = { depart: () => void; arrive: () => void };
+
 export function AnimDemo() {
   const [no, setNo] = useState("2");
   const [mode, setMode] = useState<Mode>("auto");
   const [feed, setFeed] = useState<Feed>("smooth");
   const [speed, setSpeed] = useState("1");
   const [params, setParams] = useState(loadParams);
+  const [phase, setPhase] = useState<Phase>("stop");
+  const [actual, setActual] = useState(false);
   useEffect(() => saveParams(params), [params]);
   const set: SetParam = (k, v) => setParams((p) => ({ ...p, [k]: v }));
+  const ctl = useRef<Ctl>(null);
+  const wide = useMedia(WIDE);
+  const scale = useFit(actual);
   const r = ROUTES.find((x) => x.no === no)!;
-  return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[560px] select-none flex-col gap-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-[calc(env(safe-area-inset-top)+12px)]">
+
+  // ── 手機畫面裡的內容 ──
+  const screen = (
+    <>
       <header className="px-5">
         <h1 className="text-title3 text-text-primary">公車三態動畫示範</h1>
-        <p className="mt-1 text-xs leading-[1.6] text-text-secondary">示範用，不接即時資料。在站、在路上、預計抵達三種狀態與它們之間的銜接；下方可調參數。</p>
+        <p className="mt-1 text-xs leading-[1.6] text-text-secondary">示範用，不接即時資料。</p>
       </header>
       <div className="px-4">
         <DirectionSegmentedControl label="路線" value={no} onChange={setNo} options={ROUTES.map((x) => ({ value: x.no, label: `${x.no} 路` }))} />
       </div>
       {/* 換路線、換模式時整張重來；參數即時生效，不重來 */}
-      <Demo key={`${no}-${mode}-${feed}`} r={r} mode={mode} feed={feed} speed={Number(speed)} p={params} />
+      <Demo key={`${no}-${mode}-${feed}`} r={r} mode={mode} feed={feed} speed={Number(speed)} p={params} ctl={ctl} onPhase={setPhase} />
+    </>
+  );
 
-      <section aria-label="外圈擴散方案" className="grid gap-2 px-4">
-        <DirectionSegmentedControl label="外圈擴散" value={params.ripple} onChange={(v: Ripple) => set("ripple", v)} options={RIPPLES} />
-        <p className="px-1 text-xs leading-[1.6] text-text-secondary">{RIPPLES.find((x) => x.value === params.ripple)!.desc}</p>
-      </section>
+  // ── 控制與參數 ──
+  const manual = mode === "manual" && (
+    <div className="grid grid-cols-2 gap-2">
+      <button type="button" className={btn} disabled={phase !== "stop"} onClick={() => ctl.current?.depart()}>
+        開出（在路上）
+      </button>
+      <button type="button" className={btn} disabled={phase !== "road"} onClick={() => ctl.current?.arrive()}>
+        收到抵達訊號
+      </button>
+    </div>
+  );
+  const playback = (
+    <Panel title="播放">
+      <DirectionSegmentedControl
+        label="播放"
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: "auto", label: "自動循環" },
+          { value: "manual", label: "手動切換" },
+        ]}
+      />
+      {manual}
+      <DirectionSegmentedControl
+        label="位置更新"
+        value={feed}
+        onChange={setFeed}
+        options={[
+          { value: "smooth", label: "連續" },
+          { value: "gps", label: "分段（模擬 GPS）" },
+        ]}
+      />
+      <DirectionSegmentedControl
+        label="速度"
+        value={speed}
+        onChange={setSpeed}
+        options={[
+          { value: "0.25", label: "0.25×" },
+          { value: "0.5", label: "0.5×" },
+          { value: "1", label: "1×" },
+          { value: "2", label: "2×" },
+        ]}
+      />
+    </Panel>
+  );
+  const ripple = (
+    <Panel title="到站外圈擴散">
+      <DirectionSegmentedControl label="外圈擴散" value={params.ripple} onChange={(v: Ripple) => set("ripple", v)} options={RIPPLES} />
+      <p className="px-1 text-xs leading-[1.6] text-text-secondary">{RIPPLES.find((x) => x.value === params.ripple)!.desc}</p>
+      <label className="flex items-center justify-between text-sm text-text-primary">
+        保留固定外框
+        <input type="checkbox" className="size-4 accent-primary" checked={params.keepRing} onChange={(e) => set("keepRing", e.target.checked)} />
+      </label>
+      <Sliders sliders={RIPPLE} p={params} set={set} />
+    </Panel>
+  );
+  const depart = (
+    <Panel title="開出（去）">
+      <label className="flex items-center justify-between text-sm text-text-primary">
+        描線速度曲線
+        <select className="rounded-md border border-neutral-02 bg-surface px-2 py-1 text-sm" value={params.curve} onChange={(e) => set("curve", e.target.value as Curve)}>
+          {CURVES.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <Sliders sliders={DEPART} p={params} set={set} />
+    </Panel>
+  );
+  const arrive = (
+    <Panel title="抵達（回）">
+      <Sliders sliders={ARRIVE} p={params} set={set} />
+    </Panel>
+  );
+  const actions = <Actions p={params} reset={() => setParams(DEFAULTS)} />;
+  const legend = <Legend phase={phase} />;
 
-      <section aria-label="播放設定" className="mx-4 grid gap-3 rounded-lg border border-dashed border-neutral-02 p-4">
-        <DirectionSegmentedControl
-          label="播放"
-          value={mode}
-          onChange={setMode}
-          options={[
-            { value: "auto", label: "自動循環" },
-            { value: "manual", label: "手動切換" },
-          ]}
-        />
-        <DirectionSegmentedControl
-          label="位置更新"
-          value={feed}
-          onChange={setFeed}
-          options={[
-            { value: "smooth", label: "連續" },
-            { value: "gps", label: "分段（模擬 GPS）" },
-          ]}
-        />
-        <DirectionSegmentedControl
-          label="速度"
-          value={speed}
-          onChange={setSpeed}
-          options={[
-            { value: "0.25", label: "0.25×" },
-            { value: "0.5", label: "0.5×" },
-            { value: "1", label: "1×" },
-            { value: "2", label: "2×" },
-          ]}
-        />
-      </section>
+  if (!wide)
+    return (
+      <div className="mx-auto flex min-h-dvh w-full max-w-[560px] select-none flex-col gap-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-[calc(env(safe-area-inset-top)+12px)]">
+        {screen}
+        <div className="px-5">{legend}</div>
+        {manual && <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+12px)] z-10 mx-4 rounded-full bg-surface/85 p-1.5 shadow-pill backdrop-blur">{manual}</div>}
+        <div className="mx-4 grid gap-3">
+          {ripple}
+          {playback}
+          {depart}
+          {arrive}
+          {actions}
+        </div>
+      </div>
+    );
 
-      <Tuner p={params} set={set} reset={() => setParams(DEFAULTS)} />
+  return (
+    <div className="grid min-h-dvh select-none grid-cols-[minmax(300px,1fr)_auto_minmax(300px,1fr)] items-start gap-8 bg-[#e4e4e4] px-8 py-6">
+      {/* 左：看什麼、怎麼播 */}
+      <aside className="sticky top-6 -m-2 grid max-h-[calc(100dvh-32px)] p-2 gap-3 overflow-y-auto justify-self-end w-full max-w-[420px]">
+        <div className="px-1">
+          <h1 className="text-title3 text-text-primary">公車三態動畫示範</h1>
+          <p className="mt-1 text-xs leading-[1.6] text-text-secondary">中間是 iPhone 15（393×852）畫面。參數即時生效，會記在這個瀏覽器。</p>
+        </div>
+        <Panel title="三種狀態">{legend}</Panel>
+        {playback}
+        {ripple}
+      </aside>
+
+      {/* 中：iPhone 15 */}
+      <div className="sticky top-6 grid justify-items-center gap-2">
+        <div style={{ width: PHONE.w * scale, height: PHONE.h * scale }}>
+          <div
+            className="relative origin-top-left overflow-hidden rounded-[55px] bg-background shadow-[0_0_0_10px_#1d1d1f,0_0_0_11px_#3a3a3c,0_24px_60px_#00000055]"
+            style={{ width: PHONE.w, height: PHONE.h, transform: `scale(${scale})` }}
+          >
+            {/* 動態島與底部橫條，只是外觀 */}
+            <span aria-hidden="true" className="absolute left-1/2 top-[11px] z-20 h-[37px] w-[125px] -translate-x-1/2 rounded-full bg-black" />
+            <span aria-hidden="true" className="absolute bottom-2 left-1/2 z-20 h-[5px] w-[134px] -translate-x-1/2 rounded-full bg-text-primary/80" />
+            <div className="flex h-full flex-col gap-4 overflow-y-auto" style={{ paddingTop: PHONE.top, paddingBottom: PHONE.bottom }}>
+              {screen}
+            </div>
+          </div>
+        </div>
+        <label className="mt-3 flex items-center gap-2 text-xs text-text-secondary">
+          <input type="checkbox" className="accent-primary" checked={actual} onChange={(e) => setActual(e.target.checked)} />
+          實際大小（不縮放）{scale < 1 && `・目前 ${Math.round(scale * 100)}%`}
+        </label>
+      </div>
+
+      {/* 右：動畫參數 */}
+      <aside className="sticky top-6 -m-2 grid max-h-[calc(100dvh-32px)] p-2 w-full max-w-[420px] gap-3 overflow-y-auto">
+        {depart}
+        {arrive}
+        {actions}
+      </aside>
     </div>
   );
 }
 
-// ── 參數面板 ──
+// ── 控制面板的零件 ──
 
-function Tuner({ p, set, reset }: { p: Params; set: SetParam; reset: () => void }) {
+function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="grid gap-3 rounded-2xl border border-white bg-surface px-4 py-3.5 shadow-[0_2px_12px_#0000001a]">
+      <h2 className="text-sm font-bold text-text-primary">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Sliders({ sliders, p, set }: { sliders: Slider[]; p: Params; set: SetParam }) {
+  return sliders.map((s) => (
+    <label key={s.key} className="grid gap-1">
+      <span className="flex items-baseline justify-between gap-2 text-sm text-text-primary">
+        <span>
+          {s.label}
+          {s.hint && <span className="ms-2 text-xs text-text-secondary">{s.hint}</span>}
+        </span>
+        <span className="shrink-0 text-xs font-medium tnum">
+          {p[s.key]}
+          {s.unit && ` ${s.unit}`}
+        </span>
+      </span>
+      <input type="range" min={s.min} max={s.max} step={s.step} value={p[s.key]} className="w-full accent-primary" onChange={(e) => set(s.key, Number(e.target.value))} />
+    </label>
+  ));
+}
+
+function Actions({ p, reset }: { p: Params; reset: () => void }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -122,63 +284,15 @@ function Tuner({ p, set, reset }: { p: Params; set: SetParam; reset: () => void 
       // 不能寫剪貼簿時就不提示
     }
   };
-  const group = (title: string, sliders: Slider[], extra?: ReactNode) => (
-    <details open className="rounded-lg border border-dashed border-neutral-02 px-4 py-3">
-      <summary className="cursor-pointer text-sm font-bold text-text-primary">{title}</summary>
-      <div className="mt-3 grid gap-3">
-        {extra}
-        {sliders.map((s) => (
-          <label key={s.key} className="grid gap-1">
-            <span className="flex items-baseline justify-between gap-2 text-sm text-text-primary">
-              <span>
-                {s.label}
-                {s.hint && <span className="ms-2 text-xs text-text-secondary">{s.hint}</span>}
-              </span>
-              <span className="shrink-0 text-xs font-medium tnum">
-                {p[s.key]}
-                {s.unit && ` ${s.unit}`}
-              </span>
-            </span>
-            <input type="range" min={s.min} max={s.max} step={s.step} value={p[s.key]} className="w-full accent-primary" onChange={(e) => set(s.key, Number(e.target.value))} />
-          </label>
-        ))}
-      </div>
-    </details>
-  );
   return (
-    <section aria-label="動畫參數" className="mx-4 grid gap-3">
-      {group(
-        "開出（去）",
-        DEPART,
-        <label className="flex items-center justify-between text-sm text-text-primary">
-          描線速度曲線
-          <select className="rounded-md border border-neutral-02 bg-surface px-2 py-1 text-sm" value={p.curve} onChange={(e) => set("curve", e.target.value as Curve)}>
-            {CURVES.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </label>,
-      )}
-      {group("抵達（回）", ARRIVE)}
-      {group(
-        "到站外圈擴散",
-        RIPPLE,
-        <label className="flex items-center justify-between text-sm text-text-primary">
-          保留固定外框
-          <input type="checkbox" className="size-4 accent-primary" checked={p.keepRing} onChange={(e) => set("keepRing", e.target.checked)} />
-        </label>,
-      )}
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" className={btn} onClick={reset}>
-          恢復預設
-        </button>
-        <button type="button" className={btn} onClick={copy}>
-          {copied ? "已複製" : "複製參數"}
-        </button>
-      </div>
-    </section>
+    <div className="grid grid-cols-2 gap-2">
+      <button type="button" className={btn} onClick={reset}>
+        恢復預設
+      </button>
+      <button type="button" className={btn} onClick={copy}>
+        {copied ? "已複製" : "複製參數"}
+      </button>
+    </div>
   );
 }
 
@@ -199,7 +313,7 @@ type Model = {
   arriving: boolean;
 };
 
-function Demo({ r, mode, feed, speed, p }: { r: Route; mode: Mode; feed: Feed; speed: number; p: Params }) {
+function Demo({ r, mode, feed, speed, p, ctl, onPhase }: { r: Route; mode: Mode; feed: Feed; speed: number; p: Params; ctl: RefObject<Ctl | null>; onPhase: (p: Phase) => void }) {
   const T = r.stops.length - 1;
   const loop = useMemo(() => sideLoop(r, r.stops.map((_, i) => PAD.top + ROW / 2 + i * STEP), RAIL.left, RAIL.right, RAIL.corner), [r]);
   const N = loop.nodes.length;
@@ -287,6 +401,9 @@ function Demo({ r, mode, feed, speed, p }: { r: Route; mode: Mode; feed: Feed; s
     return () => cancelAnimationFrame(raf);
   }, [loop, mode, feed, N, depart]);
 
+  useImperativeHandle(ctl, () => ({ depart, arrive }), [depart, arrive]);
+  useEffect(() => onPhase(view.phase), [view.phase, onPhase]);
+
   const { k, phase } = view;
   // 預計抵達站：在站時是下一站，在路上時是正要去的那站
   const next = (k + 1) % N;
@@ -352,18 +469,6 @@ function Demo({ r, mode, feed, speed, p }: { r: Route; mode: Mode; feed: Feed; s
         </div>
       </div>
 
-      <Legend phase={phase} />
-
-      {mode === "manual" && (
-        <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+12px)] z-10 mx-4 grid grid-cols-2 gap-2 rounded-full bg-surface/85 p-1.5 shadow-pill backdrop-blur">
-          <button type="button" className={btn} disabled={phase !== "stop"} onClick={depart}>
-            開出（在路上）
-          </button>
-          <button type="button" className={btn} disabled={phase !== "road"} onClick={arrive}>
-            收到抵達訊號
-          </button>
-        </div>
-      )}
     </>
   );
 }
@@ -440,7 +545,7 @@ function Legend({ phase }: { phase: Phase }) {
     </li>
   );
   return (
-    <ul className="grid gap-2.5 px-5" aria-label="圖例">
+    <ul className="grid gap-2.5" aria-label="圖例">
       {item(phase === "stop", "stop-core mx-1 block size-4 rounded-full", "在站", "停靠綠點；抵達時從站點長出")}
       {item(phase === "road", { background: "var(--figma-primary)" }, "在路上", "這一段標綠，像描線一樣畫出去")}
       {item(true, "mx-1 block size-4 rounded-full bg-primary-light shadow-[0_0_8px_var(--color-primary-light)]", "預計抵達", "淡綠，有下一站時淡入")}
