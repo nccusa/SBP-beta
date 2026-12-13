@@ -1,25 +1,24 @@
 // 三態動畫示範頁（anim-demo.html）：只看公車在環線上的三種狀態和它們之間的銜接，不接即時資料。
 //
 // 三種狀態
-//   在站     車停在某一站：沿用現行的停靠綠點（StopGlow，綠 1 光暈＋外框）
+//   在站     車停在某一站：沿用現行的停靠綠點（綠 1 光暈＋外框），不放公車圖示
 //   在路上   車在兩站之間：只把這一段路線標成綠 1，不另外畫車
 //   預計抵達 車接下來要到的站：站點亮成現行的淡綠（綠 2，同「進站中」的站點）
 //
 // 銜接
-//   收到抵達訊號 → 綠點從抵達站「長出來」；身後那段綠線同時收進站裡
+//   收到抵達訊號 → 綠點從抵達站「長出來」，外圈依選的方案擴散；身後那段綠線同時收進站裡
 //   有了下一站   → 下一站的淡綠簡單淡入（上一個預計抵達站的淡綠在綠點下面淡出）
-//   在路上       → 綠線從剛離開的站描出去，線頭就是車的位置（像描線條）；綠點縮回站裡
+//   在路上       → 綠點縮回站裡，綠線從剛離開的站描出去，線頭就是車的位置
 //
-// 畫面只由兩個東西決定：React 狀態（停在哪站、在不在路上）負責綠點與淡綠，
-// requestAnimationFrame 每格畫綠線（線頭 head、線尾 tail，都是沿環線的長度）。
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import busIcon from "@/assets/bus/bus.svg";
+// 時間與幅度都可在頁面下方調（params.ts）。
+// React 狀態（停在哪站、在不在路上）負責綠點與淡綠；requestAnimationFrame 每格畫綠線（線頭 head、線尾 tail，沿環線的長度）。
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BUS_DATA, type Route } from "@/data";
 import { cn } from "@/lib/utils";
-import { StopGlow } from "@/components/bus/BusMarker";
 import { DirectionSegmentedControl } from "@/components/bus/DirectionSegmentedControl";
 import { rowsOf, sideLoop } from "@/components/bus/loop";
 import { ROW, StopDot } from "@/components/bus/StationListWithProgress";
+import { ARRIVE, CURVES, DEFAULTS, DEPART, RIPPLE, RIPPLES, curveOf, loadParams, saveParams, type Curve, type Params, type Ripple, type Slider } from "./params";
 
 // ── 版面：和環線路線圖（LoopMap 的 side 版型）同一組數值 ──
 const STEP = 64;
@@ -29,51 +28,50 @@ const NAME_X = 106;
 const DOT = 20;
 const CAR = 24;
 
-// ── 時間（秒，1 倍速） ──
-/** 自動播放時在站停多久 */
-const DWELL = 2.6;
-/** 兩站之間開多久 */
-const DRIVE = 4.2;
-/** 抵達時綠線收進站裡 */
-const RETRACT = 0.45;
 /** 手動模式沒收到抵達訊號前，線頭最多畫到這段的多少（車不會自己進站） */
 const MANUAL_CAP = 0.9;
 /** 分段更新（模擬每 5 秒一筆 GPS）：一段路分幾次更新 */
 const GPS_TICKS = 3;
-/** 線頭追上新位置的時間常數 */
+/** 線頭追上新位置的時間常數（秒） */
 const CHASE = 0.35;
-/** 抵達訊號來時線還沒畫到站：快速補完 */
+/** 抵達訊號來時線還沒畫到站：快速補完（秒） */
 const FINISH = 0.25;
 
 type Phase = "stop" | "road";
 type Mode = "auto" | "manual";
 type Feed = "smooth" | "gps";
+type SetParam = <K extends keyof Params>(k: K, v: Params[K]) => void;
 
 const ROUTES = BUS_DATA.weekday;
-const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 export function AnimDemo() {
   const [no, setNo] = useState("2");
   const [mode, setMode] = useState<Mode>("auto");
   const [feed, setFeed] = useState<Feed>("smooth");
   const [speed, setSpeed] = useState("1");
+  const [params, setParams] = useState(loadParams);
+  useEffect(() => saveParams(params), [params]);
+  const set: SetParam = (k, v) => setParams((p) => ({ ...p, [k]: v }));
   const r = ROUTES.find((x) => x.no === no)!;
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[560px] select-none flex-col gap-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-[calc(env(safe-area-inset-top)+12px)]">
       <header className="px-5">
         <h1 className="text-title3 text-text-primary">公車三態動畫示範</h1>
-        <p className="mt-1 text-xs leading-[1.6] text-text-secondary">示範用，不接即時資料。在站、在路上、預計抵達三種狀態與它們之間的銜接。</p>
+        <p className="mt-1 text-xs leading-[1.6] text-text-secondary">示範用，不接即時資料。在站、在路上、預計抵達三種狀態與它們之間的銜接；下方可調參數。</p>
       </header>
       <div className="px-4">
-        <DirectionSegmentedControl
-          label="路線"
-          value={no}
-          onChange={setNo}
-          options={ROUTES.map((x) => ({ value: x.no, label: `${x.no} 路` }))}
-        />
+        <DirectionSegmentedControl label="路線" value={no} onChange={setNo} options={ROUTES.map((x) => ({ value: x.no, label: `${x.no} 路` }))} />
       </div>
-      {/* 換路線、換模式時整張重來 */}
-      <Demo key={`${no}-${mode}-${feed}`} r={r} mode={mode} feed={feed} speed={Number(speed)} />
+      {/* 換路線、換模式時整張重來；參數即時生效，不重來 */}
+      <Demo key={`${no}-${mode}-${feed}`} r={r} mode={mode} feed={feed} speed={Number(speed)} p={params} />
+
+      <section aria-label="外圈擴散方案" className="grid gap-2 px-4">
+        <DirectionSegmentedControl label="外圈擴散" value={params.ripple} onChange={(v: Ripple) => set("ripple", v)} options={RIPPLES} />
+        <p className="px-1 text-xs leading-[1.6] text-text-secondary">{RIPPLES.find((x) => x.value === params.ripple)!.desc}</p>
+      </section>
+
       <section aria-label="播放設定" className="mx-4 grid gap-3 rounded-lg border border-dashed border-neutral-02 p-4">
         <DirectionSegmentedControl
           label="播放"
@@ -105,9 +103,86 @@ export function AnimDemo() {
           ]}
         />
       </section>
+
+      <Tuner p={params} set={set} reset={() => setParams(DEFAULTS)} />
     </div>
   );
 }
+
+// ── 參數面板 ──
+
+function Tuner({ p, set, reset }: { p: Params; set: SetParam; reset: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(p, null, 2));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // 不能寫剪貼簿時就不提示
+    }
+  };
+  const group = (title: string, sliders: Slider[], extra?: ReactNode) => (
+    <details open className="rounded-lg border border-dashed border-neutral-02 px-4 py-3">
+      <summary className="cursor-pointer text-sm font-bold text-text-primary">{title}</summary>
+      <div className="mt-3 grid gap-3">
+        {extra}
+        {sliders.map((s) => (
+          <label key={s.key} className="grid gap-1">
+            <span className="flex items-baseline justify-between gap-2 text-sm text-text-primary">
+              <span>
+                {s.label}
+                {s.hint && <span className="ms-2 text-xs text-text-secondary">{s.hint}</span>}
+              </span>
+              <span className="shrink-0 text-xs font-medium tnum">
+                {p[s.key]}
+                {s.unit && ` ${s.unit}`}
+              </span>
+            </span>
+            <input type="range" min={s.min} max={s.max} step={s.step} value={p[s.key]} className="w-full accent-primary" onChange={(e) => set(s.key, Number(e.target.value))} />
+          </label>
+        ))}
+      </div>
+    </details>
+  );
+  return (
+    <section aria-label="動畫參數" className="mx-4 grid gap-3">
+      {group(
+        "開出（去）",
+        DEPART,
+        <label className="flex items-center justify-between text-sm text-text-primary">
+          描線速度曲線
+          <select className="rounded-md border border-neutral-02 bg-surface px-2 py-1 text-sm" value={p.curve} onChange={(e) => set("curve", e.target.value as Curve)}>
+            {CURVES.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </label>,
+      )}
+      {group("抵達（回）", ARRIVE)}
+      {group(
+        "到站外圈擴散",
+        RIPPLE,
+        <label className="flex items-center justify-between text-sm text-text-primary">
+          保留固定外框
+          <input type="checkbox" className="size-4 accent-primary" checked={p.keepRing} onChange={(e) => set("keepRing", e.target.checked)} />
+        </label>,
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" className={btn} onClick={reset}>
+          恢復預設
+        </button>
+        <button type="button" className={btn} onClick={copy}>
+          {copied ? "已複製" : "複製參數"}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+// ── 示範本體 ──
 
 type Model = {
   k: number;
@@ -116,13 +191,15 @@ type Model = {
   t: number;
   head: number;
   tail: number;
+  /** 抵達那一刻的線尾，收線從這裡開始 */
+  tail0: number;
   /** 線頭要追的位置（分段更新用） */
   aim: number;
   /** 收到抵達訊號、正在把線補到站 */
   arriving: boolean;
 };
 
-function Demo({ r, mode, feed, speed }: { r: Route; mode: Mode; feed: Feed; speed: number }) {
+function Demo({ r, mode, feed, speed, p }: { r: Route; mode: Mode; feed: Feed; speed: number; p: Params }) {
   const T = r.stops.length - 1;
   const loop = useMemo(() => sideLoop(r, r.stops.map((_, i) => PAD.top + ROW / 2 + i * STEP), RAIL.left, RAIL.right, RAIL.corner), [r]);
   const N = loop.nodes.length;
@@ -130,10 +207,12 @@ function Demo({ r, mode, feed, speed }: { r: Route; mode: Mode; feed: Feed; spee
 
   // React 狀態：停在哪一站、在站或在路上；seq 讓同一站重複抵達時也重新長出來
   const [view, setView] = useState({ k: 0, phase: "stop" as Phase, seq: 0 });
-  const m = useRef<Model>({ k: 0, phase: "stop", t: 0, head: 0, tail: 0, aim: 0, arriving: false });
+  const m = useRef<Model>({ k: 0, phase: "stop", t: 0, head: 0, tail: 0, tail0: 0, aim: 0, arriving: false });
   const line = useRef<SVGPathElement>(null);
-  const speedRef = useRef(speed);
-  speedRef.current = speed;
+  const live = useRef({ speed, p });
+  useLayoutEffect(() => {
+    live.current = { speed, p };
+  });
 
   const depart = useCallback(() => {
     const s = m.current;
@@ -155,16 +234,16 @@ function Demo({ r, mode, feed, speed }: { r: Route; mode: Mode; feed: Feed; spee
       const s = m.current;
       const el = line.current;
       if (!el) return;
-      const len = s.head - s.tail;
       // 週期剛好一圈：線尾在起站之前（回到起站時）也能接著畫
-      const l = Math.min(loop.total, Math.max(0, len));
-      el.style.strokeDasharray = `${l} ${loop.total - l}`;
+      const len = Math.min(loop.total, Math.max(0, s.head - s.tail));
+      el.style.strokeDasharray = `${len} ${loop.total - len}`;
       el.style.strokeDashoffset = String(-s.tail);
       // 線很短時跟著長度漸漸出現，圓頭不會在某一格突然冒出一個點
-      el.style.opacity = String(Math.min(1, Math.max(0, len / 6)));
+      el.style.opacity = String(clamp01(len / 6));
     };
     const frame = (now: number) => {
-      const dt = (Math.min(now - last, 100) / 1000) * speedRef.current;
+      const { speed: sp, p: P } = live.current;
+      const dt = (Math.min(now - last, 100) / 1000) * sp;
       last = now;
       const s = m.current;
       s.t += dt;
@@ -172,35 +251,34 @@ function Demo({ r, mode, feed, speed }: { r: Route; mode: Mode; feed: Feed; spee
         const from = loop.stops[s.k];
         const to = loop.stops[s.k + 1];
         const room = to - from;
+        const go = s.t - P.drawDelay / 1000;
         if (s.arriving) {
-          // 線還沒畫到站：快速補完，到站就換成「在站」
           s.head = Math.min(to, s.head + (to - s.head) * (1 - Math.exp(-dt / (FINISH / 4))) + (room / FINISH) * dt * 0.2);
           if (to - s.head < 0.5) {
             const k = (s.k + 1) % N;
             // 回到起站：起站和返程終點是同一點，長度從一整圈接回 0
             if (k === 0) Object.assign(s, { head: 0, tail: s.tail - loop.total });
             else s.head = to;
-            Object.assign(s, { phase: "stop", k, t: 0, arriving: false });
+            Object.assign(s, { phase: "stop", k, t: 0, tail0: s.tail, arriving: false });
             setView((v) => ({ k, phase: "stop", seq: v.seq + 1 }));
           }
         } else {
           const cap = mode === "manual" ? MANUAL_CAP : 1;
-          const p = Math.min(cap, s.t / DRIVE);
-          if (feed === "smooth") s.head = from + room * ease(p);
+          const ease = curveOf(P.curve);
+          const prog = clamp01(go / P.drive);
+          if (feed === "smooth") s.head = from + room * Math.min(cap, ease(prog));
           else {
             // 每隔一段時間才收到新位置，線頭平順地追上去
-            const tick = Math.floor((s.t / DRIVE) * GPS_TICKS) / GPS_TICKS;
-            s.aim = from + room * Math.min(cap, ease(Math.min(1, tick + 1 / GPS_TICKS)));
+            const tick = go < 0 ? -1 / GPS_TICKS : Math.floor(prog * GPS_TICKS) / GPS_TICKS;
+            s.aim = from + room * Math.min(cap, ease(clamp01(tick + 1 / GPS_TICKS)));
             s.head += (s.aim - s.head) * (1 - Math.exp(-dt / CHASE));
           }
-          if (mode === "auto" && s.t >= DRIVE + (feed === "gps" ? CHASE * 2 : 0)) s.arriving = true;
+          if (mode === "auto" && go >= P.drive + (feed === "gps" ? CHASE * 2 : 0)) s.arriving = true;
         }
       } else {
         // 在站：線尾收進站裡（線頭已在站心）
-        if (s.tail < s.head) s.tail = Math.min(s.head, s.tail + Math.max((s.head - s.tail) * (dt / RETRACT) * 3, (dt / RETRACT) * 20));
-        if (mode === "auto" && s.t >= DWELL) {
-          depart();
-        }
+        s.tail = s.tail0 + (s.head - s.tail0) * easeOut(clamp01(s.t / (P.retract / 1000)));
+        if (mode === "auto" && s.t >= P.dwell) depart();
       }
       paint();
       raf = requestAnimationFrame(frame);
@@ -212,7 +290,12 @@ function Demo({ r, mode, feed, speed }: { r: Route; mode: Mode; feed: Feed; spee
   const { k, phase } = view;
   // 預計抵達站：在站時是下一站，在路上時是正要去的那站
   const next = (k + 1) % N;
-  const at = (node: number) => loop.nodes[node % N];
+  const [bx, by] = loop.nodes[k % N];
+  const ms = (v: number) => `${v / speed}ms`;
+  const dotStyle: CSSProperties =
+    phase === "stop"
+      ? { animationDuration: ms(p.grow), animationDelay: ms(p.growDelay), animationTimingFunction: `cubic-bezier(0.34, ${1 + p.overshoot * 1.2}, 0.64, 1)` }
+      : { animationDuration: ms(p.shrink) };
 
   return (
     <>
@@ -224,25 +307,29 @@ function Demo({ r, mode, feed, speed }: { r: Route; mode: Mode; feed: Feed; spee
               <path d={loop.d} className="stroke-placeholder" transform="translate(-.5 -.5)" />
               <path d={loop.d} className="stroke-track" />
               {/* 在路上：這一段標綠 1，從剛離開的站描出去 */}
-              <path ref={line} d={loop.d} className="stroke-primary" style={{ opacity: 0 }} />
+              <path ref={line} d={loop.d} className="stroke-primary" strokeWidth={p.lineWidth} style={{ opacity: 0 }} />
             </svg>
             {loop.nodes.map(([x, y], i) => (
               <span key={i} className="absolute z-[1]" style={{ left: x - DOT / 2, top: y - DOT / 2, width: DOT, height: DOT }}>
                 <StopDot className="absolute inset-0" />
                 {/* 預計抵達：淡綠淡入；變成「在站」時在綠點下面淡出 */}
                 <span
-                  className="anim-pale absolute inset-0 rounded-full bg-primary-light shadow-[0_0_8px_var(--color-primary-light)]"
-                  style={{ opacity: i === next ? 1 : 0, transitionDelay: i === next ? "0ms" : "180ms" }}
+                  className="absolute inset-0 rounded-full bg-primary-light shadow-[0_0_8px_var(--color-primary-light)] transition-opacity ease-out"
+                  style={
+                    i === next
+                      ? { opacity: 1, transitionDuration: ms(p.paleFade), transitionDelay: ms(p.paleDelay) }
+                      : { opacity: 0, transitionDuration: ms(300), transitionDelay: ms(p.growDelay + 180) }
+                  }
                 />
               </span>
             ))}
             {/* 在站：綠點從站心長出來；開出時縮回站裡 */}
-            <span key={`${view.seq}`} className="absolute z-[2] block size-0" style={{ transform: `translate(${at(k)[0]}px, ${at(k)[1]}px)` }}>
-              <span className={cn("absolute block -translate-x-1/2 -translate-y-1/2")}>
-                <span className={cn("block", phase === "stop" ? "anim-grow" : "anim-shrink")}>
-                  <StopGlow size={CAR}>
-                    <img src={busIcon} alt="" width={12.5} height={12.5} />
-                  </StopGlow>
+            <span key={view.seq} className="absolute z-[2] block size-0" style={{ transform: `translate(${bx}px, ${by}px)` }}>
+              <span className="absolute block -translate-x-1/2 -translate-y-1/2">
+                {phase === "stop" && p.ripple !== "none" && <Ripples p={p} speed={speed} />}
+                <span className={cn("relative block", phase === "stop" ? "anim-grow" : "anim-shrink")} style={{ ...dotStyle, width: CAR, height: CAR }}>
+                  {p.keepRing && <span className="stop-ring absolute -inset-[5px] rounded-full" />}
+                  <span className="stop-core absolute inset-0 rounded-full" />
                 </span>
               </span>
             </span>
@@ -254,7 +341,7 @@ function Demo({ r, mode, feed, speed }: { r: Route; mode: Mode; feed: Feed; spee
               return (
                 <li key={name} className="relative" style={{ height: i < T ? STEP : ROW }}>
                   <div className="flex flex-col justify-center" style={{ height: ROW }}>
-                    <span className={cn("text-base text-text-primary transition-[font-weight]", here ? "font-bold" : "font-medium")}>{name}</span>
+                    <span className={cn("text-base text-text-primary", here ? "font-bold" : "font-medium")}>{name}</span>
                     <span className="sr-only">{here ? "公車在站" : soon ? "預計抵達" : ""}</span>
                   </div>
                   {i < T && <div aria-hidden="true" className="numo-divider absolute inset-x-0" style={{ top: ROW + 2 }} />}
@@ -281,8 +368,65 @@ function Demo({ r, mode, feed, speed }: { r: Route; mode: Mode; feed: Feed; spee
   );
 }
 
-const btn =
-  "h-11 rounded-full border border-white bg-surface text-sm font-medium text-text-primary shadow-pill transition-opacity disabled:opacity-40";
+/**
+ * 到站外圈擴散：一圈和固定外框同樣的綠線，從綠點往外擴大並淡出。
+ *   once   到站擴散一次
+ *   pulse  停在站上時每隔 rippleGap 擴散一次
+ *   double 到站時兩圈先後擴散
+ * 綠點長到一半才開始，看起來是綠點長出來時推出去的波。
+ */
+function Ripples({ p, speed }: { p: Params; speed: number }) {
+  const a = useRef<HTMLSpanElement>(null);
+  const b = useRef<HTMLSpanElement>(null);
+  // 只在這次到站開始時讀一次參數：擴散途中調參數不會讓動畫重頭來
+  const [start] = useState({ p, speed });
+  useLayoutEffect(() => {
+    const { p: P, speed: sp } = start;
+    const dur = P.rippleDur / sp;
+    const delay = (P.growDelay + P.grow * 0.4) / sp;
+    const big = `translate(-50%, -50%) scale(${P.rippleScale})`;
+    const small = "translate(-50%, -50%) scale(1)";
+    const anims: Animation[] = [];
+    const run = (el: HTMLElement | null, extra: number) => {
+      if (!el) return;
+      if (P.ripple === "pulse") {
+        const gap = Math.max(P.rippleGap, P.rippleDur) / sp;
+        anims.push(
+          el.animate(
+            [
+              { transform: small, opacity: 0.7 },
+              { transform: big, opacity: 0, offset: dur / gap },
+              { transform: big, opacity: 0 },
+            ],
+            { duration: gap, delay: delay + extra, iterations: Infinity },
+          ),
+        );
+      } else
+        anims.push(
+          el.animate(
+            [
+              { transform: small, opacity: 0.7 },
+              { transform: big, opacity: 0 },
+            ],
+            { duration: dur, delay: delay + extra, easing: "cubic-bezier(.2,.6,.3,1)" },
+          ),
+        );
+    };
+    run(a.current, 0);
+    if (P.ripple === "double") run(b.current, dur * 0.35);
+    return () => anims.forEach((x) => x.cancel());
+  }, [start]);
+  const ring = "absolute left-1/2 top-1/2 block rounded-full opacity-0 shadow-[0_0_0_2px_var(--figma-primary)]";
+  const size = { width: CAR + 10, height: CAR + 10 };
+  return (
+    <>
+      <span ref={a} className={ring} style={size} />
+      {start.p.ripple === "double" && <span ref={b} className={ring} style={size} />}
+    </>
+  );
+}
+
+const btn = "h-11 rounded-full border border-white bg-surface text-sm font-medium text-text-primary shadow-pill transition-opacity disabled:opacity-40";
 
 /** 圖例：目前畫面上出現的狀態亮起來 */
 function Legend({ phase }: { phase: Phase }) {
@@ -297,9 +441,9 @@ function Legend({ phase }: { phase: Phase }) {
   );
   return (
     <ul className="grid gap-2.5 px-5" aria-label="圖例">
-      {item(phase === "stop", "stop-core block size-4 rounded-full mx-1", "在站", "停靠綠點；抵達時從站點長出")}
+      {item(phase === "stop", "stop-core mx-1 block size-4 rounded-full", "在站", "停靠綠點；抵達時從站點長出")}
       {item(phase === "road", { background: "var(--figma-primary)" }, "在路上", "這一段標綠，像描線一樣畫出去")}
-      {item(true, "block size-4 rounded-full mx-1 bg-primary-light shadow-[0_0_8px_var(--color-primary-light)]", "預計抵達", "淡綠，有下一站時淡入")}
+      {item(true, "mx-1 block size-4 rounded-full bg-primary-light shadow-[0_0_8px_var(--color-primary-light)]", "預計抵達", "淡綠，有下一站時淡入")}
     </ul>
   );
 }
