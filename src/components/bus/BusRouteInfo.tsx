@@ -1,6 +1,7 @@
 // 路線班表卡（Figma busRouteInfo 1:1713）：服務時間、班距、說明、發車時刻表。
 // 同一張卡用在兩個地方：
-//   路線頁：沒有標題、不列停靠站（頁面上方已有即時的停靠站清單）
+//   路線頁：只放今日班次與全日班次（Sami 2026-12-14）；服務時間、班距、說明、「行政大樓發車時刻」標題都不放，
+//           那些留給班表與規定頁
 //   班表與規定頁：有路線圓牌標題（連到路線頁），並用小型路線圖列出上山／下山停靠站
 // 起訖站、「不可坐過折返站」不再每張卡各寫一次：前者看停靠站就知道，後者放進共通規定。
 import { Fragment, type ReactNode } from "react";
@@ -83,6 +84,26 @@ type Props = {
 };
 
 export function BusRouteInfo({ r, now, live, overview, heading }: Props) {
+  const schedule = (
+    <DepartureSchedule
+      times={r.timesFrom ? timesOf(r.timesFrom) : undefined}
+      hours={r.hours}
+      peaks={r.peaks}
+      freq={r.freq}
+      now={now}
+      live={live}
+    />
+  );
+  const title = routeTitle(r);
+
+  if (!overview)
+    return (
+      <section aria-label={`${title}班表`} className="numo-card grid gap-3 px-5 py-5">
+        {heading && <h2 className="text-title3 text-text-primary">{heading}</h2>}
+        {schedule}
+      </section>
+    );
+
   const rows: { k: string; body: ReactNode }[] = [
     {
       k: "服務時間",
@@ -93,51 +114,34 @@ export function BusRouteInfo({ r, now, live, overview, heading }: Props) {
       ),
     },
   ];
-  if (overview)
-    rows.push({
-      k: "停靠站",
-      body: <StopsMap r={r} />,
-    });
+  rows.push({ k: "停靠站", body: <StopsMap r={r} /> });
   if (r.freq) rows.push({ k: "發車班距", body: r.freq.map(([k, v]) => <span key={k} className="block">{k}：{v}</span>) });
   if (r.freqNote) rows.push({ k: "晚間班距", body: r.freqNote.map((f) => <span key={f} className="block"><Phr text={f} /></span>) });
   if (r.note) rows.push({ k: "說明", body: <Phr text={r.note} /> });
 
-  const title = routeTitle(r);
   return (
-    <section aria-label={overview ? undefined : `${title}班表`} aria-labelledby={overview ? `info-${r.id}` : undefined} className="numo-card grid gap-3 px-5 py-5">
-      {overview && (
-        <a href={routeHref(r.no)} className="-mx-1 flex items-center gap-3 rounded-2xl px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <RouteBadge no={r.no} />
-          <h3 id={`info-${r.id}`} className="flex-1 text-title3 text-text-primary">
-            {title}
-          </h3>
-          <span className="flex items-center text-xs font-medium text-text-secondary">
-            即時動態
-            <ChevronRight className="size-4" aria-hidden="true" />
-          </span>
-        </a>
-      )}
-      {heading && <h2 className="text-title3 text-text-primary">{heading}</h2>}
+    <section aria-labelledby={`info-${r.id}`} className="numo-card grid gap-3 px-5 py-5">
+      <a href={routeHref(r.no)} className="-mx-1 flex items-center gap-3 rounded-2xl px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <RouteBadge no={r.no} />
+        <h3 id={`info-${r.id}`} className="flex-1 text-title3 text-text-primary">
+          {title}
+        </h3>
+        <span className="flex items-center text-xs font-medium text-text-secondary">
+          即時動態
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </span>
+      </a>
       <dl className="grid gap-3">
-        {rows.map((row, i) => (
+        {rows.map((row) => (
           <Fragment key={row.k}>
-            {(i > 0 || overview || heading) && <div aria-hidden="true" className="numo-divider" />}
+            <div aria-hidden="true" className="numo-divider" />
             <InfoRow k={row.k}>{row.body}</InfoRow>
           </Fragment>
         ))}
         <div aria-hidden="true" className="numo-divider" />
         <div className="grid gap-2">
           <dt className="text-sm font-bold leading-[1.5] text-text-primary">{r.peaks ? "發車時段" : "行政大樓發車時刻"}</dt>
-          <dd>
-            <DepartureSchedule
-              times={r.timesFrom ? timesOf(r.timesFrom) : undefined}
-              hours={r.hours}
-              peaks={r.peaks}
-              freq={r.freq}
-              now={now}
-              live={live}
-            />
-          </dd>
+          <dd>{schedule}</dd>
         </div>
       </dl>
     </section>
