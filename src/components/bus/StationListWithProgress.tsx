@@ -99,7 +99,8 @@ export function StopDot({ mark, className, style }: { mark?: Mark; className?: s
         !on && !pale && "bg-surface shadow-dimple",
         className,
       )}
-      style={{ ...style, transitionDuration: `${pale ? TUNING.paleFade : FADE}ms`, transitionDelay: pale ? `${TUNING.paleDelay}ms` : undefined }}
+      // 淡綠的淡入與淡出都用 paleFade：車到站、下一站淡綠消失時，和線收回同步淡掉，不會突然跳不見
+      style={{ ...style, transitionDuration: `${on ? FADE : TUNING.paleFade}ms`, transitionDelay: pale ? `${TUNING.paleDelay}ms` : undefined }}
     />
   );
 }
