@@ -13,7 +13,7 @@ import { groupSpots, MARK_TEXT, marksOf, stopsOf, type BusSpot, type Mark } from
 import { routeHref, routeStatus } from "./model";
 import { RouteBadge } from "./RouteBadge";
 import { Cars } from "./BusMarker";
-import { RouteCarousel } from "./RouteCarousel";
+import { RoutePages } from "./RoutePages";
 import { EXIT_MS, FADE } from "./motion";
 
 const ROW = 52; // 每列高度
@@ -61,7 +61,7 @@ export function StationRouteMatrix({ routes, stations, dir, vehicles, known, now
       })}
     </div>
   );
-  // 去程、返程用 Embla 左右滑動；方向由上面的切換器決定，滑動也會回報給它
+  // 去程、返程兩頁，由上面的切換器決定顯示哪一頁（沒有滑動）
   const slide = (d: Dir) => ({
     value: d,
     label: d === "up" ? "去程" : "返程",
@@ -74,7 +74,7 @@ export function StationRouteMatrix({ routes, stations, dir, vehicles, known, now
     ),
   });
   const slides = stations.down.length ? [slide("up"), slide("down")] : [slide("up")];
-  return <RouteCarousel slides={slides} value={dir} onChange={(v) => onDir?.(v as Dir)} hideControl flush bleed={4} />;
+  return <RoutePages slides={slides} value={dir} onChange={(v) => onDir?.(v as Dir)} hideControl flush />;
 }
 
 /** 一個方向的站點與各路線軸 */

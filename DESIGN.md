@@ -90,7 +90,7 @@ Figma 有、本版不做：我的動線（個人課表卡）、鬧鐘提醒、�
 
 | 畫面上的東西 | 用的元件 |
 |---|---|
-| 三條路線的切換 | DirectionSegmentedControl，選取塊跟著 Embla 的滑動進度走 |
+| 三條路線的切換 | DirectionSegmentedControl，按下直接換頁（不滑動） |
 | 站點 | StationListWithProgress 的 StopDot；站距窄時縮成 14px（Figma StationDot） |
 | 車 | StopGlow 放大到 24px，裡面放公車圖示 |
 | 狀態 | ArrivalSlot（停靠中／進站中／將進站），文字與顏色規則不變 |

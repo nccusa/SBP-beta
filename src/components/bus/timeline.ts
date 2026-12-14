@@ -104,6 +104,14 @@ export class LegPlayer {
     this.tail0 = this.tail;
   }
 
+  /** 第一次看到就已經在路上（剛打開頁面、資料跳站）：直接畫成行駛中、線已畫滿，不演離站 */
+  cruise(from: number, to: number) {
+    this.stage = "road";
+    this.from = this.tail = this.tail0 = this.dotAt = from;
+    this.to = this.head = to;
+    this.t = 1e9;
+  }
+
   /** 沒有行駛過程（資料跳站、剛出現）：直接停在這一站 */
   snap(at: number) {
     this.stage = "stop";
@@ -195,8 +203,9 @@ export function useLegEvents(player: LegPlayer, car: { at: number; onStop: boole
     const was = prev.current;
     prev.current = { at: car.at, onStop: car.onStop };
     if (!was) {
-      // 第一次看到這台車：停在它現在的位置，不演出現
-      player.snap(pos(car.at));
+      // 第一次看到這台車：照它現在的狀態直接畫好，不演出現。停在站上就是停靠；已經離站就是行駛中（線畫滿）
+      if (car.onStop) player.snap(pos(car.at));
+      else player.cruise(pos(car.at), pos(car.at + 1));
       return;
     }
     if (car.onStop) {
@@ -204,8 +213,7 @@ export function useLegEvents(player: LegPlayer, car: { at: number; onStop: boole
       if (player.moving) {
         if (Math.abs(player.target - pos(car.at)) < EPS) player.arrive();
         else {
-          // 中間有站沒收到：先到它的站，再停靠
-          player.arrive();
+          // 中間有站沒收到：直接停在它現在的站
           player.snap(pos(car.at));
         }
       } else if (!was.onStop || was.at !== car.at) player.snap(pos(car.at));
@@ -214,10 +222,9 @@ export function useLegEvents(player: LegPlayer, car: { at: number; onStop: boole
     // 行駛中（car.at 是出發站）
     if (was.onStop && was.at === car.at) {
       player.depart(pos(car.at), pos(car.at + 1));
-    } else if (!was.onStop && was.at !== car.at) {
-      // 跨了一站沒停：先到前一站，再從它出發
-      player.arrive();
-      player.depart(pos(car.at), pos(car.at + 1));
+    } else if (was.at !== car.at) {
+      // 跨了一站沒收到停靠（資料漏掉）：直接畫成從現在這站出發、線畫滿
+      player.cruise(pos(car.at), pos(car.at + 1));
     }
   }, [car.at, car.onStop, car.exit, player, pos]);
 }

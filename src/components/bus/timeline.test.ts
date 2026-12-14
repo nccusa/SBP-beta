@@ -41,6 +41,23 @@ describe("時間線", () => {
     expect(x.seq).toBe(0);
   });
 
+  it("第一次看到就在路上：直接是行駛中，線畫滿、綠點不在出發站、下一站淡綠，之後到站照常演", () => {
+    const p = new LegPlayer(0);
+    p.cruise(0, 80);
+    const a = p.step(16);
+    expect(a.head).toBe(80);
+    expect(a.tail).toBe(0);
+    expect(a.line).toBe(1);
+    expect(a.dot).toBe(0);
+    expect(a.pale).toBe(1);
+    p.arrive();
+    let q = a;
+    for (let t = 0; t < 2000; t += 16) q = p.step(16);
+    expect(q.seq).toBe(1);
+    expect(q.dotAt).toBe(80);
+    expect(q.line).toBe(0);
+  });
+
   it("bezier 的端點正確", () => {
     const e = bezier(0.34, 1.54, 0.64, 1);
     expect(e(0)).toBeCloseTo(0, 3);
