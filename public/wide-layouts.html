@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>寬螢幕排版：五種樣式</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ── 色票、陰影：照 src/styles.css（Figma Open NCCU iOS） ── */
+:root{
+  --primary:#59cc95; --light:#81edb9; --pale:#d4f9e7; --surface:#f0f0f0; --white:#fff;
+  --t1:#3e3e3e; --t2:#686868; --t3:#aeaeae; --ph:#ccc; --track:#e2e2e2;
+  --card:0 2px 20px #00000040; --tag:0 2px 5px #00000040; --seg:0 2px 15px #00000033;
+  --segtrack:inset -2px -2px 4px #ffffffb2, inset 2px 2px 5px -2px #00000040;
+  --divider:2px 2px 4px #ffffff99, inset .4px .4px .6px .4px #0000001a;
+  --pill:-5.66px -5.66px 16.98px #ffffff9e, 6.792px 6.792px 20.376px -15.508px #000, inset -3px -3px 9px 1px #ffffff73;
+  --pillpale:-5.66px -5.66px 16.98px #fff, 6.792px 6.792px 20.376px -15.508px #000, inset -3px -3px 9px 1px #eafff5d4;
+  --pillon:0 2px 15.4px 2px #47e3b05e, -5.66px -5.66px 16.98px #fff, 6.792px 6.792px 20.376px -15.508px #000, inset -3px -3px 9px 1px #81edb9a3;
+  --dimple:inset -2px -2px 5.2px #ffffffcf, inset .5px 2px 3.9px #00000040;
+  --glass:0 2px 15px -3px #00000033;
+  --font:"Outfit","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);color:var(--t1);background:#d9d9de;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.tnum{font-variant-numeric:tabular-nums}
+
+/* ── 審視頁外框（不是設計稿本身） ── */
+.bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 18px;background:#fbfbfc;border-bottom:1px solid #d6d6da}
+.bar h1{font-size:15px;font-weight:700;margin-right:6px;white-space:nowrap}
+.grp{display:flex;align-items:center;gap:6px}
+.grp>span{font-size:12px;color:var(--t2);white-space:nowrap}
+.tabs{display:flex;background:#ececef;border-radius:10px;padding:3px;gap:2px}
+.tabs button{padding:5px 11px;border-radius:8px;font-size:13px;color:var(--t2);white-space:nowrap}
+.tabs button:hover{color:var(--t1)}
+.tabs button.on{background:#fff;color:var(--t1);font-weight:600;box-shadow:0 1px 3px #0002}
+.tabs button kbd{font:600 11px var(--font);color:var(--t3);margin-right:5px}
+.tabs button.on kbd{color:var(--primary)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 320px;height:calc(100vh - var(--barh,57px))}
+.stage{position:relative;overflow:auto;display:grid;place-items:center;padding:24px}
+.stage.scroll{place-items:start center}
+.notes{background:#fbfbfc;border-left:1px solid #d6d6da;overflow:auto;padding:20px 20px 40px}
+.notes h2{font-size:20px;font-weight:700;margin-bottom:2px}
+.notes .sub{color:var(--t2);font-size:13px;margin-bottom:14px}
+.notes h3{font-size:12px;color:var(--t2);font-weight:600;margin:16px 0 4px;letter-spacing:.04em}
+.notes p,.notes li{font-size:14px;line-height:1.65}
+.notes ul{padding-left:18px}
+.notes .tip{margin-top:20px;padding:10px 12px;background:#ececef;border-radius:10px;font-size:12.5px;color:var(--t2);line-height:1.6}
+.frame-wrap{position:relative}
+.frame-label{position:absolute;left:0;top:-22px;font-size:12px;color:var(--t2);white-space:nowrap}
+.frame{position:absolute;left:0;top:0;transform-origin:0 0;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #0000001f,0 20px 60px -20px #0006;background:var(--surface)}
+.screen{width:100%;height:100%;overflow:auto;background:var(--surface);font-size:16px}
+.cmp{display:grid;gap:44px 28px;padding:40px 28px;align-content:start;justify-content:center}
+.cmp .cell{cursor:pointer}
+.cmp .cell:hover .frame{box-shadow:0 0 0 3px var(--primary),0 20px 60px -20px #0006}
+.cmp .cell .screen{pointer-events:none}
+@media (max-width:1100px){.main{grid-template-columns:1fr}.notes{display:none}}
+
+/* ── 設計稿元件（照現有 busComponents 的外觀） ── */
+.card{background:var(--surface);border:1px solid var(--white);border-radius:26px;box-shadow:var(--card)}
+.glass{background:color-mix(in srgb,var(--surface) 70%,transparent);border:1px solid var(--white);box-shadow:var(--glass);-webkit-backdrop-filter:blur(15px);backdrop-filter:blur(15px)}
+.gbtn{display:grid;place-items:center;width:52px;height:52px;border-radius:100px;border:1px solid #fff;background:color-mix(in srgb,var(--surface) 20%,transparent);box-shadow:var(--glass);color:var(--t2);flex:none}
+.gbtn svg{width:22px;height:22px}
+.seg{display:flex;border-radius:100px;background:var(--surface);box-shadow:var(--segtrack);padding:3px;border:1px solid #fff}
+.seg b{flex:1;text-align:center;padding:4px 14px;border-radius:100px;font-weight:400;font-size:14px;color:var(--t2);white-space:nowrap}
+.seg b.on{background:var(--surface);box-shadow:var(--seg);color:var(--t1);border:1px solid #fff}
+.seg b i{display:inline-block;width:6px;height:6px;border-radius:9px;background:var(--primary);margin-left:5px;vertical-align:2px}
+.tag{display:inline-block;padding:1px 9px;border-radius:100px;background:var(--surface);box-shadow:var(--tag);font-size:11px;color:var(--t2);white-space:nowrap;border:1px solid #fff}
+.tag.g{background:var(--pale);color:var(--t1)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.badge{display:grid;place-items:center;width:36px;height:36px;border-radius:100px;border:1px solid #fff;box-shadow:var(--tag);background:var(--surface);font-weight:700;font-size:16px;flex:none}
+.badge.live{background:var(--pale)}
+.badge.sm{width:28px;height:28px;font-size:14px}
+.div{height:2px;border-radius:2px;background:var(--surface);box-shadow:var(--divider)}
+.pill{display:inline-flex;align-items:center;justify-content:center;height:40px;min-width:104px;padding:0 16px;border-radius:100px;background:var(--surface);box-shadow:var(--pill);font-size:14px;color:var(--t1);white-space:nowrap;border:1px solid #fff}
+.pill.pale{background:var(--pale);box-shadow:var(--pillpale)}
+.pill.on{background:var(--primary);box-shadow:var(--pillon)}
+.pill .big{font-size:17px;font-weight:500;margin-right:3px}
+.pill.sm{height:32px;min-width:84px;font-size:12.5px;padding:0 10px}
+.chip{display:inline-grid;place-items:center;width:44px;height:28px;border-radius:100px;background:var(--surface);box-shadow:var(--tag);font-size:13px;border:1px solid #fff}
+.chip.next{background:var(--primary);font-weight:600}
+.chip.past{box-shadow:none;color:var(--t3);border-color:transparent;background:none}
+.title3{font-size:16px;font-weight:700}
+.b2{font-size:14px}
+.muted{color:var(--t2)}
+.faint{color:var(--t3)}
+.lbl{font-size:13px;font-weight:700;color:var(--t1);margin-bottom:2px}
+.sec{padding:14px 0}
+.sec+.sec{border-top:2px solid transparent;box-shadow:inset 0 2px 0 -0px #fff, inset 0 1px 0 #0000000d}
+.navrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;cursor:pointer}
+.navrow:hover{background:#0000000a}
+.navrow.on{background:var(--surface);box-shadow:var(--seg);border:1px solid #fff}
+.click{cursor:pointer}
+.next-box{border-radius:20px;box-shadow:var(--segtrack);padding:10px 16px;border:1px solid #fff}
+.next-box .t{font-size:30px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.trow{display:flex;justify-content:space-between;padding:9px 4px;font-size:15px}
+.trow+.trow{box-shadow:inset 0 1px 0 #0000000f}
+.hgrid{display:grid;grid-template-columns:34px 1fr;row-gap:8px;align-items:center}
+.hgrid .h{font-size:13px;font-weight:700;color:var(--t3)}
+.hgrid .h.cur{color:var(--t1)}
+.hgrid .m{display:flex;gap:6px;flex-wrap:wrap}
+.foot{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--t2)}
+.foot .logo{font:700 22px/1 var(--font);letter-spacing:-2px;color:var(--t1)}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hdr h2{font-size:17px;font-weight:700;color:var(--t2)}
+.pg-title{font-size:22px;font-weight:700}
+.scroll-y{overflow:auto;min-height:0}
+.mini{display:grid;grid-template-columns:minmax(0,220px) 40px 40px;align-items:center;font-size:13.5px;row-gap:2px}
+.mini .d{justify-self:center;width:10px;height:10px;border-radius:9px;box-shadow:var(--dimple)}
+.mini .d.off{box-shadow:none;background:none;border:1.5px dashed var(--ph);width:8px;height:8px}
+.cmp-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:14px}
+.cmp-table th,.cmp-table td{text-align:left;vertical-align:top;padding:12px 14px}
+.cmp-table th{color:var(--t2);font-weight:700;font-size:13px;width:120px}
+.cmp-table tr+tr>*{box-shadow:inset 0 1px 0 #0000000f}
+</style>
+</head>
+<body>
+<div class="bar" id="bar">
+  <h1>寬螢幕排版 · 五種樣式</h1>
+  <div class="grp"><span>樣式</span><div class="tabs" id="t-layout"></div></div>
+  <div class="grp"><span>頁面</span><div class="tabs" id="t-page"></div></div>
+  <div class="grp"><span>尺寸</span><div class="tabs" id="t-size"></div></div>
+  <div class="grp"><span>檢視</span><div class="tabs" id="t-view"></div></div>
+</div>
+<div class="main">
+  <div class="stage" id="stage"></div>
+  <aside class="notes" id="notes"></aside>
+</div>
+
+<script>
+/* ═════════════ 資料（取自 src/data.ts，示範時間：平日 10:15、去程） ═════════════ */
+const NOW = 10*60+15;
+const ALL = ["行政大樓","百年樓","藝文中心","好漢坡","自強一二三舍","山居學習中心","自強十舍","研創中心","六期運動場"];
+const R = {
+  1:{name:"政大一路",short:"1 路",stops:ALL.slice(0,4),down:["好漢坡","藝文中心","百年樓","行政大樓"],to:["往好漢坡","往行政大樓"],
+     head:"~8′",tags:[["約 8 分鐘一班",0],["排左側隊伍",0],["2 台行駛中",0]],hours:"07:30–17:55",
+     live:{stop:"藝文中心",pale:"好漢坡"},first:"排左側隊伍"},
+  2:{name:"政大二路",short:"2 路",stops:ALL,down:["六期運動場","研創中心","好漢坡","藝文中心","百年樓","行政大樓"],to:["往六期運動場","往行政大樓"],
+     head:"5′",tags:[["5 分後發車",1],["排右側隊伍",0],["2 台行駛中",0]],hours:"07:30–21:30",
+     live:{seg:["好漢坡","自強一二三舍"],pale:"自強一二三舍"},first:"排右側隊伍",firstPill:"5",
+     times:["07:30","07:50","08:20","08:40","09:20","09:50","10:20","10:50","11:20","11:50","12:20","13:20","13:50","14:20","14:50","15:20","15:50","16:20","16:50","17:20","17:50","18:10","19:10","20:10","21:30"],
+     note:"返程（下山）不經山居學習中心、自強十舍。"},
+  3:{name:"政大三路",short:"3 路",stops:ALL.slice(0,6),down:["山居學習中心","好漢坡","藝文中心","百年樓","行政大樓"],to:["往山居學習中心","往行政大樓"],
+     head:"15′",tags:[["15 分後發車",1],["排右側隊伍",0],["2 台行駛中",0]],hours:"08:10–23:00",
+     live:{seg:["好漢坡","自強一二三舍"],pale:"自強一二三舍"},first:"排右側隊伍",firstPill:"15",
+     times:["08:10","09:30","10:10","10:30","11:10","11:30","12:10","13:10","13:30","14:10","14:30","15:10","15:30","16:30","17:10","17:30","18:00","18:08","18:16","18:24","18:32","18:40","18:48","18:56","19:00","19:10","19:20","19:30","19:40","19:50","20:00","20:15","20:30","20:45","21:00","21:15","21:30","21:45","22:00","22:15","22:30","22:45","23:00"],
+     freqNote:["18:00–19:00 每 8 分鐘一班","19:00–20:00 每 10 分鐘一班","20:00–23:00 每 15 分鐘一班"]},
+};
+const R1_SLOTS = [["10:15–10:45","離峰","約 8 分"],["10:45–11:15","尖峰","約 5 分"],["11:15–11:45","離峰","約 8 分"],["11:45–12:15","尖峰","約 5 分"],["12:15–12:45","離峰","約 8 分"]];
+const mins = t => { const [h,m]=t.split(":").map(Number); return h*60+m; };
+const nextOf = no => (R[no].times||[]).filter(t=>mins(t)>=NOW);
+const esc = s => s;
+
+/* ═════════════ 小元件 ═════════════ */
+const ICON = {
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>',
+  chev:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
+  map:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.5"/></svg>',
+  book:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/></svg>',
+  side:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>',
+};
+const badge = (no,{sm,live=true}={}) => `<span class="badge ${sm?'sm':''} ${live?'live':''}">${no}</span>`;
+const tagsOf = no => `<div class="tags">${R[no].tags.map(([t,g])=>`<span class="tag ${g?'g':''}">${t}</span>`).join("")}</div>`;
+const seg = (items,on=0) => `<div class="seg">${items.map((t,i)=>`<b class="${i===on?'on':''}">${t}</b>`).join("")}</div>`;
+const dirSeg = () => seg(["去程・上山","返程・下山<i></i>"]);
+const routeDirSeg = no => seg([R[no].to[0],R[no].to[1]+"<i></i>"]);
+const modeSeg = () => seg(["平日","假日"]);
+const foot = () => `<div class="foot"><span class="logo">SA</span><div><b style="color:var(--t1)">政大學生會</b><br>NCCUSA · © 2026 政大學生會</div></div>`;
+const header = (title,{back=true,info=false}={}) => `<div class="hdr" style="padding:14px 16px">${back?`<span class="gbtn click" data-nav="home">${ICON.back}</span>`:'<span style="width:52px"></span>'}<h2>${title}</h2>${info?`<span class="gbtn click" data-nav="info">${ICON.info}</span>`:'<span style="width:52px"></span>'}</div>`;
+
+/* 路線卡（Figma RouteCard） */
+const routeCard = (no,{on=false,chev=true,pad=18}={}) => `
+<div class="card click" data-nav="route:${no}" style="padding:${pad}px;display:flex;gap:12px;align-items:center;${on?'border:2px solid var(--primary);':''}">
+  ${badge(no)}<div style="flex:1;min-width:0"><div style="font-size:18px;font-weight:700;color:var(--t2);margin-bottom:4px">${R[no].name}</div>${tagsOf(no)}</div>
+  ${chev?`<span class="faint" style="color:var(--t2)">${ICON.chev}</span>`:''}
+</div>`;
+const infoEntry = () => `
+<div class="card click" data-nav="info" style="padding:20px 22px;display:flex;align-items:center;gap:12px">
+  <div style="flex:1"><div style="font-size:20px;font-weight:700;color:var(--t2);margin-bottom:6px">班表與規定</div><div class="tags"><span class="tag">平日・假日時刻</span><span class="tag">收費</span><span class="tag">搭乘對象</span></div></div>
+  <span style="color:var(--t2)">${ICON.chev}</span>
+</div>`;
+
+/* ═════════════ 站點路線圖（首頁主角）：直式與橫式共用一套 ═════════════ */
+function railMarks(no, pos, idxOf, bare){
+  const L = bare?{}:R[no].live, st = R[no].stops.map(idxOf);
+  const a = Math.min(...st), b = Math.max(...st);
+  let h = `<span style="position:absolute;${pos.line(a,b,3)};background:var(--track);border-radius:3px;box-shadow:inset 0 1px 2px #0002"></span>`;
+  if (L.seg) h += `<span style="position:absolute;${pos.line(idxOf(L.seg[0]),idxOf(L.seg[1]),4)};background:var(--primary);border-radius:4px"></span>`;
+  st.forEach(i => { h += `<span style="position:absolute;${pos.at(i,14)};border-radius:20px;background:var(--surface);box-shadow:var(--dimple)"></span>`; });
+  if (L.pale) h += `<span style="position:absolute;${pos.at(idxOf(L.pale),14)};border-radius:20px;background:var(--light);box-shadow:0 0 8px var(--light)"></span>`;
+  if (L.stop) h += `<span style="position:absolute;${pos.at(idxOf(L.stop),30)};border-radius:30px;border:2px solid var(--primary);background:#fff8"></span><span style="position:absolute;${pos.at(idxOf(L.stop),20)};border-radius:20px;background:var(--primary);box-shadow:0 1px 6px #0004"></span>`;
+  return h;
+}
+function matrix({row=52,col=60,dim=null,pad=16,nameSize=15,noCard=false}={}){
+  const n = ALL.length, H = n*row;
+  const pos = {
+    line:(a,b,w)=>`left:calc(50% - ${w/2}px);width:${w}px;top:${a*row+row/2}px;height:${(b-a)*row}px`,
+    at:(i,s)=>`left:calc(50% - ${s/2}px);top:${i*row+row/2-s/2}px;width:${s}px;height:${s}px`,
+  };
+  const cols = `minmax(0,1fr) repeat(3,${col}px)`;
+  let h = `<div ${noCard?'':'class="card"'} style="padding:${pad}px ${pad}px ${pad-4}px">
+  <div style="display:grid;grid-template-columns:${cols};padding-bottom:6px">
+    <span></span>${[1,2,3].map(no=>`<span class="click" data-nav="route:${no}" style="display:grid;justify-items:center;gap:4px">${badge(no,{live:!(dim&&dim!=no)})}<span class="tnum" style="font-size:14px;font-weight:700;color:var(--${dim&&dim!=no?'t3':'t2'});line-height:1">${R[no].head}</span></span>`).join("")}
+  </div>
+  <div style="display:grid;grid-template-columns:${cols};grid-template-rows:repeat(${n},${row}px);position:relative">
+    ${ALL.map((s,i)=>`<span style="grid-column:1;grid-row:${i+1};align-self:center;padding-left:${Math.max(8,pad)}px;font-size:${nameSize}px;font-weight:500">${s}</span>`).join("")}
+    ${[1,2,3].map((no,k)=>`<span style="grid-column:${k+2};grid-row:1/-1;position:relative">${railMarks(no,pos,s=>ALL.indexOf(s),dim&&dim!=no)}</span>`).join("")}
+  </div></div>`;
+  return h;
+}
+/* 橫式路線圖：站點橫排、三條路線橫躺（像捷運圖） */
+function matrixH({lab=150,rowH=64,dim=null}={}){
+  const n = ALL.length;
+  const pos = {
+    line:(a,b,w)=>`top:calc(50% - ${w/2}px);height:${w}px;left:${(a+.5)/n*100}%;width:${(b-a)/n*100}%`,
+    at:(i,s)=>`top:calc(50% - ${s/2}px);left:calc(${(i+.5)/n*100}% - ${s/2}px);width:${s}px;height:${s}px`,
+  };
+  return `<div class="card" style="padding:18px 22px 14px">
+  <div style="display:grid;grid-template-columns:${lab}px repeat(${n},minmax(0,1fr));align-items:end;padding-bottom:8px">
+    <span></span>${ALL.map(s=>`<span style="text-align:center;font-size:14px;font-weight:500;line-height:1.3;padding:0 2px">${s}</span>`).join("")}
+  </div>
+  ${[1,2,3].map(no=>`<div style="display:grid;grid-template-columns:${lab}px 1fr;height:${rowH}px;align-items:center">
+    <span class="click" data-nav="route:${no}" style="display:flex;align-items:center;gap:10px">${badge(no)}<span><b style="font-size:15px">${R[no].short}</b><br><span class="tnum muted" style="font-size:13px">${R[no].tags[0][0]}</span></span></span>
+    <span style="position:relative;height:100%">${railMarks(no,pos,s=>ALL.indexOf(s))}</span></div>`).join("")}
+  </div>`;
+}
+
+/* ═════════════ 路線頁：站點列表（StationListWithProgress） ═════════════ */
+function stationList(no,{row=80,card=true,pills=true,pad=18}={}){
+  const r = R[no], L = r.live, st = r.stops, idx = s=>st.indexOf(s);
+  const pos = {
+    line:(a,b,w)=>`left:${30-w/2}px;width:${w}px;top:${a*row+row/2}px;height:${(b-a)*row}px`,
+    at:(i,s)=>`left:${30-s/2}px;top:${i*row+row/2-s/2}px;width:${s}px;height:${s}px`,
+  };
+  // 站點的內凹點放大成 20px
+  let marks = `<span style="position:absolute;${pos.line(0,st.length-1,3)};background:var(--track);border-radius:3px;box-shadow:inset 0 1px 2px #0002"></span>`;
+  if (L.seg) marks += `<span style="position:absolute;${pos.line(idx(L.seg[0]),idx(L.seg[1]),4)};background:var(--primary);border-radius:4px"></span>`;
+  st.forEach((s,i)=>{ marks += `<span style="position:absolute;${pos.at(i,20)};border-radius:20px;background:var(--surface);box-shadow:var(--dimple)"></span>`; });
+  if (L.pale) marks += `<span style="position:absolute;${pos.at(idx(L.pale),20)};border-radius:20px;background:var(--light);box-shadow:0 0 8px var(--light)"></span>`;
+  if (L.stop) marks += `<span style="position:absolute;${pos.at(idx(L.stop),34)};border-radius:40px;border:2px solid var(--primary)"></span><span style="position:absolute;${pos.at(idx(L.stop),22)};border-radius:20px;background:var(--primary);box-shadow:0 1px 6px #0004"></span>`;
+  const pill = s => {
+    if (!pills) return "";
+    if (L.stop===s) return `<span class="pill on ${row<70?'sm':''}">停靠中</span>`;
+    if (L.pale===s) return `<span class="pill pale ${row<70?'sm':''}">將進站</span>`;
+    if (s===st[0] && r.firstPill) return `<span class="pill ${row<70?'sm':''}"><span class="big tnum">${r.firstPill}</span>分後發車</span>`;
+    return "";
+  };
+  const rows = st.map((s,i)=>`<div style="height:${row}px;margin-left:62px;display:flex;align-items:center;justify-content:space-between;gap:8px;${i<st.length-1?'box-shadow:0 1px 0 #fff, inset 0 -1px 0 #0000000d':''}">
+     <span style="min-width:0"><b style="font-size:${row<70?15:16}px;display:block;white-space:nowrap">${s}</b>${i===0?`<span class="muted" style="font-size:12px">${r.first}</span>`:''}</span>${pill(s)}</div>`).join("");
+  return `<div ${card?'class="card"':''} style="padding:${card?pad:0}px ${card?pad:0}px"><div style="position:relative">${marks}${rows}</div></div>`;
+}
+/* 橫式站點列表（樣式 C 的路線頁） */
+function stationListH(no){
+  const r = R[no], L = r.live, st = r.stops, n = st.length, idx = s=>st.indexOf(s);
+  const pos = {
+    line:(a,b,w)=>`top:${28-w/2}px;height:${w}px;left:${(a+.5)/n*100}%;width:${(b-a)/n*100}%`,
+    at:(i,s)=>`top:${28-s/2}px;left:calc(${(i+.5)/n*100}% - ${s/2}px);width:${s}px;height:${s}px`,
+  };
+  let m = `<span style="position:absolute;${pos.line(0,n-1,3)};background:var(--track);border-radius:3px"></span>`;
+  if (L.seg) m += `<span style="position:absolute;${pos.line(idx(L.seg[0]),idx(L.seg[1]),4)};background:var(--primary);border-radius:4px"></span>`;
+  st.forEach((s,i)=>{ m += `<span style="position:absolute;${pos.at(i,20)};border-radius:20px;background:var(--surface);box-shadow:var(--dimple)"></span>`; });
+  if (L.pale) m += `<span style="position:absolute;${pos.at(idx(L.pale),20)};border-radius:20px;background:var(--light);box-shadow:0 0 8px var(--light)"></span>`;
+  if (L.stop) m += `<span style="position:absolute;${pos.at(idx(L.stop),34)};border-radius:40px;border:2px solid var(--primary)"></span><span style="position:absolute;${pos.at(idx(L.stop),22)};border-radius:20px;background:var(--primary)"></span>`;
+  const pill = s => L.stop===s?'<span class="pill on sm">停靠中</span>':L.pale===s?'<span class="pill pale sm">將進站</span>':(s===st[0]&&r.firstPill)?`<span class="pill sm"><span class="big tnum">${r.firstPill}</span>分後發車</span>`:'<span style="height:32px"></span>';
+  return `<div class="card" style="padding:22px 18px 20px"><div style="position:relative;height:56px">${m}</div>
+  <div style="display:grid;grid-template-columns:repeat(${n},minmax(0,1fr));text-align:center;gap:4px">${st.map((s,i)=>`<div style="display:grid;justify-items:center;gap:10px"><span><b style="font-size:15px;line-height:1.3;display:block">${s}</b>${i===0?`<span class="muted" style="font-size:12px">${r.first}</span>`:''}</span>${pill(s)}</div>`).join("")}</div></div>`;
+}
+
+/* ═════════════ 班表（路線頁：只放今日班次與全日班次） ═════════════ */
+function todayBlock(no,{rows=3}={}){
+  if (no==1) return `<div class="next-box"><div class="muted" style="font-size:12px">目前</div><div><span class="t">約 8 分一班</span> <span class="muted b2">離峰，到 10:45</span></div></div>
+    <div style="margin-top:6px">${R1_SLOTS.slice(1,1+rows).map(([t,k,f])=>`<div class="trow"><b class="tnum">${t}</b><span class="${k==='尖峰'?'':'muted'}" style="${k==='尖峰'?'font-weight:700':''}">${k}・${f}</span></div>`).join("")}</div>`;
+  const nx = nextOf(no);
+  return `<div class="next-box"><div class="muted" style="font-size:12px">下一班</div><div><span class="t tnum">${nx[0]}</span> <span class="muted b2">${mins(nx[0])-NOW} 分後</span></div></div>
+    <div style="margin-top:6px">${nx.slice(1,1+rows).map(t=>`<div class="trow"><b class="tnum">${t}</b><span class="muted tnum">${mins(t)-NOW} 分後</span></div>`).join("")}</div>`;
+}
+function allDayBlock(no,{cols=0}={}){
+  if (no==1) return `<div class="muted b2" style="margin-bottom:8px">07:30–17:55・整點前後 15 分鐘為尖峰</div>
+    <div class="hgrid">${["07","08","09","10","11","12","13","14","15","16","17"].map(h=>`<span class="h ${h==="10"?'cur':''}">${h}</span><span class="m">${(h==="07"?["30 起"]:["前後 15 尖峰"]).map(x=>`<span class="tag ${h==="10"?'g':''}" style="font-size:12px">${x}</span>`).join("")}</span>`).join("")}</div>`;
+  const by = {};
+  R[no].times.forEach(t=>{ const [h,m]=t.split(":"); (by[h]=by[h]||[]).push(t); });
+  const nx = nextOf(no)[0];
+  const hs = Object.keys(by).filter(h=>+h>=10);
+  const earlier = Object.keys(by).length-hs.length;
+  return `<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><b style="font-size:13px">全日 ${R[no].times.length} 班</b><span class="muted" style="font-size:12px">› 更早的 ${earlier} 個小時</span></div>
+  ${cols?`<div style="display:grid;grid-template-columns:repeat(${hs.length},minmax(0,1fr));gap:6px;justify-items:center">${hs.map(h=>`<div style="display:grid;gap:7px;justify-items:center;align-content:start"><span class="hgrid"><span class="h ${h==="10"?'cur':''}">${h}</span></span>${by[h].map(t=>`<span class="chip tnum ${t===nx?'next':mins(t)<NOW?'past':''}">${t.slice(3)}</span>`).join("")}</div>`).join("")}</div>`
+  :`<div class="hgrid">${hs.map(h=>`<span class="h ${h==="10"?'cur':''}">${h}</span><span class="m">${by[h].map(t=>`<span class="chip tnum ${t===nx?'next':mins(t)<NOW?'past':''}">${t.slice(3)}</span>`).join("")}</span>`).join("")}</div>`}`;
+}
+function schedule(no,{wide=false,pad=20,card=true}={}){
+  const body = wide
+    ? `<div style="display:grid;grid-template-columns:minmax(260px,1fr) 2fr;gap:32px"><div><div class="lbl" style="margin-bottom:8px">今日班次</div>${todayBlock(no)}</div><div><div class="lbl" style="margin-bottom:8px">全日班次</div>${allDayBlock(no,{cols:no==1?0:1})}</div></div>`
+    : `<div class="lbl" style="margin-bottom:8px">今日班次</div>${todayBlock(no)}<div style="height:18px"></div><div class="lbl" style="margin-bottom:8px">全日班次</div>${allDayBlock(no)}`;
+  return `<div ${card?'class="card"':''} style="padding:${pad}px"><div class="title3" style="margin-bottom:12px">班表</div>${body}</div>`;
+}
+
+/* ═════════════ 班表與規定（#info：維持現在的內容） ═════════════ */
+function miniStops(no){
+  const r = R[no];
+  return `<div class="mini"><span></span><span class="faint" style="font-size:11px;text-align:center">上山↓</span><span class="faint" style="font-size:11px;text-align:center">下山↑</span>
+  ${r.stops.map(s=>`<span style="${s===r.stops.at(-1)?'font-weight:700':''}">${s}${s===r.stops.at(-1)?' <span class="tag" style="font-size:10px">折返</span>':''}</span><span class="d"></span><span class="d ${r.down.includes(s)?'':'off'}"></span>`).join("")}</div>`;
+}
+function infoCard(no,{pad=20,times=true}={}){
+  const r = R[no];
+  let h = `<div class="card" style="padding:${pad}px">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">${badge(no,{sm:true,live:false})}<b style="font-size:16px;flex:1">${r.name}</b><span class="muted click" data-nav="route:${no}" style="font-size:12px">即時動態 ›</span></div>
+  <div class="sec"><div class="lbl">服務時間</div><div class="b2 muted">星期一至五上課日 ${r.hours}</div></div>
+  <div class="sec"><div class="lbl" style="margin-bottom:6px">停靠站</div>${miniStops(no)}</div>`;
+  if (no==1) h += `<div class="sec"><div class="lbl">發車班距</div><div class="b2 muted">尖峰時段：約 5 分鐘一班<br>離峰時段：約 8 分鐘一班</div></div>
+    <div class="sec"><div class="lbl">說明</div><div class="b2 muted">08:00–18:00 整點前後 15 分鐘，各班車機動發車。</div></div>`;
+  if (r.note) h += `<div class="sec"><div class="lbl">說明</div><div class="b2 muted">${r.note}</div></div>`;
+  if (r.freqNote) h += `<div class="sec"><div class="lbl">晚間班距</div><div class="b2 muted">${r.freqNote.join("<br>")}</div></div>`;
+  if (times) h += `<div class="sec"><div class="lbl" style="margin-bottom:8px">${no==1?'發車時段':'行政大樓發車時刻'}</div>${todayBlock(no)}${no==1?'':'<div style="height:12px"></div>'+allDayBlock(no)}</div>`;
+  return h + `</div>`;
+}
+const rulesCard = (pad=20) => `<div class="card" style="padding:${pad}px"><div class="title3" style="margin-bottom:4px">乘車規定</div>
+  <div class="sec"><div class="lbl">收費</div><div style="font-size:26px;font-weight:700;line-height:1.2">2 元</div><div class="b2 muted">教職員工憑證免費搭乘。</div></div>
+  <div class="sec"><div class="lbl">搭乘對象</div><div class="b2 muted">本校學生、教職員工、退休人員及校友。目前暫不提供本校師生及教職員工以外之民眾搭乘。</div></div>
+  <div class="sec"><div class="lbl">不可坐過折返站</div><div class="b2 muted">1 路好漢坡、2 路六期運動場、3 路山居學習中心。</div></div>
+  <div class="sec"><div class="lbl">停駛</div><div class="b2 muted">天然災害（如颱風）地方政府宣布停班時，校園接駁公車停止行駛。</div></div>
+  <div class="sec"><div class="lbl">補班日</div><div class="b2 muted">遇行政院人事行政總處補行上班日，依平常上課日班表行駛。</div></div></div>`;
+const geoCard = (pad=20) => `<div class="card" style="padding:${pad}px"><div class="title3" style="margin-bottom:6px">定位與隱私</div><div class="b2 muted">打開或回到首頁時查一次你的位置：離你 300 公尺內最近的站，會在路線圖上標出來。位置只在這支手機上比對，不會上傳或儲存。</div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><span class="b2 muted">◇ 未開啟</span><span class="pill sm" style="min-width:0">開啟定位</span></div>
+  <div class="b2" style="margin-top:10px;text-decoration:underline;color:var(--t2)">重新看使用說明</div></div>`;
+const sourceCard = (pad=20) => `<div class="card" style="padding:${pad}px"><div class="title3" style="margin-bottom:6px">資料來源</div><div class="b2 muted" style="line-height:1.8">班表與規定：總務處事務組公告（115-1）<br>即時位置：臺北市公車動態資訊（開放資料），約有 1 分鐘延遲<br>站牌位置：© OpenStreetMap 貢獻者</div></div>`;
+const dayCard = (pad=18) => `<div class="card" style="padding:${pad}px ${pad+4}px"><div class="lbl">平日行駛日</div><div class="b2 muted">星期一至五上課日</div></div>`;
+/* 即將發車（樣式 A 首頁右欄） */
+const soonCard = () => `<div class="card" style="padding:20px"><div class="title3" style="margin-bottom:10px">即將發車</div>
+  ${[2,1,3].map(no=>`<div class="click" data-nav="route:${no}" style="display:flex;align-items:center;gap:12px;padding:10px 0;${no!==3?'box-shadow:inset 0 -1px 0 #0000000f':''}">${badge(no)}<span style="flex:1"><b>${R[no].name}</b><br><span class="muted" style="font-size:12.5px">${R[no].first}・行政大樓</span></span><b class="tnum" style="font-size:20px">${no==1?'~8′':no==2?'10:20':'10:30'}</b></div>`).join("")}</div>`;
+const nearCard = () => `<div class="card" style="padding:18px 20px;display:flex;gap:12px;align-items:center"><span class="badge live" style="width:32px;height:32px">◎</span><span><b>離你最近：藝文中心</b><br><span class="muted b2">1 路停靠中，2、3 路即將經過</span></span></div>`;
+
+/* ═════════════ 五種樣式 ═════════════ */
+const LAYOUTS = {
+/* ── A 側邊欄導覽 ── */
+A:{name:"側邊欄導覽",en:"Sidebar",render(pg,no,W,H){
+  const sbW = W<1300?248:280;
+  const nav = `<aside style="width:${sbW}px;flex:none;height:100%;display:flex;flex-direction:column;gap:6px;padding:22px 16px;background:#e9e9e9;box-shadow:inset -1px 0 0 #fff, 1px 0 0 #0000000d">
+    <div style="display:flex;align-items:center;gap:8px;padding:2px 8px 16px"><span style="color:var(--t2)">${ICON.side}</span><b style="font-size:17px;color:var(--t2)">校車在哪裡？</b></div>
+    <div class="navrow ${pg==='home'?'on':''}" data-nav="home"><span style="color:var(--t2)">${ICON.map}</span><b style="font-size:15px">站點路線圖</b></div>
+    <div class="faint" style="font-size:12px;font-weight:700;padding:14px 12px 4px">路線</div>
+    ${[1,2,3].map(n=>`<div class="navrow ${pg==='route'&&no==n?'on':''}" data-nav="route:${n}">${badge(n,{sm:true})}<span style="flex:1;min-width:0"><b style="font-size:15px">${R[n].name}</b><br><span class="muted" style="font-size:12px">${R[n].tags[0][0]}・${R[n].first}</span></span></div>`).join("")}
+    <div class="faint" style="font-size:12px;font-weight:700;padding:14px 12px 4px">資訊</div>
+    <div class="navrow ${pg==='info'?'on':''}" data-nav="info"><span style="color:var(--t2)">${ICON.book}</span><b style="font-size:15px">班表與規定</b></div>
+    <div style="flex:1"></div><div style="padding:0 8px">${foot()}</div></aside>`;
+  let main;
+  if (pg==='home') main = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><span class="pg-title">站點路線圖</span><div style="width:300px">${dirSeg()}</div></div>
+    <div style="display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr);gap:24px;align-items:start">${matrix({row:W<1300?56:62,col:W<1300?64:80})}<div style="display:grid;gap:20px">${soonCard()}${nearCard()}</div></div>`;
+  else if (pg==='route') main = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:16px"><span style="display:flex;gap:12px;align-items:center">${badge(no)}<span class="pg-title">${R[no].name}</span></span><div style="width:340px">${routeDirSeg(no)}</div></div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,1fr);gap:24px;align-items:start">${stationList(no,{row:W<1300?68:78})}${schedule(no)}</div>`;
+  else main = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><span class="pg-title">班表與規定</span><div style="width:240px">${modeSeg()}</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start"><div style="display:grid;gap:22px">${dayCard()}${infoCard(1,{})}${infoCard(3)}</div><div style="display:grid;gap:22px">${infoCard(2)}${rulesCard()}${geoCard()}${sourceCard()}</div></div>`;
+  return `<div style="display:flex;height:100%">${nav}<main class="scroll-y" style="flex:1;padding:26px ${W<1300?24:36}px 40px">${main}</main></div>`;
+}},
+
+/* ── B 三欄儀表板 ── */
+B:{name:"三欄儀表板",en:"Dashboard",render(pg,no,W,H){
+  const sel = pg==='route'?no:2;
+  const top = (title,left) => `<div class="hdr" style="padding:10px 22px;height:68px">${left}<h2>${title}</h2><span class="pill sm click" data-nav="info" style="min-width:0;padding:0 16px">${ICON.book}&nbsp;班表與規定</span></div>`;
+  if (pg==='info') return `<div class="scroll-y" style="height:100%">${header('班表與規定')}<div style="padding:0 24px 40px">
+    <div style="display:flex;gap:16px;align-items:center;margin-bottom:18px"><div style="width:240px">${modeSeg()}</div><span class="muted b2">平日行駛日：星期一至五上課日</span></div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start">${[1,2,3].map(n=>infoCard(n,{pad:18})).join("")}</div>
+    <div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:20px;margin-top:20px;align-items:start">${rulesCard(18)}${geoCard(18)}${sourceCard(18)}</div></div></div>`;
+  const narrow = W<1300;
+  return `<div style="display:flex;flex-direction:column;height:100%">
+   ${top('校車在哪裡？',`<div style="width:${narrow?250:300}px">${dirSeg()}</div>`)}
+   <div style="flex:1;min-height:0;display:grid;grid-template-columns:${narrow?'350px':'minmax(380px,1fr)'} minmax(0,1.15fr) minmax(${narrow?300:340}px,1fr);gap:${narrow?4:8}px;padding:0 ${narrow?4:8}px 0">
+     <div class="scroll-y" style="padding:14px 14px 24px">${matrix({row:narrow?50:56,col:narrow?54:64,pad:narrow?12:16,nameSize:narrow?14:15})}<div style="margin-top:18px">${foot()}</div></div>
+     <div class="scroll-y" style="padding:14px 14px 24px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">${[1,2,3].map(n=>`<div class="card click" data-nav="route:${n}" style="padding:10px 12px;border-radius:20px;${n==sel?'border:2px solid var(--primary)':''}"><div style="display:flex;gap:8px;align-items:center">${badge(n,{sm:true})}<b style="font-size:14px">${R[n].short}</b></div><div class="tnum muted" style="font-size:12px;margin-top:4px">${R[n].tags[0][0]}</div></div>`).join("")}</div>
+        <div style="display:flex;gap:10px;align-items:center"><b style="font-size:17px;flex:1">${R[sel].name}</b><div style="width:${narrow?230:280}px">${routeDirSeg(sel)}</div></div>
+        ${stationList(sel,{row:narrow?62:70,pad:14})}
+     </div>
+     <div class="scroll-y" style="padding:14px 14px 24px">${schedule(sel,{pad:18})}</div>
+   </div></div>`;
+}},
+
+/* ── C 橫向路線圖 ── */
+C:{name:"橫向路線圖",en:"Horizontal map",render(pg,no,W,H){
+  const px = W<1300?24:Math.min(64,(W-1320)/2+24);
+  const wrap = inner => `<div class="scroll-y" style="height:100%"><div style="max-width:1400px;margin:0 auto;padding:0 ${W<1300?24:40}px 44px">${inner}</div></div>`;
+  if (pg==='home') return wrap(`${header('校車在哪裡？',{back:false,info:true})}
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 16px"><span class="pg-title">站點路線圖</span><div style="width:300px">${dirSeg()}</div></div>
+    ${matrixH({lab:W<1300?130:170,rowH:W<1300?64:W>1600?96:76})}
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) ${W<1300?'0.9fr':'1fr'};gap:18px;margin-top:24px;align-items:stretch">${[1,2,3].map(n=>routeCard(n,{chev:false,pad:16})).join("")}${infoEntry()}</div>
+    <div style="margin-top:28px">${foot()}</div>`);
+  if (pg==='route') return wrap(`${header(R[no].name,{info:true})}
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 16px;gap:16px"><span style="display:flex;gap:10px;align-items:center">${badge(no)}${tagsOf(no)}</span><div style="width:340px">${routeDirSeg(no)}</div></div>
+    ${stationListH(no)}<div style="height:22px"></div>${schedule(no,{wide:true,pad:24})}`);
+  const cell = (n,k) => k==='hours'?`星期一至五上課日<br><b class="tnum">${R[n].hours}</b>`:k==='stops'?`${R[n].stops.length} 站，折返：${R[n].stops.at(-1)}<br><span class="muted" style="font-size:13px">${R[n].stops.join(" → ")}</span>`:k==='freq'?(n==1?'尖峰約 5 分、離峰約 8 分':n==3?R[3].freqNote.join('<br>'):'依發車時刻'):k==='note'?(n==1?'08:00–18:00 整點前後 15 分鐘機動發車':R[n].note||'—'):(n==1?'<b>約 8 分一班</b><span class="muted">（離峰，到 10:45）</span>':`<b class="tnum">${nextOf(n)[0]}</b> <span class="muted">${mins(nextOf(n)[0])-NOW} 分後</span>`);
+  const rows = [["服務時間","hours"],["停靠站","stops"],["班距","freq"],["說明","note"],["下一班","next"]];
+  return wrap(`${header('班表與規定')}
+    <div style="display:flex;gap:16px;align-items:center;margin-bottom:18px"><div style="width:240px">${modeSeg()}</div><span class="muted b2">平日行駛日：星期一至五上課日</span></div>
+    <div class="card" style="padding:10px 14px"><table class="cmp-table"><tr><th></th>${[1,2,3].map(n=>`<td><span style="display:flex;gap:8px;align-items:center">${badge(n,{sm:true,live:false})}<b>${R[n].name}</b></span></td>`).join("")}</tr>
+    ${rows.map(([l,k])=>`<tr><th>${l}</th>${[1,2,3].map(n=>`<td>${cell(n,k)}</td>`).join("")}</tr>`).join("")}</table></div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px;align-items:start">${[2,3].map(n=>`<div class="card" style="padding:20px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">${badge(n,{sm:true,live:false})}<b>${R[n].name}・行政大樓發車時刻</b></div>${allDayBlock(n)}</div>`).join("")}</div>
+    <div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:20px;margin-top:20px;align-items:start">${rulesCard()}${geoCard()}${sourceCard()}</div>`);
+}},
+
+/* ── D 三路並列 ── */
+D:{name:"三路並列",en:"Side by side",render(pg,no,W,H){
+  const narrow = W<1300;
+  const top = `<div class="hdr" style="padding:14px 22px"><b style="font-size:17px;color:var(--t2);width:200px">校車在哪裡？</b><div style="width:300px">${dirSeg()}</div><span style="width:200px;display:flex;justify-content:flex-end"><span class="pill sm click" data-nav="info" style="min-width:0;padding:0 16px">${ICON.book}&nbsp;班表與規定</span></span></div>`;
+  if (pg==='info') return `<div class="scroll-y" style="height:100%">${header('班表與規定')}<div style="padding:0 24px 40px">
+    <div style="display:flex;gap:16px;align-items:center;margin-bottom:18px"><div style="width:240px">${modeSeg()}</div><span class="muted b2">平日行駛日：星期一至五上課日</span></div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start">${[1,2,3].map(n=>infoCard(n,{pad:18})).join("")}</div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:20px;align-items:start">${rulesCard(18)}${geoCard(18)}${sourceCard(18)}</div></div></div>`;
+  const row = narrow?60:68;
+  const col = n => {
+    const focus = pg==='route' && n==no, thin = pg==='route' && n!=no;
+    if (thin) return `<div class="card click" data-nav="route:${n}" style="padding:16px 10px;display:flex;flex-direction:column;align-items:center;gap:12px">${badge(n)}<b style="writing-mode:vertical-rl;font-size:15px;letter-spacing:.1em">${R[n].name}</b><span class="tag g">${R[n].head}</span></div>`;
+    return `<div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+      <div class="card click" data-nav="route:${n}" style="padding:14px 16px;display:flex;gap:10px;align-items:center;${focus?'border:2px solid var(--primary)':''}">${badge(n)}<span style="flex:1;min-width:0"><b style="font-size:17px;color:var(--t2)">${R[n].name}</b><div class="tags" style="margin-top:4px">${R[n].tags.slice(0,2).map(([t,g])=>`<span class="tag ${g?'g':''}">${t}</span>`).join("")}</div></span></div>
+      ${focus?`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,1fr);gap:18px;align-items:start">${stationList(n,{row,pad:14})}${schedule(n,{pad:18})}</div>`
+             :`${stationList(n,{row,pad:14})}<div class="card" style="padding:16px 18px"><div class="lbl" style="margin-bottom:8px">今日班次</div>${todayBlock(n,{rows:2})}</div>`}
+    </div>`;
+  };
+  const cols = pg==='route' ? [1,2,3].map(n=>n==no?'minmax(0,1fr)':'64px').join(" ") : 'repeat(3,minmax(0,1fr))';
+  return `<div class="scroll-y" style="height:100%">${top}<div style="display:grid;grid-template-columns:${cols};gap:${narrow?16:22}px;padding:4px ${narrow?18:26}px 30px;align-items:start">${[1,2,3].map(col).join("")}</div><div style="padding:0 26px 30px">${foot()}</div></div>`;
+}},
+
+/* ── E 浮動面板 ── */
+E:{name:"浮動面板",en:"Floating panels",render(pg,no,W,H){
+  const narrow = W<1300, pw = narrow?330:380;
+  if (pg==='info') {
+    const toc = ["平日・假日","政大一路","政大二路","政大三路","乘車規定","定位與隱私","資料來源"];
+    return `<div class="scroll-y" style="height:100%">${header('班表與規定')}<div style="display:grid;grid-template-columns:${narrow?'200px':'240px'} minmax(0,760px);gap:${narrow?28:48}px;justify-content:center;padding:6px 24px 40px">
+      <nav style="position:sticky;top:20px;align-self:start;display:grid;gap:4px">${toc.map((t,i)=>`<div class="navrow ${i===1?'on':''}" style="padding:8px 14px"><span style="font-size:14px;${i===1?'font-weight:700':''}">${t}</span></div>`).join("")}</nav>
+      <div style="display:grid;gap:22px"><div style="width:240px">${modeSeg()}</div>${dayCard()}${[1,2,3].map(n=>infoCard(n)).join("")}${rulesCard()}${geoCard()}${sourceCard()}</div></div></div>`;
+  }
+  const left = pg==='home'
+    ? `<div style="display:flex;align-items:center;gap:10px;padding:4px 4px 2px"><b style="font-size:17px;color:var(--t2);flex:1">校車在哪裡？</b><span class="gbtn click" data-nav="info" style="width:40px;height:40px">${ICON.info}</span></div>
+       ${dirSeg()}<div style="display:grid;gap:12px;margin-top:4px">${[1,2,3].map(n=>routeCard(n,{pad:14})).join("")}</div>`
+    : `<div style="display:flex;align-items:center;gap:10px"><span class="gbtn click" data-nav="home" style="width:40px;height:40px">${ICON.back}</span>${badge(no)}<b style="font-size:18px;flex:1">${R[no].name}</b></div>
+       ${routeDirSeg(no)}${stationList(no,{row:narrow?58:64,card:false})}`;
+  const sel = pg==='route'?no:2;
+  return `<div style="position:relative;height:100%;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,#f6f6f6 0%,#ebebeb 100%)">
+    <div style="position:absolute;inset:0 ${pw+40}px 0 ${pw+40}px;display:grid;place-items:center;overflow:auto;padding:24px 0">
+      <div style="width:min(100%,${narrow?420:520}px)">${matrix({row:narrow?Math.min(62,(H-140)/9):Math.min(76,(H-150)/9),col:narrow?62:84,dim:pg==='route'?no:null,noCard:true,pad:8,nameSize:narrow?15:16})}</div>
+    </div>
+    <div class="glass scroll-y" style="position:absolute;left:20px;top:20px;bottom:20px;width:${pw}px;border-radius:30px;padding:18px;display:flex;flex-direction:column;gap:12px">${left}<div style="flex:1"></div><div style="padding:6px 4px 0">${foot()}</div></div>
+    <div class="glass scroll-y" style="position:absolute;right:20px;top:20px;bottom:20px;width:${pw}px;border-radius:30px;padding:18px">
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">${badge(sel,{sm:true})}<b style="font-size:16px">${R[sel].name}</b>${pg==='home'?'<span class="tag g" style="margin-left:auto">最快來的</span>':''}</div>
+      ${schedule(sel,{card:false,pad:2}).replace('<div class="title3" style="margin-bottom:12px">班表</div>','')}
+    </div>
+  </div>`;
+}},
+};
+
+/* 每種樣式的說明（右側面板） */
+const NOTES = {
+A:{lead:"像 iPad 原生 App：左邊固定一條側邊欄，右邊換內容。",
+  home:"路線圖放大成主角；右邊加「即將發車」與「離你最近的站」。",
+  route:"站點列表與班表左右並排，不用往下捲就看得到班表。側邊欄標出目前在哪條路線。",
+  info:"雙欄排列，卡片照現在的內容。",
+  pro:["在哪一頁一目了然，三條路線、班表一鍵直達","最接近 iPadOS 的習慣，未來加功能（如地圖）有地方放"],
+  con:["側邊欄常駐，吃掉 250–280 寬","平板直向要把側邊欄收成抽屜，多一種狀態要維護"]},
+B:{lead:"一個畫面看完：路線圖｜選中路線的站點｜班表，三欄各自捲動。",
+  home:"左欄路線圖、中欄是「最快來的那條」的站點、右欄它的班表。點路線圓牌或上方三顆小卡就換中右兩欄。",
+  route:"不另開頁面，就是首頁把中右兩欄換成那條路線（網址仍是 #route-N）。延續現在寬版的做法。",
+  info:"三條路線各一欄並排，下面一列放乘車規定、定位、資料來源。",
+  pro:["完全不用換頁、幾乎不用捲","和目前正式頁寬版的邏輯最接近，改動最小"],
+  con:["1180 寬時每欄偏窄，站名與膠囊要縮小","資訊最密，第一次看會覺得滿"]},
+C:{lead:"把路線圖轉 90 度：站點橫排、三條路線橫躺，像捷運路線圖，正好用滿寬螢幕的寬。",
+  home:"上方一張橫式路線圖看完九站；下面一排三張路線卡加「班表與規定」入口。",
+  route:"站點列表也橫放，膠囊排在站名下方；班表攤成一張寬卡，今日班次｜全日班次左右並排。",
+  info:"三路改成對照表，同一列比同一件事；發車時刻與規定在下方。",
+  pro:["最能利用寬度，一眼看完全線","對照表最好查「哪一路到哪裡、幾點收班」"],
+  con:["和手機直式的方向不同，換裝置要重新適應","站名長或站多時要縮字；橫式動畫要另外調"]},
+D:{lead:"不必選路線：三條路線各一欄並排，每欄是完整站點列表加今日班次。",
+  home:"上山方向三條路線前段同站，三欄同名站自然在同一高度，等於展開版路線圖。",
+  route:"選中的那欄展開成「站點｜班表」兩欄，另外兩條縮成窄條，留著狀態可以點回來。",
+  info:"三路三欄並排，下方一列放規定。",
+  pro:["三路同時比較，誰先到最直覺","手機路線頁的元件原樣拿來用，最好維護"],
+  con:["1 路只有四站，欄下方留白（目前用今日班次補）","三欄都長，桌機以外要捲動"]},
+E:{lead:"路線圖當畫布放在中間，左右兩片毛玻璃浮動面板，像 iPad 的地圖 App。",
+  home:"左面板選方向與路線；右面板是「最快來的那條」的班表；中間路線圖放到最大。",
+  route:"左面板推進成那條路線的站點列表，畫布上只有該路線顯示車的位置，其他兩條只留灰色軌道（不用半透明）。",
+  info:"改成閱讀版面：左側固定目錄，中間單欄，卡片照現在的內容。",
+  pro:["最有「App 感」，主視覺最強","面板之後可收合，畫布可以換成真地圖"],
+  con:["毛玻璃疊在背景上，陰影與溢出要特別守","1180 寬時畫布只剩約 450 寬，路線圖要縮"]},
+};
+
+/* ═════════════ 審視頁控制 ═════════════ */
+const SIZES = [["ipad11","iPad 11″ 橫",1180,820],["ipad13","iPad 13″ 橫",1376,1032],["laptop","筆電",1440,900],["desktop","桌機",1920,1080]];
+const PAGES = [["home","首頁"],["route","路線頁"],["info","班表與規定"]];
+const VIEWS = [["one","單一"],["all","五種並列"]];
+const S = {layout:"A",page:"home",route:2,size:"laptop",view:"one"};
+function load(){ const p=location.hash.slice(1).split("-"); if(LAYOUTS[p[0]])S.layout=p[0]; if(PAGES.some(x=>x[0]===p[1]))S.page=p[1]; if(SIZES.some(x=>x[0]===p[2]))S.size=p[2]; S.view=p[3]==="all"?"all":"one"; }
+load();
+addEventListener("hashchange",()=>{ load(); render(); });
+const save = () => history.replaceState(null,"",`#${S.layout}-${S.page}-${S.size}${S.view==="all"?"-all":""}`);
+
+function tabs(id,items,key,label=(x)=>x[1]){
+  document.getElementById(id).innerHTML = items.map(x=>`<button class="${S[key]===x[0]?'on':''}" data-k="${key}" data-v="${x[0]}">${label(x)}</button>`).join("");
+}
+function frame(L,W,H,scale,label){
+  return `<div class="frame-wrap" style="width:${W*scale}px;height:${H*scale}px">${label?`<div class="frame-label">${label}</div>`:''}
+    <div class="frame" style="width:${W}px;height:${H}px;transform:scale(${scale})"><div class="screen" data-layout="${L}">${LAYOUTS[L].render(S.page,S.route,W,H)}</div></div></div>`;
+}
+function render(){
+  document.documentElement.style.setProperty("--barh",document.getElementById("bar").offsetHeight+"px");
+  tabs("t-layout",Object.keys(LAYOUTS).map(k=>[k,LAYOUTS[k].name]),"layout",x=>`<kbd>${x[0]}</kbd>${x[1]}`);
+  tabs("t-page",PAGES,"page",x=>x[0]==="route"?`路線頁（${S.route} 路）`:x[1]);
+  tabs("t-size",SIZES,"size",x=>`${x[1]} <span style="color:var(--t3);font-size:11px">${x[2]}×${x[3]}</span>`);
+  tabs("t-view",VIEWS,"view");
+  const [, , W, H] = SIZES.find(x=>x[0]===S.size);
+  const st = document.getElementById("stage");
+  if (S.view==="one"){
+    st.className="stage";
+    const aw = st.clientWidth-48, ah = st.clientHeight-48;
+    const sc = Math.min(aw/W, ah/H, 1);
+    st.innerHTML = frame(S.layout,W,H,sc,`${S.layout}・${LAYOUTS[S.layout].name}　${W}×${H}　${sc<1?`縮放 ${Math.round(sc*100)}%`:'實際大小'}`);
+  } else {
+    st.className="stage scroll";
+    const aw = st.clientWidth-56; const per = aw>=1500?3:2;
+    const sc = Math.min((aw-(per-1)*28)/per/W, .5);
+    st.innerHTML = `<div class="cmp" style="grid-template-columns:repeat(${per},${W*sc}px)">${Object.keys(LAYOUTS).map(k=>`<div class="cell" data-pick="${k}">${frame(k,W,H,sc,`${k}・${LAYOUTS[k].name}（點一下放大）`)}</div>`).join("")}</div>`;
+  }
+  const n = NOTES[S.layout];
+  document.getElementById("notes").innerHTML = `<h2>${S.layout}・${LAYOUTS[S.layout].name}</h2><div class="sub">${LAYOUTS[S.layout].en}</div>
+    <p>${n.lead}</p><h3>首頁</h3><p>${n.home}</p><h3>路線頁</h3><p>${n.route}</p><h3>班表與規定</h3><p>${n.info}</p>
+    <h3>優點</h3><ul>${n.pro.map(x=>`<li>${x}</li>`).join("")}</ul><h3>取捨</h3><ul>${n.con.map(x=>`<li>${x}</li>`).join("")}</ul>
+    <div class="tip">設計稿裡的路線卡、路線圓牌、返回與「班表與規定」都可以點，會在框內換頁。<br>鍵盤：A–E 換樣式，1／2／3 換頁面，←→ 換尺寸，V 切換單一／並列。<br>示範狀態：平日 10:15、去程。路線頁的班表只放今日班次與全日班次。</div>`;
+  save();
+}
+document.addEventListener("click",e=>{
+  const b = e.target.closest("[data-k]");
+  if (b){ S[b.dataset.k]=b.dataset.v; return render(); }
+  const p = e.target.closest("[data-pick]");
+  if (p){ S.layout=p.dataset.pick; S.view="one"; return render(); }
+  const n = e.target.closest(".screen [data-nav]");
+  if (n){ const [pg,r]=n.dataset.nav.split(":"); S.page=pg; if(r)S.route=+r; const sc=n.closest(".screen"); render(); return; }
+});
+document.addEventListener("keydown",e=>{
+  if (e.metaKey||e.ctrlKey||e.altKey) return;
+  const k = e.key.toUpperCase();
+  if (LAYOUTS[k]) S.layout=k;
+  else if ("123".includes(e.key)) S.page=PAGES[+e.key-1][0];
+  else if (e.key==="ArrowRight"||e.key==="ArrowLeft"){ const i=SIZES.findIndex(x=>x[0]===S.size); S.size=SIZES[(i+(e.key==="ArrowRight"?1:SIZES.length-1))%SIZES.length][0]; }
+  else if (k==="V") S.view=S.view==="one"?"all":"one";
+  else return;
+  e.preventDefault(); render();
+});
+addEventListener("resize",render);
+render();
+</script>
+</body>
+</html>
