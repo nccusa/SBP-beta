@@ -9,8 +9,7 @@ import type { Live as LiveState } from "@/live";
 import { BusNavigationHeader, GlassIconButton } from "@/components/bus/BusNavigationHeader";
 import { BusRouteInfo } from "@/components/bus/BusRouteInfo";
 import { SectionTitle } from "@/components/bus/BusRouteList";
-import { DirectionSegmentedControl } from "@/components/bus/DirectionSegmentedControl";
-import { DirectionPager } from "@/components/bus/DirectionPager";
+import { RouteCarousel } from "@/components/bus/RouteCarousel";
 import { StationListWithProgress, listHeight } from "@/components/bus/StationListWithProgress";
 import { routeOn, routeStatus } from "@/components/bus/model";
 import { dirLabel, routeTitle, stopsOf } from "@/components/bus/realtime";
@@ -121,23 +120,21 @@ function Live({ today: { r, c }, now, v, status }: { today: { r: Route; c: Compu
     };
   };
 
+  // 去程、返程用 Embla 左右滑動；切換器的選取塊跟著滑動進度走
+  const busy = busyDirs([v]);
+  const slide = (d: Dir) => ({ value: d, label: dirLabel(r, d), busy: busy[d], node: <div className="numo-card">{page(d).node}</div> });
+
   return (
     <>
-      <DirectionSegmentedControl
-        label="行駛方向"
-        value={dir}
-        onChange={(d) => setPicked({ dir: d, auto: false })}
-        instant={!picked || picked.auto}
-        options={[
-          { value: "up", label: dirLabel(r, "up") },
-          { value: "down", label: dirLabel(r, "down") },
-        ]}
-        busy={busyDirs([v])}
-      />
       <h2 className="sr-only">停靠站與即時位置</h2>
-      <div className="numo-card">
-        <DirectionPager dir={dir} instant={!picked || picked.auto} up={page("up")} down={page("down")} />
-      </div>
+      <RouteCarousel
+        slides={[slide("up"), slide("down")]}
+        value={dir}
+        onChange={(d) => setPicked({ dir: d as Dir, auto: false })}
+        busyText="這個方向有車"
+        instant={!picked || picked.auto}
+        flush
+      />
     </>
   );
 }

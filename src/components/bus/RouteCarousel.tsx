@@ -4,10 +4,32 @@ import useEmblaCarousel from "embla-carousel-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { DirectionSegmentedControl, thumbAt } from "@/components/bus/DirectionSegmentedControl";
 import { FADE, SLIDE_EASE, prefersReducedMotion } from "@/components/bus/motion";
+import { cn } from "@/lib/utils";
 
 export type Slide = { value: string; label: string; busy: boolean; node: ReactNode };
 
-export function RouteCarousel({ slides, value, onChange, between }: { slides: Slide[]; value: string; onChange: (v: string) => void; between?: ReactNode }) {
+/**
+ * busyText：旁白與小綠點的說法（路線是「這條路線有車」，方向是「這個方向有車」）
+ * instant：value 是程式換的（例如打開時依資料決定方向）：直接到位不滑動
+ * flush：不要外側的左右內距（路線頁卡片本身已經在內距裡）
+ */
+export function RouteCarousel({
+  slides,
+  value,
+  onChange,
+  between,
+  busyText = "這條路線有車",
+  instant,
+  flush,
+}: {
+  slides: Slide[];
+  value: string;
+  onChange: (v: string) => void;
+  between?: ReactNode;
+  busyText?: string;
+  instant?: boolean;
+  flush?: boolean;
+}) {
   const index = slides.findIndex((s) => s.value === value);
   const start = useRef(index).current;
   const [viewport, embla] = useEmblaCarousel({ startIndex: start, duration: 22, skipSnaps: false });
@@ -23,6 +45,12 @@ export function RouteCarousel({ slides, value, onChange, between }: { slides: Sl
     if (thumb.current) thumb.current.style.transform = thumbAt(i);
     if (box.current && a && b) box.current.style.height = `${Math.max(a.offsetHeight, b.offsetHeight)}px`;
   }, []);
+
+  // value 由外面改（不是滑動、也不是按切換器）：跟著滑過去；instant 時直接到位
+  useEffect(() => {
+    if (!embla || embla.selectedScrollSnap() === index || index < 0) return;
+    embla.scrollTo(index, !!instant || prefersReducedMotion());
+  }, [embla, index, instant]);
 
   const at = useRef(start);
   useLayoutEffect(() => {
@@ -46,20 +74,27 @@ export function RouteCarousel({ slides, value, onChange, between }: { slides: Sl
 
   return (
     <>
-      <div className="px-4">
+      <div className={flush ? undefined : "px-4"}>
         <DirectionSegmentedControl
           label="路線"
           value={value}
           onChange={(v) => embla?.scrollTo(slides.findIndex((s) => s.value === v), prefersReducedMotion())}
           options={slides}
           busy={Object.fromEntries(slides.map((s) => [s.value, s.busy]))}
-          busyText="這條路線有車"
+          busyText={busyText}
           thumbRef={thumb}
         />
       </div>
       {between}
       {/* 只裁左右。手機的邊就是螢幕邊；較寬的螢幕用遮罩讓卡片在欄位邊緣淡出，不會硬切 */}
-      <div ref={viewport} className="cursor-grab overflow-x-clip active:cursor-grabbing min-[561px]:[mask-clip:no-clip] min-[561px]:[mask-image:linear-gradient(to_right,transparent,#000_10px,#000_calc(100%-10px),transparent)]">
+      <div
+        ref={viewport}
+        className={cn(
+          "cursor-grab overflow-x-clip active:cursor-grabbing",
+          // flush：卡片陰影要留在裁切範圍內，不能被左右邊切掉（陰影約 20px）
+          flush ? "[overflow-clip-margin:24px]" : "min-[561px]:[mask-clip:no-clip] min-[561px]:[mask-image:linear-gradient(to_right,transparent,#000_10px,#000_calc(100%-10px),transparent)]",
+        )}
+      >
         <div ref={box} className="flex touch-pan-y touch-pinch-zoom items-start transition-[height] motion-reduce:transition-none" style={{ transitionDuration: `${FADE}ms`, transitionTimingFunction: SLIDE_EASE }}>
           {slides.map((s, i) => (
             <div
@@ -68,7 +103,7 @@ export function RouteCarousel({ slides, value, onChange, between }: { slides: Sl
               role="group"
               aria-label={s.label}
               inert={s.value !== value}
-              className="min-w-0 shrink-0 grow-0 basis-full px-2.5"
+              className={cn("min-w-0 shrink-0 grow-0 basis-full", !flush && "px-2.5")}
             >
               {s.node}
             </div>

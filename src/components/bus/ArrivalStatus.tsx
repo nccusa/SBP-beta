@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { FADE, SWAP_OUT } from "./motion";
+import { TUNING } from "./tuning";
 
 export type ArrivalTone = "idle" | "pale" | "arriving" | "active";
 /** delay：視覺上晚多久換（ms），讓狀態從車的位置往前傳；旁白不延遲 */
@@ -71,7 +72,8 @@ function SwapText({ value }: { value: Arrival }) {
  * 沒有狀態時往靠路線軸的左側收起來，有狀態時從同一側長出來。
  */
 export function ArrivalSlot({ value }: { value: Arrival | null }) {
-  const shown = useDelayed(value);
+  // 淡綠（將進站）晚一點才亮，淡入時間也用 tuning 的值
+  const shown = useDelayed(value?.tone === "pale" ? { ...value, delay: TUNING.paleDelay } : value);
   // 收起來的過程中保留最後的內容
   const last = useRef(shown);
   if (shown) last.current = shown;
@@ -95,7 +97,7 @@ export function ArrivalSlot({ value }: { value: Arrival | null }) {
             TONE[v.tone],
             !shown && "scale-90 opacity-0",
           )}
-          style={{ transitionDuration: `${FADE}ms` }}
+          style={{ transitionDuration: `${v.tone === "pale" ? TUNING.paleFade : FADE}ms` }}
         >
           <SwapText value={v} />
         </span>
