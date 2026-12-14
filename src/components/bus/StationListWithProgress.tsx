@@ -85,17 +85,17 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
 
 /** Figma realtimeBusState：站點的內凹圓點；車正開往這一站（將進站）時淡綠（和首頁路線圖一致） */
 export function StopDot({ mark, className, style }: { mark?: Mark; className?: string; style?: CSSProperties }) {
-  // 將進站（預計抵達）：淡綠，淡入時間與延遲用 tuning 的值；其他：內凹灰點（停靠的綠點由車畫）
+  // 和示範頁同一種畫法：底下是不透明的內凹灰點，上面疊一顆不透明的淡綠圓，整顆淡入淡出（不用半透明色）。
+  // 灰點會蓋住綠線的端點（綠線畫在站點底下）。停靠的綠點由車畫，疊在這上面。
   const pale = mark === "soon";
   return (
-    <span
-      className={cn(
-        "size-5 rounded-full transition-[background-color,box-shadow,opacity]",
-        pale ? "bg-primary-light/70 shadow-[0_0_6px_var(--color-primary-light)]" : "bg-surface shadow-dimple",
-        className,
-      )}
-      // 淡綠的淡入與淡出都用 paleFade：車到站、下一站淡綠消失時，和線收回同步淡掉，不會突然跳不見
-      style={{ ...style, transitionDuration: `${TUNING.paleFade}ms`, transitionDelay: pale ? `${TUNING.paleDelay}ms` : undefined }}
-    />
+    <span className={cn("relative size-5", className)} style={style}>
+      <span className="absolute inset-0 rounded-full bg-surface shadow-dimple" />
+      <span
+        className="absolute inset-0 rounded-full bg-primary-light shadow-[0_0_8px_var(--color-primary-light)] transition-opacity motion-reduce:transition-none"
+        // 淡入、淡出都用 paleFade；淡入的延遲用 paleDelay
+        style={{ opacity: pale ? 1 : 0, transitionDuration: `${TUNING.paleFade}ms`, transitionDelay: pale ? `${TUNING.paleDelay}ms` : "0ms" }}
+      />
+    </span>
   );
 }

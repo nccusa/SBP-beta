@@ -217,7 +217,8 @@ function RailCar({ car, ys, badge, tag }: { car: Car; ys: number[]; badge: numbe
 
   return (
     <span ref={wrap} className="absolute inset-0 transition-opacity motion-reduce:transition-none">
-      <span ref={line} className="car-trail absolute left-1/2 top-0 z-[1] rounded-full" style={{ width: TUNING.lineWidth, height: 0, opacity: 0 }} />
+      {/* 綠線：實色（和示範頁一樣），畫在站點底下（z-0，站點是 z-[1]），兩端藏在灰點下面 */}
+      <span ref={line} className="absolute left-1/2 top-0 z-0 rounded-full bg-primary" style={{ width: TUNING.lineWidth, height: 0, opacity: 0 }} />
       <span ref={dot} className="absolute left-1/2 top-0 z-[2] block" style={{ opacity: 0 }}>
         <StopGlow ring={ring} />
       </span>
