@@ -132,7 +132,7 @@ function ClipLoop({ r, departure, queue, cars, marks }: ViewProps) {
               key={name}
               className={cn(
                 "absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-sm leading-none text-text-primary",
-                rows[i]?.mark === "stop" || rows[i]?.mark === "arriving" ? "font-bold" : "font-medium",
+                rows[i]?.mark === "stop" ? "font-bold" : "font-medium",
               )}
               style={{ left: xs[i], top: (top + bot) / 2, writingMode: vertical ? "vertical-rl" : undefined }}
             >
@@ -153,7 +153,7 @@ function ClipLoop({ r, departure, queue, cars, marks }: ViewProps) {
           const end = c.at === r.stops.length + r.down.length - 2;
           const leg = c.at < T ? "去程" : c.onStop && c.at === T ? "折返" : "返程";
           const sub = c.onStop ? (end ? "返程終點" : `${leg}・下一站${stop(c.at + 1)}`) : `${leg}・剛離開${stop(c.at)}`;
-          const mark: Mark = c.onStop ? "stop" : "arriving";
+          const mark: Mark = c.onStop ? "stop" : "soon";
           return (
             <li
               key={c.key}

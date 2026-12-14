@@ -13,7 +13,7 @@
 | Token | HEX | 工具類 | 對應語意 |
 |---|---|---|---|
 | primary | #59CC95 | `bg-primary` | 綠 1：車在這裡、下一班、選取中、ring |
-| primary-light | #81EDB9 | `bg-primary-light` | 綠 2：進站中 |
+| primary-light | #81EDB9 | `bg-primary-light` | 綠 2：將進站（預計抵達）的淡綠 |
 | primary-pale | #D4F9E7 | `bg-primary-pale` | 綠 3：將進站、提示底色 |
 | secondary-surface | #B0DBC7 | `bg-secondary-surface` | 目前沒有用到 |
 | surface | #F0F0F0 | `bg-surface` | 頁面背景 background |
@@ -90,10 +90,10 @@ Figma 有、本版不做：我的動線（個人課表卡）、鬧鐘提醒、�
 
 | 畫面上的東西 | 用的元件 |
 |---|---|
-| 三條路線的切換 | DirectionSegmentedControl，選取塊跟著 Embla 的滑動進度走 |
+| 三條路線的切換 | DirectionSegmentedControl，按下直接換頁（不滑動） |
 | 站點 | StationListWithProgress 的 StopDot；站距窄時縮成 14px（Figma StationDot） |
 | 車 | StopGlow 放大到 24px，裡面放公車圖示 |
-| 狀態 | ArrivalSlot（停靠中／進站中／將進站），文字與顏色規則不變 |
+| 狀態 | ArrivalSlot 三態：停靠中（車在站）／將進站（車正開往，淡綠）；在路上的那段由綠線表示 |
 | 一列 | 列高 58、numo-divider，同 Figma StationRow；列距由 80 縮成 64，九站的 2 路才能一個畫面看完 |
 
 - 綠 1 線：車剛走過的路，連回離開的站。綠 2 線：車接下來要走的路，畫到這個方向的終點；停在折返站時改往返程長出去。

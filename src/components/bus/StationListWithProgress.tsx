@@ -6,7 +6,6 @@ import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Cars } from "./BusMarker";
 import { ArrivalSlot, type Arrival } from "./ArrivalStatus";
-import { FADE } from "./motion";
 import { TUNING } from "./tuning";
 import { MARK_TEXT, marksOf, type BusSpot, type Mark } from "./realtime";
 
@@ -32,7 +31,7 @@ type Props = {
   label: string;
 };
 
-export const ARRIVAL = { stop: "active", arriving: "arriving", soon: "pale" } as const satisfies Record<Mark, Arrival["tone"]>;
+export const ARRIVAL = { stop: "active", soon: "pale" } as const satisfies Record<Mark, Arrival["tone"]>;
 
 /** 整張清單的高度（含內距）：換方向時卡片高度要跟著變 */
 export const listHeight = (n: number) => PAD.top + PAD.bottom + n * ROW + (n - 1) * STEP_GAP;
@@ -84,22 +83,19 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
   );
 }
 
-/** Figma realtimeBusState：站點的內凹圓點；車正開往這一站時亮綠 2（和首頁路線圖一致） */
-/** 和車、膠囊同一刻換，不延遲 */
+/** Figma realtimeBusState：站點的內凹圓點；車正開往這一站（將進站）時淡綠（和首頁路線圖一致） */
 export function StopDot({ mark, className, style }: { mark?: Mark; className?: string; style?: CSSProperties }) {
-  // 進站中：綠 2 亮點；將進站（預計抵達）：淡綠，淡入時間與延遲用 tuning 的值；其他：內凹灰點
-  const on = mark === "arriving";
+  // 將進站（預計抵達）：淡綠，淡入時間與延遲用 tuning 的值；其他：內凹灰點（停靠的綠點由車畫）
   const pale = mark === "soon";
   return (
     <span
       className={cn(
         "size-5 rounded-full transition-[background-color,box-shadow,opacity]",
-        on && "bg-primary-light shadow-[0_0_8px_var(--color-primary-light)]",
-        pale && "bg-primary-light/70 shadow-[0_0_6px_var(--color-primary-light)]",
-        !on && !pale && "bg-surface shadow-dimple",
+        pale ? "bg-primary-light/70 shadow-[0_0_6px_var(--color-primary-light)]" : "bg-surface shadow-dimple",
         className,
       )}
-      style={{ ...style, transitionDuration: `${pale ? TUNING.paleFade : FADE}ms`, transitionDelay: pale ? `${TUNING.paleDelay}ms` : undefined }}
+      // 淡綠的淡入與淡出都用 paleFade：車到站、下一站淡綠消失時，和線收回同步淡掉，不會突然跳不見
+      style={{ ...style, transitionDuration: `${TUNING.paleFade}ms`, transitionDelay: pale ? `${TUNING.paleDelay}ms` : undefined }}
     />
   );
 }

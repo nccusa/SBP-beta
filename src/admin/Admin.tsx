@@ -349,7 +349,7 @@ function Screen({ snap, routes }: { snap: Snapshot; routes: Route[] }) {
                       const m = c.marks[k];
                       const g = c.groups.filter((x) => x.at === k);
                       return (
-                        <td key={c.r.no} className={m === "stop" ? "ok" : m === "arriving" ? "warn" : ""}>
+                        <td key={c.r.no} className={m === "stop" ? "ok" : m === "soon" ? "warn" : ""}>
                           {m ? MARK_TEXT[m] : "·"}
                           {g.map((x) => (x.onStop ? ` ●${x.count > 1 ? `×${x.count}` : ""}` : ` 綠線→${c.list[k + 1] ?? ""}${x.count > 1 ? `×${x.count}` : ""}`)).join("")}
                         </td>

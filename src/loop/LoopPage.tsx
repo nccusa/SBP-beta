@@ -11,7 +11,7 @@ import { routeTitle } from "@/components/bus/realtime";
 import { NO_VEHICLES } from "@/components/bus/vehicles";
 import { toMins } from "@/logic";
 import { useBuses, type Override } from "@/useBuses";
-import { RouteCarousel } from "@/components/bus/RouteCarousel";
+import { RoutePages } from "@/components/bus/RoutePages";
 import { simulate } from "./sim";
 
 // 網址可以直接指定狀態，方便分享與截圖：loop.html?test=10:17&day=weekend&view=clip#route-2
@@ -79,7 +79,7 @@ export function LoopPage() {
     <div className="mx-auto flex min-h-dvh w-full max-w-[560px] select-none flex-col gap-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-[env(safe-area-inset-top)]">
       <BusNavigationHeader title="校車在哪裡？" />
       <main className="flex flex-col gap-4">
-        <RouteCarousel slides={slides} value={no} onChange={select} between={<div className="px-2.5 empty:hidden has-[>:empty]:hidden"><LiveNotice status={live.status} /></div>} />
+        <RoutePages slides={slides} value={no} onChange={select} between={<div className="px-2.5 empty:hidden has-[>:empty]:hidden"><LiveNotice status={live.status} /></div>} />
       </main>
 
       <section aria-label="測試用" className="mx-4 mt-auto grid gap-3 rounded-lg border border-dashed border-neutral-02 p-4">

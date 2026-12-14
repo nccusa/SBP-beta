@@ -9,7 +9,7 @@ import type { Live as LiveState } from "@/live";
 import { BusNavigationHeader, GlassIconButton } from "@/components/bus/BusNavigationHeader";
 import { BusRouteInfo } from "@/components/bus/BusRouteInfo";
 import { SectionTitle } from "@/components/bus/BusRouteList";
-import { RouteCarousel } from "@/components/bus/RouteCarousel";
+import { RoutePages } from "@/components/bus/RoutePages";
 import { StationListWithProgress, listHeight } from "@/components/bus/StationListWithProgress";
 import { routeOn, routeStatus } from "@/components/bus/model";
 import { dirLabel, routeTitle, stopsOf } from "@/components/bus/realtime";
@@ -120,14 +120,14 @@ function Live({ today: { r, c }, now, v, status }: { today: { r: Route; c: Compu
     };
   };
 
-  // 去程、返程用 Embla 左右滑動；切換器的選取塊跟著滑動進度走
+  // 去程、返程兩頁，按切換器直接換頁（沒有滑動）
   const busy = busyDirs([v]);
   const slide = (d: Dir) => ({ value: d, label: dirLabel(r, d), busy: busy[d], node: <div className="numo-card">{page(d).node}</div> });
 
   return (
     <>
       <h2 className="sr-only">停靠站與即時位置</h2>
-      <RouteCarousel
+      <RoutePages
         slides={[slide("up"), slide("down")]}
         value={dir}
         onChange={(d) => setPicked({ dir: d as Dir, auto: false })}

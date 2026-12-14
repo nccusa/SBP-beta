@@ -115,7 +115,7 @@ export function loopSpots(r: Route, { spots }: RouteVehicles): BusSpot[] {
   return all.some((s) => s.at === N && s.onStop) ? all.filter((s) => !s.presumed) : all;
 }
 
-const RANK: Record<Mark, number> = { soon: 1, arriving: 2, stop: 3 };
+const RANK: Record<Mark, number> = { soon: 1, stop: 2 };
 /** 站名清單每一列的狀態。一列可能對應去程、返程兩個節點，取比較急的；同級看去程 */
 export function rowMarks(r: Route, marks: (Mark | undefined)[]): ({ mark: Mark; node: number } | undefined)[] {
   const out: ({ mark: Mark; node: number } | undefined)[] = r.stops.map(() => undefined);
