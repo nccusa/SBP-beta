@@ -27,7 +27,7 @@
   /*
     綠色只有三階，每階一種意思（docs/polish-1-review.md B4）：
       綠 1 #59cc95（primary）       車在這裡：停靠中綠點、行駛中綠線、「停靠中」膠囊、選取中的控制項、下一班
-      綠 2 #81edb9（primary-light） 快到了：進站中的下一站、「進站中」膠囊
+      綠 2 #81edb9（primary-light） 將進站：車正開往的下一站（淡綠）
       綠 3 #d4f9e7（primary-pale）  提示底色：將進站、有車的路線圓牌、幾分後發車、離你最近的站
     不再用透明度調出別的綠；灰綠（secondary-surface）是 Figma 的色票，目前沒有用到。
   */

@@ -2,9 +2,10 @@
 // 不改變那三個檔的行為，只在這裡組合。
 import type { Dir, Route } from "@/data";
 
-export type Mark = "stop" | "arriving" | "soon";
-export const MARK_TEXT: Record<Mark, string> = { stop: "停靠中", arriving: "進站中", soon: "將進站" };
-const RANK: Record<Mark, number> = { soon: 1, arriving: 2, stop: 3 };
+/** 三態（Sami 定的）：停靠中＝車在這站；將進站＝車正開往這站（預計抵達，淡綠）；在路上的那一段由線表示，不是站的標示 */
+export type Mark = "stop" | "soon";
+export const MARK_TEXT: Record<Mark, string> = { stop: "停靠中", soon: "將進站" };
+const RANK: Record<Mark, number> = { soon: 1, stop: 2 };
 
 const ZH_NO: Record<string, string> = { "1": "一", "2": "二", "3": "三" };
 /** Figma 的路線名稱寫法：「政大二路」 */
@@ -25,8 +26,9 @@ export type Spot = Pick<BusSpot, "at" | "onStop"> & { count: number };
 
 /**
  * 每一站的即時標示，規則與原本的頁面相同：
- * 車停在 A → A「停靠中」，後兩站「將進站」；車離開 A 往 B → B「進站中」，C「將進站」。
- * 同一站有多種標示時，停靠中 > 進站中 > 將進站。
+ * 車停在 A → A「停靠中」（下一站還不標）；車離開 A 往 B → B「將進站」（淡綠）。
+ * 資料只知道「停在某站」與「離開某站」，不知道車離下一站多近，所以不再有「進站中」。
+ * 同一站有兩種標示時，停靠中 > 將進站。
  */
 export function marksOf(count: number, spots: Pick<BusSpot, "at" | "onStop">[]): (Mark | undefined)[] {
   const marks: (Mark | undefined)[] = [];
@@ -34,14 +36,8 @@ export function marksOf(count: number, spots: Pick<BusSpot, "at" | "onStop">[]):
     if (i < count && (!marks[i] || RANK[m] > RANK[marks[i]!])) marks[i] = m;
   };
   for (const s of spots) {
-    if (s.onStop) {
-      put(s.at, "stop");
-      put(s.at + 1, "soon");
-      put(s.at + 2, "soon");
-    } else {
-      put(s.at + 1, "arriving");
-      put(s.at + 2, "soon");
-    }
+    if (s.onStop) put(s.at, "stop");
+    else put(s.at + 1, "soon");
   }
   return marks;
 }

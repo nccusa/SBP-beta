@@ -14,7 +14,8 @@ import { routeHref, routeStatus } from "./model";
 import { RouteBadge } from "./RouteBadge";
 import { Cars } from "./BusMarker";
 import { RoutePages } from "./RoutePages";
-import { EXIT_MS, FADE } from "./motion";
+import { EXIT_MS } from "./motion";
+import { TUNING } from "./tuning";
 
 const ROW = 52; // 每列高度
 const COL = 60; // 每條路線欄寬
@@ -120,7 +121,7 @@ function Chart({ routes, stations, dir, vehicles, known, here, grid }: Omit<Prop
               const m = state.get(i);
               const sr = !served
                 ? "不停"
-                : [atStop.get(i) ? `${MARK_TEXT.stop}${atStop.get(i)! > 1 ? ` ${atStop.get(i)} 台` : ""}` : m === "arriving" ? MARK_TEXT.arriving : "", moving.get(i) ? "有車駛往下一站" : ""]
+                : [atStop.get(i) ? `${MARK_TEXT.stop}${atStop.get(i)! > 1 ? ` ${atStop.get(i)} 台` : ""}` : m === "soon" ? MARK_TEXT.soon : "", moving.get(i) ? "有車駛往下一站" : ""]
                     .filter(Boolean)
                     .join("，") || (known ? "停靠站，目前沒有車" : "停靠站，沒有即時位置");
               return (
@@ -159,7 +160,7 @@ function RouteRail({ rows, state, spots, known, closed }: { rows: number[]; stat
     <div className={cn("absolute inset-0 transition-opacity", faded && (closed ? "opacity-35" : "opacity-60"))} style={{ transitionDuration: `${EXIT_MS}ms` }}>
       {/* 軌道：起訖站之間，沒停的站只有線穿過 */}
       <span className="absolute left-1/2 w-1 -translate-x-1/2 rounded-full bg-surface shadow-dimple" style={{ top: ys[0], height: ys[ys.length - 1] - ys[0] }} />
-      {/* 站點；車正開往的下一站是亮綠（綠 2） */}
+      {/* 站點；車正開往的下一站是淡綠（將進站） */}
       {rows.map((row) => (
         <StationDot key={row} top={yOf(row)} mark={state.get(row)} />
       ))}
@@ -169,15 +170,15 @@ function RouteRail({ rows, state, spots, known, closed }: { rows: number[]; stat
 }
 
 function StationDot({ top, mark }: { top: number; mark?: Mark }) {
-  const on = mark === "arriving";
+  const pale = mark === "soon";
   return (
     <span
       className={cn(
         "absolute left-1/2 z-[1] rounded-full transition-[background-color,box-shadow]",
-        on ? "bg-primary-light shadow-[0_0_8px_var(--color-primary-light)]" : "bg-surface shadow-dimple",
+        pale ? "bg-primary-light/70 shadow-[0_0_6px_var(--color-primary-light)]" : "bg-surface shadow-dimple",
       )}
-      // 和車、膠囊同一刻換，不延遲
-      style={{ top: top - DOT / 2, width: DOT, height: DOT, marginLeft: -DOT / 2, transitionDuration: `${FADE}ms` }}
+      // 淡綠淡入、淡出都用 paleFade，和路線頁一致
+      style={{ top: top - DOT / 2, width: DOT, height: DOT, marginLeft: -DOT / 2, transitionDuration: `${TUNING.paleFade}ms`, transitionDelay: pale ? `${TUNING.paleDelay}ms` : undefined }}
     />
   );
 }
