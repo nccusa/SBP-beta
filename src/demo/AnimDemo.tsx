@@ -78,7 +78,7 @@ export type Ctl = { depart: () => void; arrive: () => void };
 export function AnimDemo() {
   const [no, setNo] = useState("2");
   const [mode, setMode] = useState<Mode>("auto");
-  const [feed, setFeed] = useState<Feed>("smooth");
+  const feed: Feed = "smooth";
   const [speed, setSpeed] = useState("1");
   const [params, setParams] = useState(loadParams);
   const [phase, setPhase] = useState<Phase>("stop");
@@ -128,15 +128,6 @@ export function AnimDemo() {
         ]}
       />
       {manual}
-      <DirectionSegmentedControl
-        label="位置更新"
-        value={feed}
-        onChange={setFeed}
-        options={[
-          { value: "smooth", label: "連續" },
-          { value: "gps", label: "分段（模擬 GPS）" },
-        ]}
-      />
       <DirectionSegmentedControl
         label="速度"
         value={speed}

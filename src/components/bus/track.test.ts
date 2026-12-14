@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TRAIL, atRest, glideStep, step } from "./motion";
-import { carOrigin, carTarget, trackCars, type Car } from "./track";
+import { LEG_F, carOrigin, carTarget, trackCars, type Car } from "./track";
 import type { BusSpot } from "./realtime";
 
 const ys = [0, 50, 100, 150];
@@ -35,10 +35,11 @@ describe("認車", () => {
     expect(b.cur[0]).toMatchObject({ id: "A", key: a[0].key });
     expect(b.gone).toEqual([]);
   });
-  it("GPS 飄回去時不倒退，換到下一段就重新算", () => {
+  it("行駛中一律走到下一站（事件驅動，不跟 GPS 進度）；到站後停靠", () => {
     const a = track([], [move("A", 0, 0.6)]).cur;
-    expect(track(a, [move("A", 0, 0.5)]).cur[0].f).toBe(0.6);
-    expect(track(a, [move("A", 1, 0.1)]).cur[0].f).toBe(0.1);
+    expect(a[0].f).toBe(LEG_F);
+    expect(track(a, [move("A", 0, 0.5)]).cur[0].f).toBe(LEG_F);
+    expect(track(a, [stop("A", 1)]).cur[0].f).toBeUndefined();
   });
 });
 
