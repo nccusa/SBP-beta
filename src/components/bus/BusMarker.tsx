@@ -5,25 +5,24 @@
 //   進站：點滑進下一站，線收進車裡，脈動開始
 //   出現與消失的位置見 track.ts（起站開進來、終點開出去、訊號中斷原地淡出）
 // 畫面完全由 head（車）、tail（線尾）、a（在不在）三個值決定，每一格都能從當下接到新目標。
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { cn } from "@/lib/utils";
-import type { CSSProperties } from "react";
 import { TUNING } from "./tuning";
-import { ARRIVE, DEPART, EXIT_MS, FADE, GLIDE_FIRST, GLIDE_MAX, GLIDE_MIN, GLIDE_SLACK, PRESENCE, TRAIL, atRest, clamp01, frameTime, glideStep, onFrame, prefersReducedMotion, step, type Spring } from "./motion";
+import { spread } from "./Ripple";
+import { useLegEvents, useLegPlayer, type Pose as LegPose } from "./timeline";
+import { EXIT_MS, FADE, GLIDE_FIRST, GLIDE_MAX, GLIDE_MIN, GLIDE_SLACK, atRest, frameTime, glideStep, onFrame, prefersReducedMotion, step, type Spring } from "./motion";
 import type { BusSpot } from "./realtime";
-import { carOrigin, carTarget, progressOf, trackCars, type Car } from "./track";
+import { progressOf, trackCars, type Car } from "./track";
 
 const GLOW = 16; // 綠點直徑，蓋滿 14px 的站點
-const DOCK = 12; // 離站中心多近開始算「停好」（px）
 
 /** 綠點：純 CSS，以圓心對稱；脈動是一圈細環，全站同一拍 */
 export function StopGlow({ className, ring, size = GLOW, children }: { className?: string; ring?: Ref<HTMLSpanElement>; size?: number; children?: ReactNode }) {
   return (
     <span className={cn("relative block", className)} style={{ width: size, height: size }}>
       <span ref={ring} className="absolute inset-0">
-        {/* 停靠：一圈固定的外框，外面每隔一段時間擴散一圈（ring 的不透明度隨停靠程度變化，所以行駛中看不到） */}
-        <span className="stop-ring absolute -inset-[5px] rounded-full" />
-        <span aria-hidden="true" className="stop-spread absolute -inset-[5px] rounded-full" style={{ "--spread-scale": TUNING.rippleScale, animationDuration: `${TUNING.rippleGap}ms` } as CSSProperties} />
+        {/* 停靠：一圈固定的外框（ring 的不透明度隨停靠程度變化）；到站的擴散由時間線觸發，見 Ripple.ts */}
+        {TUNING.keepRing && <span className="stop-ring absolute -inset-[5px] rounded-full" />}
       </span>
       <span className="stop-core absolute inset-0 grid place-items-center rounded-full">{children}</span>
     </span>
@@ -164,8 +163,9 @@ export function useMotion<K extends string>({ origin, to, leg, speed, paint, set
   useLayoutEffect(draw);
 }
 
-/** 直線軸上的一台車 */
+/** 直線軸上的一台車：事件驅動的時間線（timeline.ts），離站、行駛、到站都是固定時長，不照資料間隔或 GPS 進度 */
 function RailCar({ car, ys, badge, tag }: { car: Car; ys: number[]; badge: number; tag: ReactNode }) {
+  const wrap = useRef<HTMLSpanElement>(null);
   const line = useRef<HTMLSpanElement>(null);
   const dot = useRef<HTMLSpanElement>(null);
   const ring = useRef<HTMLSpanElement>(null);
@@ -176,45 +176,49 @@ function RailCar({ car, ys, badge, tag }: { car: Car; ys: number[]; badge: numbe
   if (tag) lastTag.current = tag;
   const lastBadge = useRef(badge);
   if (badge > 1) lastBadge.current = badge;
+  const yRef = useRef(ys);
+  yRef.current = ys;
+  const seen = useRef(0);
 
-  const paint = ({ head, tail: t, a: presence }: Pose<"head" | "tail" | "a">) => {
-    const a = clamp01(presence);
-    const tail = Math.min(t, head);
-    const dock = clamp01(1 - Math.min(...ys.map((y) => Math.abs(head - y))) / DOCK);
+  const paint = useCallback((p: LegPose) => {
     if (line.current) {
-      line.current.style.transform = `translate(-50%, ${tail}px)`;
-      line.current.style.height = `${head - tail}px`;
-      // 線很短時跟著長度漸漸出現，不會在某一格突然亮起來
-      line.current.style.opacity = String(a * clamp01((head - tail) / 6));
+      line.current.style.transform = `translate(-50%, ${Math.min(p.tail, p.head)}px)`;
+      line.current.style.height = `${Math.max(0, p.head - p.tail)}px`;
+      line.current.style.opacity = String(p.line);
     }
-    // 車的大小固定不變；出現、消失只改不透明度，不縮放
     if (dot.current) {
-      dot.current.style.transform = `translate(-50%, -50%) translateY(${head}px)`;
-      dot.current.style.opacity = String(a);
+      dot.current.style.transform = `translate(-50%, -50%) translateY(${p.dotAt}px) scale(${p.dot})`;
+      dot.current.style.opacity = p.dot > 0 ? "1" : "0";
     }
+    const dock = p.dot > 0 && p.line === 0 ? 1 : 0;
     if (ring.current) ring.current.style.opacity = String(dock);
-    // 標籤從車身伸出來、收回車身；台數只淡入淡出（縮小時字會看不清楚）
     if (tagEl.current) {
-      tagEl.current.style.transform = `translate(7px, ${head}px) translateY(-50%) scale(${dock * a})`;
-      tagEl.current.style.opacity = String(dock * a);
+      tagEl.current.style.transform = `translate(7px, ${p.dotAt}px) translateY(-50%) scale(${p.dot})`;
+      tagEl.current.style.opacity = String(p.dot);
     }
-    if (badgeEl.current) badgeEl.current.style.transform = `translateY(${head}px)`;
-  };
+    if (badgeEl.current) badgeEl.current.style.transform = `translateY(${p.dotAt}px)`;
+    // 到站完成：外圈擴散一次（延遲 = 長出延遲 + 長出時間的 40%，和示範頁一致）
+    if (p.seq !== seen.current) {
+      seen.current = p.seq;
+      if (dot.current && p.seq > 0) spread(dot.current, TUNING.growDelay + TUNING.grow * 0.4, 26);
+    }
+  }, []);
 
-  useMotion({
-    origin: carOrigin(car, ys),
-    to: carTarget(car, ys),
-    leg: `${car.at}${car.onStop}${car.exit ?? ""}`,
-    // 車一律滑行（行駛、進站、跨站都一樣）：速度跟著資料走、平順地變，進站時減速停進站心；只有離場用彈簧
-    glide: (k) => k === "head" && !car.exit,
-    speed: (k) => (k === "head" ? ARRIVE : k === "tail" ? TRAIL : car.exit === "end" ? DEPART : PRESENCE),
-    paint,
-  });
+  const pos = useCallback((i: number) => yRef.current[Math.min(i, yRef.current.length - 1)], []);
+  const player = useLegPlayer(pos(car.at), paint);
+  useLegEvents(player, car, pos);
+
+  useLayoutEffect(() => {
+    if (wrap.current) {
+      wrap.current.style.transitionDuration = `${FADE}ms`;
+      wrap.current.style.opacity = car.exit ? "0" : "1";
+    }
+  }, [car.exit]);
 
   return (
-    <>
-      <span ref={line} className="car-trail absolute left-1/2 top-0 z-[1] w-1 rounded-full" style={{ height: 0 }} />
-      <span ref={dot} className="absolute left-1/2 top-0 z-[2] block">
+    <span ref={wrap} className="absolute inset-0 transition-opacity motion-reduce:transition-none">
+      <span ref={line} className="car-trail absolute left-1/2 top-0 z-[1] rounded-full" style={{ width: TUNING.lineWidth, height: 0, opacity: 0 }} />
+      <span ref={dot} className="absolute left-1/2 top-0 z-[2] block" style={{ opacity: 0 }}>
         <StopGlow ring={ring} />
       </span>
       {lastTag.current && (
@@ -233,6 +237,6 @@ function RailCar({ car, ys, badge, tag }: { car: Car; ys: number[]; badge: numbe
           </span>
         </span>
       )}
-    </>
+    </span>
   );
 }

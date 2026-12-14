@@ -73,7 +73,7 @@ export function BusRouteRealtime({ no, today, now, isWeekend, vehicles, liveStat
         }
       />
       {testSlot}
-      <main className="flex flex-col gap-5 px-2.5 pb-4 pt-3">
+      <main className="flex flex-col gap-5 px-2.5 pb-[calc(env(safe-area-inset-bottom)+6rem)] pt-3">
         {today ? (
           <>
             <LiveNotice status={liveStatus} />

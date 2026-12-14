@@ -217,32 +217,6 @@
 .stop-ring {
   box-shadow: 0 0 0 2px var(--figma-primary);
 }
-/* ── 到站外圈擴散（參數見 tuning.ts）：固定外框外面，每隔 rippleGap 擴散一圈，rippleDur 內淡出 ── */
-.stop-spread {
-  box-shadow: 0 0 0 2px var(--figma-primary);
-  opacity: 0;
-  animation: stop-spread linear infinite;
-}
-@keyframes stop-spread {
-  0% {
-    transform: scale(1);
-    opacity: 0.7;
-  }
-  28% {
-    transform: scale(var(--spread-scale));
-    opacity: 0;
-  }
-  100% {
-    transform: scale(var(--spread-scale));
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .stop-spread {
-    animation: none;
-  }
-}
-
 /* ── 行駛中車身後的線：起點（剛離開的站）淡、車身端實，看得出從哪來、往哪去 ── */
 .car-trail {
   background: linear-gradient(to bottom, #59cc9540, var(--figma-primary) 75%);
