@@ -26,7 +26,7 @@ export type Spot = Pick<BusSpot, "at" | "onStop"> & { count: number };
 
 /**
  * 每一站的即時標示，規則與原本的頁面相同：
- * 車停在 A → A「停靠中」（下一站還不標）；車離開 A 往 B → B「將進站」（淡綠）。
+ * 車停在 A → A「停靠中」、B「將進站」（淡綠）；車離開 A 往 B → B 仍是「將進站」；到 B → B「停靠中」、C「將進站」。
  * 資料只知道「停在某站」與「離開某站」，不知道車離下一站多近，所以不再有「進站中」。
  * 同一站有兩種標示時，停靠中 > 將進站。
  */
@@ -37,7 +37,7 @@ export function marksOf(count: number, spots: Pick<BusSpot, "at" | "onStop">[]):
   };
   for (const s of spots) {
     if (s.onStop) put(s.at, "stop");
-    else put(s.at + 1, "soon");
+    put(s.at + 1, "soon");
   }
   return marks;
 }

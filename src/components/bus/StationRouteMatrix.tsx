@@ -170,16 +170,16 @@ function RouteRail({ rows, state, spots, known, closed }: { rows: number[]; stat
 }
 
 function StationDot({ top, mark }: { top: number; mark?: Mark }) {
+  // 和路線頁、示範頁同一種畫法：不透明灰點＋不透明淡綠圓整顆淡入淡出；灰點蓋住綠線端點
   const pale = mark === "soon";
   return (
-    <span
-      className={cn(
-        "absolute left-1/2 z-[1] rounded-full transition-[background-color,box-shadow]",
-        pale ? "bg-primary-light/70 shadow-[0_0_6px_var(--color-primary-light)]" : "bg-surface shadow-dimple",
-      )}
-      // 淡綠淡入、淡出都用 paleFade，和路線頁一致
-      style={{ top: top - DOT / 2, width: DOT, height: DOT, marginLeft: -DOT / 2, transitionDuration: `${TUNING.paleFade}ms`, transitionDelay: pale ? `${TUNING.paleDelay}ms` : undefined }}
-    />
+    <span className="absolute left-1/2 z-[1]" style={{ top: top - DOT / 2, width: DOT, height: DOT, marginLeft: -DOT / 2 }}>
+      <span className="absolute inset-0 rounded-full bg-surface shadow-dimple" />
+      <span
+        className="absolute inset-0 rounded-full bg-primary-light shadow-[0_0_8px_var(--color-primary-light)] transition-opacity motion-reduce:transition-none"
+        style={{ opacity: pale ? 1 : 0, transitionDuration: `${TUNING.paleFade}ms`, transitionDelay: pale ? `${TUNING.paleDelay}ms` : "0ms" }}
+      />
+    </span>
   );
 }
 

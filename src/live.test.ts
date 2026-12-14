@@ -73,8 +73,9 @@ describe("車輛模型", () => {
   });
 });
 
-it("站點標示（三態）：停在 A 只標 A 停靠中；離開 B 只標下一站將進站", () => {
-  expect(marksOf(5, [{ at: 0, onStop: true }, { at: 1, onStop: false }])).toEqual(["stop", undefined, "soon"]);
+it("站點標示（三態）：停在 A → A 停靠中、B 將進站；離開 B → C 將進站", () => {
+  expect(marksOf(5, [{ at: 0, onStop: true }])).toEqual(["stop", "soon"]);
+  expect(marksOf(5, [{ at: 0, onStop: true }, { at: 1, onStop: false }])).toEqual(["stop", "soon", "soon"]);
   expect(groupSpots([{ at: 1, onStop: true }, { at: 1, onStop: true }])).toEqual([{ at: 1, onStop: true, count: 2 }]);
 });
 
