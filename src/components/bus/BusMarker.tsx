@@ -7,6 +7,8 @@
 // 畫面完全由 head（車）、tail（線尾）、a（在不在）三個值決定，每一格都能從當下接到新目標。
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { cn } from "@/lib/utils";
+import type { CSSProperties } from "react";
+import { TUNING } from "./tuning";
 import { ARRIVE, DEPART, EXIT_MS, FADE, GLIDE_FIRST, GLIDE_MAX, GLIDE_MIN, GLIDE_SLACK, PRESENCE, TRAIL, atRest, clamp01, frameTime, glideStep, onFrame, prefersReducedMotion, step, type Spring } from "./motion";
 import type { BusSpot } from "./realtime";
 import { carOrigin, carTarget, progressOf, trackCars, type Car } from "./track";
@@ -19,8 +21,9 @@ export function StopGlow({ className, ring, size = GLOW, children }: { className
   return (
     <span className={cn("relative block", className)} style={{ width: size, height: size }}>
       <span ref={ring} className="absolute inset-0">
-        {/* 停靠：一圈固定的外框，不脈動 */}
+        {/* 停靠：一圈固定的外框，外面每隔一段時間擴散一圈（ring 的不透明度隨停靠程度變化，所以行駛中看不到） */}
         <span className="stop-ring absolute -inset-[5px] rounded-full" />
+        <span aria-hidden="true" className="stop-spread absolute -inset-[5px] rounded-full" style={{ "--spread-scale": TUNING.rippleScale, animationDuration: `${TUNING.rippleGap}ms` } as CSSProperties} />
       </span>
       <span className="stop-core absolute inset-0 grid place-items-center rounded-full">{children}</span>
     </span>

@@ -12,7 +12,7 @@ export function DirectionPager({ dir, up, down, instant }: { dir: Dir; up: Page;
   const shown = dir === "down" && down ? down : up;
   const move = { transitionDuration: `${ms}ms`, transitionTimingFunction: SLIDE_EASE };
   return (
-    <div className="overflow-clip transition-[height] motion-reduce:transition-none" style={{ height: shown.height, ...move }}>
+    <div className="overflow-clip rounded-[inherit] transition-[height] motion-reduce:transition-none" style={{ height: shown.height, ...move }}>
       <div className="flex items-start transition-transform motion-reduce:transition-none" style={{ transform: `translateX(${shown === up ? 0 : -100}%)`, ...move }}>
         {[up, down].map((p, i) => {
           if (!p) return null;

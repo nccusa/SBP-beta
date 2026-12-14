@@ -11,7 +11,7 @@ import { routeTitle } from "@/components/bus/realtime";
 import { NO_VEHICLES } from "@/components/bus/vehicles";
 import { toMins } from "@/logic";
 import { useBuses, type Override } from "@/useBuses";
-import { RouteCarousel } from "./RouteCarousel";
+import { RouteCarousel } from "@/components/bus/RouteCarousel";
 import { simulate } from "./sim";
 
 // 網址可以直接指定狀態，方便分享與截圖：loop.html?test=10:17&day=weekend&view=clip#route-2
