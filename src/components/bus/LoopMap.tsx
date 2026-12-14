@@ -2,14 +2,17 @@
 //   side（側邊環線＋清單）：左邊是環線，右邊每站一列，和 Figma stationListWithProgress 同一種列
 //   clip（水平迴紋針）：環線橫放，下方每台車一列
 // 站點、綠點、膠囊、分隔線都是既有元件，這裡只新增環線本身（計算在 loop.ts）。
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import busIcon from "@/assets/bus/bus.svg";
 import type { Route } from "@/data";
 import { cn } from "@/lib/utils";
 import { ArrivalSlot, type Arrival } from "./ArrivalStatus";
-import { StopGlow, useCars, useMotion } from "./BusMarker";
-import { clipLoop, loopSpots, loopTarget, rowMarks, rowsOf, sideLoop, type Loop } from "./loop";
-import { ARRIVE, FADE, PRESENCE, SWAP_OUT, TRAIL, clamp01 } from "./motion";
+import { StopGlow, useCars } from "./BusMarker";
+import { clipLoop, loopSpots, rowMarks, rowsOf, sideLoop, type Loop } from "./loop";
+import { FADE, SWAP_OUT } from "./motion";
+import { TUNING } from "./tuning";
+import { spread } from "./Ripple";
+import { useLegEvents, useLegPlayer, type Pose as LegPose } from "./timeline";
 import { MARK_TEXT, dirLabel, marksOf, type Mark } from "./realtime";
 import { ARRIVAL, ROW, StopDot, type Departure } from "./StationListWithProgress";
 import { progressOf, type Car } from "./track";
@@ -265,78 +268,78 @@ function Track({ loop, T, marks, cars, dot }: { loop: Loop; T: number; marks: (M
 }
 
 /**
- * 環線上的一台車：和直線軸同一顆綠點，放大到能放公車圖示。
- * 身後的綠 1 線連回剛離開的站（從哪來），前方的綠 2 線畫到這個方向的終點（往哪去）；到折返站時，前方的線接著往返程長出去。
+ * 環線上的一台車：和直線軸同一套時間線（timeline.ts）。綠點在站上，離站時縮回、綠線沿環線畫向下一站，到站時綠點長出、外圈擴散一次、綠線收回。
+ * 位置是沿著這一圈的長度；起站和返程終點是同一點（長度 total 與 0），跨過去時照常接著畫。
  */
-function LoopCar({ car, loop, T, badge }: { car: Car; loop: Loop; T: number; badge: number }) {
-  const ahead = useRef<SVGPathElement>(null);
+function LoopCar({ car, loop, badge }: { car: Car; loop: Loop; T: number; badge: number }) {
   const trail = useRef<SVGPathElement>(null);
   const body = useRef<HTMLSpanElement>(null);
   const dot = useRef<HTMLSpanElement>(null);
   const ring = useRef<HTMLSpanElement>(null);
-  const to = loopTarget(car, loop, T);
-  const { total } = loop;
-
-  useMotion({
-    origin: { ...to, a: car.enter ? 0 : 1, goal: car.enter ? to.head : to.goal },
-    to,
-    leg: `${car.at}${car.onStop}${car.exit ?? ""}`,
-    // 車一律滑行（行駛、進站、跨站都一樣）：速度連續，進站時減速停進站心；只有離場用彈簧
-    glide: (k) => k === "head" && !car.exit,
-    speed: (k) => (k === "head" ? ARRIVE : k === "tail" || k === "goal" ? TRAIL : PRESENCE),
-    // 回到行政大樓後接著跑下一趟：同一個點，長度從一整圈接回 0，不要倒退繞回去
-    settle: (v) => (v.head - to.head > total / 2 ? { ...v, head: v.head - total, tail: v.tail - total, goal: v.goal - total } : v),
-    paint: ({ head, tail, goal, a: presence }) => {
-      const a = clamp01(presence);
-      const seg = (el: SVGPathElement | null, from: number, end: number) => {
-        if (!el) return;
-        const len = end - from;
-        el.style.strokeDasharray = `${Math.max(0, len)} ${total * 2}`;
-        el.style.strokeDashoffset = String(-from);
-        // 線很短時跟著長度漸漸出現，不會在某一格突然亮起來
-        el.style.opacity = String(a * clamp01(len / 6));
-      };
-      seg(ahead.current, head, goal);
-      seg(trail.current, Math.min(tail, head), head);
-      const [x, y] = loop.at(head);
-      const dock = clamp01(1 - Math.min(...loop.stops.map((s) => Math.abs(head - s))) / 12);
-      // 車的大小固定不變；出現、消失只改不透明度，不縮放
-      if (body.current) {
-        body.current.style.transform = `translate(${x}px, ${y}px)`;
-        body.current.style.opacity = String(a);
-      }
-      if (dot.current) dot.current.style.transform = "translate(-50%, -50%)";
-      if (ring.current) ring.current.style.opacity = String(dock);
-    },
-  });
-
+  const wrap = useRef<HTMLSpanElement>(null);
   // 台數歸零時數字還在，淡出的過程不會變成空白
   const lastBadge = useRef(badge);
   if (badge > 1) lastBadge.current = badge;
-  let count: ReactNode = null;
-  if (lastBadge.current > 1)
-    count = (
-      <span
-        className={cn("absolute -top-5 left-2 grid min-w-4 place-items-center rounded-full bg-text-primary px-1 text-[10px] font-bold leading-4 text-white transition-opacity duration-300 tnum", badge < 2 && "opacity-0")}
-      >
-        {lastBadge.current}
-      </span>
-    );
+  const loopRef = useRef(loop);
+  loopRef.current = loop;
+  const seen = useRef(0);
+
+  const paint = useCallback((p: LegPose) => {
+    const L = loopRef.current;
+    const tail = ((p.tail % L.total) + L.total) % L.total;
+    if (trail.current) {
+      trail.current.style.strokeDasharray = `${Math.max(0, p.head - p.tail)} ${L.total * 2}`;
+      trail.current.style.strokeDashoffset = String(-tail);
+      trail.current.style.opacity = String(p.line);
+    }
+    const [x, y] = L.at(p.dotAt);
+    if (body.current) body.current.style.transform = `translate(${x}px, ${y}px)`;
+    if (dot.current) {
+      dot.current.style.transform = `translate(-50%, -50%) scale(${p.dot})`;
+      dot.current.style.opacity = p.dot > 0 ? "1" : "0";
+    }
+    if (ring.current) ring.current.style.opacity = p.dot > 0 && p.line === 0 ? "1" : "0";
+    if (p.seq !== seen.current) {
+      seen.current = p.seq;
+      if (dot.current && p.seq > 0) spread(dot.current, TUNING.growDelay + TUNING.grow * 0.4, CAR);
+    }
+  }, []);
+
+  // 第 i 站的位置；i 超過最後一站（返程終點）時接著繞回起站，長度接在一圈之後
+  const pos = useCallback((i: number) => {
+    const L = loopRef.current;
+    const n = L.stops.length - 1;
+    return i <= n ? L.stops[i] : L.total + L.stops[i - n];
+  }, []);
+  const player = useLegPlayer(pos(car.at), paint);
+  useLegEvents(player, car, pos);
+
+  useLayoutEffect(() => {
+    if (wrap.current) {
+      wrap.current.style.transitionDuration = `${FADE}ms`;
+      wrap.current.style.opacity = car.exit ? "0" : "1";
+    }
+  }, [car.exit]);
 
   return (
-    <>
-      <svg className="absolute inset-0 size-full overflow-visible" fill="none" strokeWidth={4}>
-        <path ref={ahead} d={loop.d} className="stroke-primary-light" />
-        <path ref={trail} d={loop.d} className="stroke-primary" />
+    <span ref={wrap} className="absolute inset-0 transition-opacity motion-reduce:transition-none">
+      <svg className="absolute inset-0 size-full overflow-visible" fill="none" strokeWidth={TUNING.lineWidth}>
+        <path ref={trail} d={loop.d} className="stroke-primary" style={{ opacity: 0 }} />
       </svg>
       <span ref={body} className="absolute left-0 top-0 z-[2] block size-0">
-        <span ref={dot} className="absolute block">
+        <span ref={dot} className="absolute block" style={{ opacity: 0 }}>
           <StopGlow ring={ring} size={CAR}>
             <img src={busIcon} alt="" width={12.5} height={12.5} />
           </StopGlow>
         </span>
-        {count}
+        {lastBadge.current > 1 && (
+          <span
+            className={cn("absolute -top-5 left-2 grid min-w-4 place-items-center rounded-full bg-text-primary px-1 text-[10px] font-bold leading-4 text-white transition-opacity duration-300 tnum", badge < 2 && "opacity-0")}
+          >
+            {lastBadge.current}
+          </span>
+        )}
       </span>
-    </>
+    </span>
   );
 }

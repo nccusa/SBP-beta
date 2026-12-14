@@ -12,13 +12,16 @@
 //
 // 時間與幅度都可在頁面下方調（params.ts）。
 // React 狀態（停在哪站、在不在路上）負責綠點與淡綠；requestAnimationFrame 每格畫綠線（線頭 head、線尾 tail，沿環線的長度）。
-import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BUS_DATA, type Route } from "@/data";
 import { cn } from "@/lib/utils";
 import { DirectionSegmentedControl } from "@/components/bus/DirectionSegmentedControl";
 import { rowsOf, sideLoop } from "@/components/bus/loop";
 import { ROW, StopDot } from "@/components/bus/StationListWithProgress";
-import { ARRIVE, CURVES, DEFAULTS, DEPART, RIPPLE, RIPPLES, curveOf, loadParams, saveParams, type Curve, type Params, type Ripple, type Slider } from "./params";
+import { ARRIVE, CURVES, DEFAULTS, DEPART, RIPPLE, RIPPLES, loadParams, saveParams, type Curve, type Params, type Ripple, type Slider } from "./params";
+import { StopGlow } from "@/components/bus/BusMarker";
+import { spread } from "@/components/bus/Ripple";
+import { useLegPlayer, type Pose as LegPose } from "@/components/bus/timeline";
 
 // ── 版面：和環線路線圖（LoopMap 的 side 版型）同一組數值 ──
 const STEP = 64;
@@ -28,23 +31,12 @@ const NAME_X = 106;
 const DOT = 20;
 const CAR = 24;
 
-/** 手動模式沒收到抵達訊號前，線頭最多畫到這段的多少（車不會自己進站） */
-const MANUAL_CAP = 0.9;
-/** 分段更新（模擬每 5 秒一筆 GPS）：一段路分幾次更新 */
-const GPS_TICKS = 3;
-/** 線頭追上新位置的時間常數（秒） */
-const CHASE = 0.35;
-/** 抵達訊號來時線還沒畫到站：快速補完（秒） */
-const FINISH = 0.25;
 
 type Phase = "stop" | "road";
 type Mode = "auto" | "manual";
-type Feed = "smooth" | "gps";
 type SetParam = <K extends keyof Params>(k: K, v: Params[K]) => void;
 
 const ROUTES = BUS_DATA.weekday;
-const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
-const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 /** 寬螢幕（電腦）：中間是 iPhone 15 畫面，左右放控制與參數 */
 const WIDE = "(min-width: 1100px)";
@@ -78,7 +70,6 @@ export type Ctl = { depart: () => void; arrive: () => void };
 export function AnimDemo() {
   const [no, setNo] = useState("2");
   const [mode, setMode] = useState<Mode>("auto");
-  const feed: Feed = "smooth";
   const [speed, setSpeed] = useState("1");
   const [params, setParams] = useState(loadParams);
   const [phase, setPhase] = useState<Phase>("stop");
@@ -101,7 +92,7 @@ export function AnimDemo() {
         <DirectionSegmentedControl label="路線" value={no} onChange={setNo} options={ROUTES.map((x) => ({ value: x.no, label: `${x.no} 路` }))} />
       </div>
       {/* 換路線、換模式時整張重來；參數即時生效，不重來 */}
-      <Demo key={`${no}-${mode}-${feed}`} r={r} mode={mode} feed={feed} speed={Number(speed)} p={params} ctl={ctl} onPhase={setPhase} />
+      <Demo key={`${no}-${mode}`} r={r} mode={mode} speed={Number(speed)} p={params} onReady={(c) => (ctl.current = c)} onPhase={setPhase} />
     </>
   );
 
@@ -287,170 +278,149 @@ function Actions({ p, reset }: { p: Params; reset: () => void }) {
   );
 }
 
-// ── 示範本體 ──
+// ── 示範本體：和正式頁共用同一條時間線（timeline.ts）與外圈擴散（Ripple.ts）──
 
-type Model = {
-  k: number;
-  phase: Phase;
-  /** 進入這個狀態後經過的秒數（已乘速度） */
-  t: number;
-  head: number;
-  tail: number;
-  /** 抵達那一刻的線尾，收線從這裡開始 */
-  tail0: number;
-  /** 線頭要追的位置（分段更新用） */
-  aim: number;
-  /** 收到抵達訊號、正在把線補到站 */
-  arriving: boolean;
-};
-
-function Demo({ r, mode, feed, speed, p, ctl, onPhase }: { r: Route; mode: Mode; feed: Feed; speed: number; p: Params; ctl: RefObject<Ctl | null>; onPhase: (p: Phase) => void }) {
+function Demo({ r, mode, speed, p, onReady, onPhase }: { r: Route; mode: Mode; speed: number; p: Params; onReady: (c: Ctl) => void; onPhase: (p: Phase) => void }) {
   const T = r.stops.length - 1;
   const loop = useMemo(() => sideLoop(r, r.stops.map((_, i) => PAD.top + ROW / 2 + i * STEP), RAIL.left, RAIL.right, RAIL.corner), [r]);
   const N = loop.nodes.length;
   const rows = rowsOf(r);
+  // 第 i 站的位置；繞回起站時長度接在一圈之後
+  const pos = useCallback((i: number) => (i <= N ? loop.stops[i] : loop.total + loop.stops[i - N]), [loop, N]);
 
-  // React 狀態：停在哪一站、在站或在路上；seq 讓同一站重複抵達時也重新長出來
+  // 畫面狀態：目前在哪一站、下一站、要不要標示。位置與綠線每格直接寫 DOM
   const [view, setView] = useState({ k: 0, phase: "stop" as Phase, seq: 0 });
-  const m = useRef<Model>({ k: 0, phase: "stop", t: 0, head: 0, tail: 0, tail0: 0, aim: 0, arriving: false });
-  const line = useRef<SVGPathElement>(null);
-  const live = useRef({ speed, p });
+  const liveP = useRef({ speed, p, mode });
   useLayoutEffect(() => {
-    live.current = { speed, p };
+    liveP.current = { speed, p, mode };
   });
+  const line = useRef<SVGPathElement>(null);
+  const dotBody = useRef<HTMLSpanElement>(null);
+  const dotEl = useRef<HTMLSpanElement>(null);
+  const pale = useRef<(HTMLSpanElement | null)[]>([]);
+  const kRef = useRef(0);
+  const nextRef = useRef(0);
+  const timer = useRef({ stop: 0, road: 0 });
+
+  const paint = useCallback(
+    (x: LegPose) => {
+      const L = loop;
+      const tail = ((x.tail % L.total) + L.total) % L.total;
+      if (line.current) {
+        line.current.style.strokeDasharray = `${Math.max(0, x.head - x.tail)} ${L.total * 2}`;
+        line.current.style.strokeDashoffset = String(-tail);
+        line.current.style.opacity = String(x.line);
+      }
+      const [bx, by] = L.at(x.dotAt);
+      if (dotBody.current) dotBody.current.style.transform = `translate(${bx}px, ${by}px)`;
+      if (dotEl.current) {
+        dotEl.current.style.transform = `translate(-50%, -50%) scale(${x.dot})`;
+        dotEl.current.style.opacity = x.dot > 0 ? "1" : "0";
+      }
+      pale.current.forEach((el, i) => {
+        if (el) el.style.opacity = i === nextRef.current ? String(x.pale) : "0";
+      });
+    },
+    [loop],
+  );
+  const player = useLegPlayer(pos(0), paint);
+  const lastSeq = useRef(0);
 
   const depart = useCallback(() => {
-    const s = m.current;
-    if (s.phase !== "stop") return;
-    const from = loop.stops[s.k];
-    Object.assign(s, { phase: "road", t: 0, head: from, tail: from, aim: from, arriving: false });
-    setView((v) => ({ k: s.k, phase: "road", seq: v.seq + 1 }));
-  }, [loop]);
+    if (player.phase !== "stop") return;
+    const from = kRef.current;
+    const to = (from + 1) % N;
+    nextRef.current = to;
+    timer.current.road = 0;
+    player.depart(pos(from), pos(from + 1));
+    setView((v) => ({ ...v, phase: "road" }));
+  }, [N, player, pos]);
 
   const arrive = useCallback(() => {
-    const s = m.current;
-    if (s.phase === "road") s.arriving = true;
-  }, []);
+    if (player.phase === "road") player.arrive();
+  }, [player]);
+
+  useEffect(() => onReady({ depart, arrive }), [onReady, depart, arrive]);
 
   useEffect(() => {
     let raf = 0;
     let last = performance.now();
-    const paint = () => {
-      const s = m.current;
-      const el = line.current;
-      if (!el) return;
-      // 週期剛好一圈：線尾在起站之前（回到起站時）也能接著畫
-      const len = Math.min(loop.total, Math.max(0, s.head - s.tail));
-      el.style.strokeDasharray = `${len} ${loop.total - len}`;
-      el.style.strokeDashoffset = String(-s.tail);
-      // 線很短時跟著長度漸漸出現，圓頭不會在某一格突然冒出一個點
-      el.style.opacity = String(clamp01(len / 6));
-    };
     const frame = (now: number) => {
-      const { speed: sp, p: P } = live.current;
-      const dt = (Math.min(now - last, 100) / 1000) * sp;
+      const { speed: sp, p: P, mode: md } = liveP.current;
+      const dt = Math.min(now - last, 100) * sp;
       last = now;
-      const s = m.current;
-      s.t += dt;
-      if (s.phase === "road") {
-        const from = loop.stops[s.k];
-        const to = loop.stops[s.k + 1];
-        const room = to - from;
-        const go = s.t - P.drawDelay / 1000;
-        if (s.arriving) {
-          s.head = Math.min(to, s.head + (to - s.head) * (1 - Math.exp(-dt / (FINISH / 4))) + (room / FINISH) * dt * 0.2);
-          if (to - s.head < 0.5) {
-            const k = (s.k + 1) % N;
-            // 回到起站：起站和返程終點是同一點，長度從一整圈接回 0
-            if (k === 0) Object.assign(s, { head: 0, tail: s.tail - loop.total });
-            else s.head = to;
-            Object.assign(s, { phase: "stop", k, t: 0, tail0: s.tail, arriving: false });
-            setView((v) => ({ k, phase: "stop", seq: v.seq + 1 }));
+      const x = player.step(dt, P);
+      paint(x);
+      if (x.seq !== lastSeq.current) {
+        lastSeq.current = x.seq;
+        kRef.current = nextRef.current;
+        if (dotEl.current) spread(dotEl.current, P.growDelay + P.grow * 0.4, CAR, P);
+        setView((v) => ({ k: kRef.current, phase: "stop", seq: v.seq + 1 }));
+      }
+      if (md === "auto") {
+        if (player.phase === "stop") {
+          timer.current.stop += dt;
+          if (timer.current.stop >= P.dwell * 1000) {
+            timer.current.stop = 0;
+            depart();
           }
         } else {
-          const cap = mode === "manual" ? MANUAL_CAP : 1;
-          const ease = curveOf(P.curve);
-          const prog = clamp01(go / P.drive);
-          if (feed === "smooth") s.head = from + room * Math.min(cap, ease(prog));
-          else {
-            // 每隔一段時間才收到新位置，線頭平順地追上去
-            const tick = go < 0 ? -1 / GPS_TICKS : Math.floor(prog * GPS_TICKS) / GPS_TICKS;
-            s.aim = from + room * Math.min(cap, ease(clamp01(tick + 1 / GPS_TICKS)));
-            s.head += (s.aim - s.head) * (1 - Math.exp(-dt / CHASE));
+          timer.current.stop = 0;
+          if (player.phase === "road") {
+            timer.current.road += dt;
+            if (timer.current.road >= P.drawDelay + P.drive * 1000) arrive();
           }
-          if (mode === "auto" && go >= P.drive + (feed === "gps" ? CHASE * 2 : 0)) s.arriving = true;
         }
-      } else {
-        // 在站：線尾收進站裡（線頭已在站心）
-        s.tail = s.tail0 + (s.head - s.tail0) * easeOut(clamp01(s.t / (P.retract / 1000)));
-        if (mode === "auto" && s.t >= P.dwell) depart();
       }
-      paint();
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [loop, mode, feed, N, depart]);
+  }, [arrive, depart, paint, player]);
 
-  useImperativeHandle(ctl, () => ({ depart, arrive }), [depart, arrive]);
-  useEffect(() => onPhase(view.phase), [view.phase, onPhase]);
+  // 階段改變時通知外面（圖例）
+  const phaseNow = player.phase === "stop" ? "stop" : "road";
+  useEffect(() => onPhase(phaseNow), [phaseNow, onPhase]);
 
   const { k, phase } = view;
-  // 預計抵達站：在站時是下一站，在路上時是正要去的那站
-  const next = (k + 1) % N;
-  const [bx, by] = loop.nodes[k % N];
-  const ms = (v: number) => `${v / speed}ms`;
-  const dotStyle: CSSProperties =
-    phase === "stop"
-      ? { animationDuration: ms(p.grow), animationDelay: ms(p.growDelay), animationTimingFunction: `cubic-bezier(0.34, ${1 + p.overshoot * 1.2}, 0.64, 1)` }
-      : { animationDuration: ms(p.shrink) };
+  const next = nextRef.current;
+  void next;
 
   return (
     <>
       <div className="mx-2.5 numo-card">
         <div className="relative" style={{ padding: `${PAD.top}px ${PAD.x}px ${PAD.bottom}px ${NAME_X}px` }}>
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-            <svg className="absolute inset-0 size-full overflow-visible" fill="none" strokeWidth={4} strokeLinecap="round">
+            <svg className="absolute inset-0 size-full overflow-visible" fill="none" strokeWidth={p.lineWidth} strokeLinecap="round">
               <path d={loop.d} className="stroke-white" transform="translate(1 1)" />
               <path d={loop.d} className="stroke-placeholder" transform="translate(-.5 -.5)" />
               <path d={loop.d} className="stroke-track" />
-              {/* 在路上：這一段標綠 1，從剛離開的站描出去 */}
-              <path ref={line} d={loop.d} className="stroke-primary" strokeWidth={p.lineWidth} style={{ opacity: 0 }} />
+              <path ref={line} d={loop.d} className="stroke-primary" style={{ opacity: 0 }} />
             </svg>
             {loop.nodes.map(([x, y], i) => (
               <span key={i} className="absolute z-[1]" style={{ left: x - DOT / 2, top: y - DOT / 2, width: DOT, height: DOT }}>
                 <StopDot className="absolute inset-0" />
-                {/* 預計抵達：淡綠淡入；變成「在站」時在綠點下面淡出 */}
                 <span
-                  className="absolute inset-0 rounded-full bg-primary-light shadow-[0_0_8px_var(--color-primary-light)] transition-opacity ease-out"
-                  style={
-                    i === next
-                      ? { opacity: 1, transitionDuration: ms(p.paleFade), transitionDelay: ms(p.paleDelay) }
-                      : { opacity: 0, transitionDuration: ms(300), transitionDelay: ms(p.growDelay + 180) }
-                  }
+                  ref={(el) => void (pale.current[i] = el)}
+                  className="absolute inset-0 rounded-full bg-primary-light shadow-[0_0_8px_var(--color-primary-light)]"
+                  style={{ opacity: 0 }}
                 />
               </span>
             ))}
-            {/* 在站：綠點從站心長出來；開出時縮回站裡 */}
-            <span key={view.seq} className="absolute z-[2] block size-0" style={{ transform: `translate(${bx}px, ${by}px)` }}>
-              <span className="absolute block -translate-x-1/2 -translate-y-1/2">
-                {phase === "stop" && p.ripple !== "none" && <Ripples p={p} speed={speed} />}
-                <span className={cn("relative block", phase === "stop" ? "anim-grow" : "anim-shrink")} style={{ ...dotStyle, width: CAR, height: CAR }}>
-                  {p.keepRing && <span className="stop-ring absolute -inset-[5px] rounded-full" />}
-                  <span className="stop-core absolute inset-0 rounded-full" />
-                </span>
+            <span ref={dotBody} className="absolute left-0 top-0 z-[2] block size-0" style={{ transform: `translate(${loop.nodes[0][0]}px, ${loop.nodes[0][1]}px)` }}>
+              <span ref={dotEl} className="absolute block" style={{ opacity: 0 }}>
+                <StopGlow size={CAR} />
               </span>
             </span>
           </div>
           <ol role="list" aria-label="停靠站">
             {r.stops.map((name, i) => {
               const here = phase === "stop" && rows[k] === i;
-              const soon = rows[next] === i;
               return (
                 <li key={name} className="relative" style={{ height: i < T ? STEP : ROW }}>
                   <div className="flex flex-col justify-center" style={{ height: ROW }}>
                     <span className={cn("text-base text-text-primary", here ? "font-bold" : "font-medium")}>{name}</span>
-                    <span className="sr-only">{here ? "公車在站" : soon ? "預計抵達" : ""}</span>
+                    <span className="sr-only">{here ? "公車在站" : ""}</span>
                   </div>
                   {i < T && <div aria-hidden="true" className="numo-divider absolute inset-x-0" style={{ top: ROW + 2 }} />}
                 </li>
@@ -459,65 +429,6 @@ function Demo({ r, mode, feed, speed, p, ctl, onPhase }: { r: Route; mode: Mode;
           </ol>
         </div>
       </div>
-
-    </>
-  );
-}
-
-/**
- * 到站外圈擴散：一圈和固定外框同樣的綠線，從綠點往外擴大並淡出。
- *   once   到站擴散一次
- *   pulse  停在站上時每隔 rippleGap 擴散一次
- *   double 到站時兩圈先後擴散
- * 綠點長到一半才開始，看起來是綠點長出來時推出去的波。
- */
-function Ripples({ p, speed }: { p: Params; speed: number }) {
-  const a = useRef<HTMLSpanElement>(null);
-  const b = useRef<HTMLSpanElement>(null);
-  // 只在這次到站開始時讀一次參數：擴散途中調參數不會讓動畫重頭來
-  const [start] = useState({ p, speed });
-  useLayoutEffect(() => {
-    const { p: P, speed: sp } = start;
-    const dur = P.rippleDur / sp;
-    const delay = (P.growDelay + P.grow * 0.4) / sp;
-    const big = `translate(-50%, -50%) scale(${P.rippleScale})`;
-    const small = "translate(-50%, -50%) scale(1)";
-    const anims: Animation[] = [];
-    const run = (el: HTMLElement | null, extra: number) => {
-      if (!el) return;
-      if (P.ripple === "pulse") {
-        const gap = Math.max(P.rippleGap, P.rippleDur) / sp;
-        anims.push(
-          el.animate(
-            [
-              { transform: small, opacity: 0.7 },
-              { transform: big, opacity: 0, offset: dur / gap },
-              { transform: big, opacity: 0 },
-            ],
-            { duration: gap, delay: delay + extra, iterations: Infinity },
-          ),
-        );
-      } else
-        anims.push(
-          el.animate(
-            [
-              { transform: small, opacity: 0.7 },
-              { transform: big, opacity: 0 },
-            ],
-            { duration: dur, delay: delay + extra, easing: "cubic-bezier(.2,.6,.3,1)" },
-          ),
-        );
-    };
-    run(a.current, 0);
-    if (P.ripple === "double") run(b.current, dur * 0.35);
-    return () => anims.forEach((x) => x.cancel());
-  }, [start]);
-  const ring = "absolute left-1/2 top-1/2 block rounded-full opacity-0 shadow-[0_0_0_2px_var(--figma-primary)]";
-  const size = { width: CAR + 10, height: CAR + 10 };
-  return (
-    <>
-      <span ref={a} className={ring} style={size} />
-      {start.p.ripple === "double" && <span ref={b} className={ring} style={size} />}
     </>
   );
 }
