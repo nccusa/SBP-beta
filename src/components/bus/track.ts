@@ -33,8 +33,13 @@ export function trackCars(prev: Car[], next: BusSpot[], last: number, continuous
     return { ...s, f, key: p.key };
   });
   const gone = pool.map((p): Car => ({ ...p, exit: continuous && progressOf(p) >= last - 0.5 ? "end" : "lost" }));
-  return { cur, gone };
+  // 行駛中的車不照 GPS 的實際進度畫：收到離站就開始往下一站走，走完的時間由滑行速度決定（每筆資料的間隔），
+  // 到站以資料為準。GPS 的 f 只用來判斷，不用來畫。
+  return { cur: cur.map((c) => ({ ...c, f: c.onStop ? undefined : LEG_F })), gone };
 }
+
+/** 行駛中的車在兩站之間的位置：固定走到下一站（事件驅動，不跟 GPS 進度） */
+export const LEG_F = 1;
 
 /** 開進來、開出去時在線外多遠（px） */
 const OUTSIDE = 20;
