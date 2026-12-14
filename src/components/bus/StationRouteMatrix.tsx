@@ -13,7 +13,7 @@ import { groupSpots, MARK_TEXT, marksOf, stopsOf, type BusSpot, type Mark } from
 import { routeHref, routeStatus } from "./model";
 import { RouteBadge } from "./RouteBadge";
 import { Cars } from "./BusMarker";
-import { DirectionPager } from "./DirectionPager";
+import { RouteCarousel } from "./RouteCarousel";
 import { EXIT_MS, FADE } from "./motion";
 
 const ROW = 52; // 每列高度
@@ -35,37 +35,46 @@ type Props = {
   now: number;
   /** 離使用者最近的站（有同意定位、且在 300 公尺內才有） */
   here?: string | null;
+  /** 方向被滑動換掉時回報（去程、返程的切換器在外面，由它決定） */
+  onDir?: (d: Dir) => void;
 };
 
-export function StationRouteMatrix({ routes, stations, dir, vehicles, known, now, here }: Props) {
+export function StationRouteMatrix({ routes, stations, dir, vehicles, known, now, here, onDir }: Props) {
   const grid: CSSProperties = { gridTemplateColumns: `minmax(0,1fr) repeat(${routes.length}, ${COL}px)` };
-  const page = (d: Dir) => ({
-    height: stations[d].length * ROW + PAD_B,
-    node: <Chart routes={routes} stations={stations[d]} dir={d} vehicles={vehicles} known={known} here={here} grid={grid} />,
-  });
-  return (
-    <div className="numo-card pt-4">
-      {/* 路線圓牌：放在各自軸線的頂端，點了看該路線詳細。兩個方向共用，換方向時不動 */}
-      <div className="grid px-3 pb-2" style={grid}>
-        <span aria-hidden="true" />
-        {routes.map(({ r, c }) => {
-          const head = routeStatus(r, c, now);
-          return (
-            <span key={r.id} className="grid justify-items-center gap-1">
-              <a href={routeHref(r.no)} className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <RouteBadge no={r.no} live={!!vehicles[r.no]?.spots[dir].length} off={!head.running} />
-                <span className="sr-only">{r.no} 路，{head.sr}，看詳細</span>
-              </a>
-              <span aria-hidden="true" className="text-sm font-bold leading-none text-text-secondary tnum">
-                {head.short}
-              </span>
+  // 路線圓牌：放在各自軸線的頂端，點了看該路線詳細。兩個方向共用同一組，每一張卡都有一份
+  const badges = (d: Dir) => (
+    <div className="grid px-3 pb-2" style={grid}>
+      <span aria-hidden="true" />
+      {routes.map(({ r, c }) => {
+        const head = routeStatus(r, c, now);
+        return (
+          <span key={r.id} className="grid justify-items-center gap-1">
+            <a href={routeHref(r.no)} className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <RouteBadge no={r.no} live={!!vehicles[r.no]?.spots[d].length} off={!head.running} />
+              <span className="sr-only">{r.no} 路，{head.sr}，看詳細</span>
+            </a>
+            <span aria-hidden="true" className="text-sm font-bold leading-none text-text-secondary tnum">
+              {head.short}
             </span>
-          );
-        })}
-      </div>
-      <DirectionPager dir={dir} up={page("up")} down={stations.down.length ? page("down") : undefined} />
+          </span>
+        );
+      })}
     </div>
   );
+  // 去程、返程用 Embla 左右滑動；方向由上面的切換器決定，滑動也會回報給它
+  const slide = (d: Dir) => ({
+    value: d,
+    label: d === "up" ? "去程" : "返程",
+    busy: false,
+    node: (
+      <div className="numo-card pt-4">
+        {badges(d)}
+        <Chart routes={routes} stations={stations[d]} dir={d} vehicles={vehicles} known={known} here={here} grid={grid} />
+      </div>
+    ),
+  });
+  const slides = stations.down.length ? [slide("up"), slide("down")] : [slide("up")];
+  return <RouteCarousel slides={slides} value={dir} onChange={(v) => onDir?.(v as Dir)} hideControl flush bleed={4} />;
 }
 
 /** 一個方向的站點與各路線軸 */

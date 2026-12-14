@@ -21,6 +21,8 @@ export function RouteCarousel({
   busyText = "這條路線有車",
   instant,
   flush,
+  hideControl,
+  bleed = 2.5,
 }: {
   slides: Slide[];
   value: string;
@@ -29,6 +31,10 @@ export function RouteCarousel({
   busyText?: string;
   instant?: boolean;
   flush?: boolean;
+  /** 切換器由外面畫（例如首頁的去程、返程），這裡只負責滑動 */
+  hideControl?: boolean;
+  /** flush 時，視窗延伸到螢幕邊的距離（要和外面頁面的左右內距相同），讓視窗的邊正好是螢幕邊 */
+  bleed?: 2.5 | 4;
 }) {
   const index = slides.findIndex((s) => s.value === value);
   const start = useRef(index).current;
@@ -74,6 +80,7 @@ export function RouteCarousel({
 
   return (
     <>
+      {!hideControl && (
       <div className={flush ? undefined : "px-4"}>
         <DirectionSegmentedControl
           label="路線"
@@ -85,14 +92,16 @@ export function RouteCarousel({
           thumbRef={thumb}
         />
       </div>
+      )}
       {between}
       {/* 只裁左右。手機的邊就是螢幕邊；較寬的螢幕用遮罩讓卡片在欄位邊緣淡出，不會硬切 */}
       <div
         ref={viewport}
         className={cn(
           "cursor-grab overflow-x-clip active:cursor-grabbing",
-          // flush：卡片陰影要留在裁切範圍內，不能被左右邊切掉（陰影約 20px）
-          flush ? "[overflow-clip-margin:24px]" : "min-[561px]:[mask-clip:no-clip] min-[561px]:[mask-image:linear-gradient(to_right,transparent,#000_10px,#000_calc(100%-10px),transparent)]",
+          // flush：視窗延伸到螢幕邊（bleed），所以視窗的裁切線就是螢幕邊，卡片陰影不會在螢幕裡面被切出一條線；下方多出 24px 讓陰影畫完。
+          // 內距放在每一張卡片上（不放在視窗上），Embla 量到的寬度和捲動位置才會正確。
+          flush ? (bleed === 4 ? "-mx-4 -mb-6" : "-mx-2.5 -mb-6") : "min-[561px]:[mask-clip:no-clip] min-[561px]:[mask-image:linear-gradient(to_right,transparent,#000_10px,#000_calc(100%-10px),transparent)]",
         )}
       >
         <div ref={box} className="flex touch-pan-y touch-pinch-zoom items-start transition-[height] motion-reduce:transition-none" style={{ transitionDuration: `${FADE}ms`, transitionTimingFunction: SLIDE_EASE }}>
@@ -103,7 +112,7 @@ export function RouteCarousel({
               role="group"
               aria-label={s.label}
               inert={s.value !== value}
-              className={cn("min-w-0 shrink-0 grow-0 basis-full", !flush && "px-2.5")}
+              className={cn("min-w-0 shrink-0 grow-0 basis-full", flush ? (bleed === 4 ? "px-4 pb-6" : "px-2.5 pb-6") : "px-2.5")}
             >
               {s.node}
             </div>

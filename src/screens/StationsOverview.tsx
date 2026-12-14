@@ -146,7 +146,7 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
           }
         />
         <LiveNotice status={liveStatus} />
-        <StationRouteMatrix routes={computed} stations={stations} dir={dir} vehicles={vehicles} known={liveStatus === "ok"} now={now} here={here} />
+        <StationRouteMatrix routes={computed} stations={stations} dir={dir} vehicles={vehicles} known={liveStatus === "ok"} now={now} here={here} onDir={choose} />
         </div>
 
         <div className="flex flex-col gap-4">
