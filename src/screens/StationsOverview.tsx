@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LocateFixed } from "lucide-react";
 import { BusNavigationHeader } from "@/components/bus/BusNavigationHeader";
 import { NO_VEHICLES, busyDirs, type Vehicles } from "@/components/bus/vehicles";
+import type { Etas } from "@/eta";
 import { DirectionSegmentedControl } from "@/components/bus/DirectionSegmentedControl";
 import { StationRouteMatrix } from "@/components/bus/StationRouteMatrix";
 import { BusInfoTag, BusInfoTags } from "@/components/bus/BusInfoTags";
@@ -34,13 +35,16 @@ type Props = {
   now: number;
   /** 已整理好的車輛位置（vehicles.ts）：路線圖、路線摘要、右欄路線頁、方向切換器都讀這一份 */
   vehicles: Vehicles;
+  /** 預計到站（eta.ts），只給右欄路線頁 */
+  etas?: Record<string, Etas>;
+  testMins?: number;
   liveStatus: Live["status"];
   testSlot?: ReactNode;
   /** 寬螢幕：右欄顯示的路線；手機與平板直放沒有右欄 */
   selected?: string;
 };
 
-export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatus, testSlot, selected }: Props) {
+export function StationsOverview({ computed, isWeekend, now, vehicles, etas, testMins, liveStatus, testSlot, selected }: Props) {
   const [dir, setDir] = useState<Dir>(DIR_PARAM ?? "up");
   // 依位置自動選了方向時記下站名，在切換器上顯示小定位圖示
   const [autoStop, setAutoStop] = useState<string | null>(null);
@@ -193,6 +197,8 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
               now={now}
               isWeekend={isWeekend}
               vehicles={vehicles[selected] ?? NO_VEHICLES}
+              etas={etas?.[selected]}
+              testMins={testMins}
               liveStatus={liveStatus}
             />
           </div>

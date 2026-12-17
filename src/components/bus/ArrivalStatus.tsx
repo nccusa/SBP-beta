@@ -52,7 +52,7 @@ function SwapText({ value }: { value: Arrival }) {
   const text = (v: Arrival, key: string, cls: string) => (
     <span
       key={key}
-      className={cn("col-start-1 row-start-1", cls, v.tone === "idle" ? (v.small ? "text-lg font-medium tnum" : "text-sm font-medium") : TEXT[v.tone])}
+      className={cn("col-start-1 row-start-1", cls, v.small ? "text-lg font-medium tnum" : v.tone === "idle" ? "text-sm font-medium" : TEXT[v.tone])}
       style={cls === "swap-out" ? SWAP_OUT : { animationDuration: `${FADE}ms` }}
     >
       {v.big}

@@ -18,22 +18,12 @@ export const FETCH_TIMEOUT = 8_000; // 一次請求（含下載）最久等多�
  * id：車號（BusID），只用來認出前後兩次資料裡的同一台車，不顯示。
  * pos：車機回報的經緯度，行駛中用來算走到兩站之間的哪裡（vehicles.ts）。
  * presumed：依班表推定停在起站的車（vehicles.ts parkedBuses），不是實際回報的位置。
+ * since：這次進站或離站事件的時間（臺北時間字串），預計到站從這一刻起算（eta.ts）。
  */
-export type LiveBus = { id: string; no: string; dir: Dir; stop: string; onStop: boolean; pos?: LatLon; presumed?: true };
+export type LiveBus = { id: string; no: string; dir: Dir; stop: string; onStop: boolean; pos?: LatLon; presumed?: true; since?: string };
 
-// 用車子所在的站牌判斷路線與方向，不用車牌（同一輛車一天內會換路線）。
-// 站牌 ID（取自 nccu.5284.com.tw）→ 正式版的站名。每條路線、每個方向的 ID 都不同。
-// 3 路下山在動態系統裡多了「行政大樓（風雩樓）」「達賢圖書館」兩站，依正式版路線一律視為抵達行政大樓。
-const S = (no: string, dir: Dir, list: [number, string][]) =>
-  list.map(([id, name]) => [id, { no, dir, name }] as const);
-export const STOP = new Map<number, { no: string; dir: Dir; name: string }>([
-  ...S("1", "up", [[127374, "行政大樓"], [129747, "百年樓"], [129748, "藝文中心"], [127375, "好漢坡"]]),
-  ...S("1", "down", [[127373, "好漢坡"], [181244, "藝文中心"], [181245, "百年樓"], [181246, "行政大樓"]]),
-  ...S("2", "up", [[129749, "行政大樓"], [129750, "百年樓"], [127378, "藝文中心"], [127376, "好漢坡"], [215373, "自強一二三舍"], [181248, "山居學習中心"], [205983, "自強十舍"], [205507, "研創中心"], [205506, "六期運動場"]]),
-  ...S("2", "down", [[205508, "研創中心"], [181249, "好漢坡"], [181250, "藝文中心"], [181251, "百年樓"], [181252, "行政大樓"]]),
-  ...S("3", "up", [[127380, "行政大樓"], [129751, "百年樓"], [205512, "藝文中心"], [127381, "好漢坡"], [215374, "自強一二三舍"], [194576, "山居學習中心"]]),
-  ...S("3", "down", [[181259, "好漢坡"], [205513, "藝文中心"], [181261, "百年樓"], [204875, "行政大樓"], [205534, "行政大樓"], [205535, "行政大樓"]]),
-]);
+export { STOP } from "./stops";
+import { STOP } from "./stops";
 
 // 開發時檢查：對照表的站名必須出現在 data.ts 的路線裡，改了其中一邊忘了改另一邊時會在 console 提醒
 if (import.meta.env.DEV) {
@@ -117,7 +107,7 @@ export function judge(g: BusData, e: BusEvent | undefined, now: number): Verdict
   if (g.DutyStatus === "2" && st.dir === "up") return { why: "去程的收班車（DutyStatus 2）" };
   const lat = Number(g.Latitude);
   const lon = Number(g.Longitude);
-  return { keep: { id: g.BusID, no: st.no, dir: st.dir, stop: st.name, onStop: e.CarOnStop === "1", pos: lat && lon ? [lat, lon] : undefined } };
+  return { keep: { id: g.BusID, no: st.no, dir: st.dir, stop: st.name, onStop: e.CarOnStop === "1", pos: lat && lon ? [lat, lon] : undefined, since: e.DataTime } };
 }
 
 /** 原始資料 → 政大校車的位置。純函式（不抓資料），回放錄下來的資料驗證時用同一段 */

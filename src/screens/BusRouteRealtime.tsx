@@ -3,7 +3,8 @@
 //   下：這條路線的班表卡（與「班表與規定」頁同一張，只是不重複列停靠站）
 // 今天不行駛的路線（假日 1 路）也有這一頁：說明今天不行駛，下面照樣給它行駛日的班表。
 import { Info } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import type { Etas } from "@/eta";
 import { LiveNotice } from "@/components/bus/LiveNotice";
 import type { Live as LiveState } from "@/live";
 import { BusNavigationHeader, GlassIconButton } from "@/components/bus/BusNavigationHeader";
@@ -25,6 +26,10 @@ type Props = {
   isWeekend: boolean;
   /** 這條路線的車輛位置（vehicles.ts），和首頁讀同一份 */
   vehicles: RouteVehicles;
+  /** 這條路線每站的預計抵達時刻（eta.ts） */
+  etas?: Etas;
+  /** 測試模式的時間（分鐘，可有小數）；倒數改用它 */
+  testMins?: number;
   liveStatus: LiveState["status"];
   /** 路線頁才有返回鈕；寬螢幕右欄沒有頁首，不用給 */
   onBack?: () => void;
@@ -33,7 +38,7 @@ type Props = {
   embedded?: boolean;
 };
 
-export function BusRouteRealtime({ no, today, now, isWeekend, vehicles, liveStatus, onBack, testSlot, embedded }: Props) {
+export function BusRouteRealtime({ no, today, now, isWeekend, vehicles, etas, testMins, liveStatus, onBack, testSlot, embedded }: Props) {
   const title = routeTitle({ no });
   // 班表卡：今天有行駛就給今天的，否則給另一種日子的
   const sched = routeOn(no, isWeekend) ?? routeOn(no, !isWeekend);
@@ -52,7 +57,7 @@ export function BusRouteRealtime({ no, today, now, isWeekend, vehicles, liveStat
       <section aria-labelledby="selected-title" className="flex flex-col gap-3">
         <SectionTitle id="selected-title">{title}</SectionTitle>
         <div className="grid items-start gap-5 min-[1200px]:grid-cols-2">
-          <div className="flex flex-col gap-4">{today ? <Live today={today} now={now} v={vehicles} status={liveStatus} /> : notice}</div>
+          <div className="flex flex-col gap-4">{today ? <Live today={today} now={now} v={vehicles} etas={etas} testMins={testMins} status={liveStatus} /> : notice}</div>
           {sched && <div className="flex flex-col gap-3">{info}</div>}
         </div>
       </section>
@@ -77,7 +82,7 @@ export function BusRouteRealtime({ no, today, now, isWeekend, vehicles, liveStat
         {today ? (
           <>
             <LiveNotice status={liveStatus} />
-            <Live today={today} now={now} v={vehicles} status={liveStatus} />
+            <Live today={today} now={now} v={vehicles} etas={etas} testMins={testMins} status={liveStatus} />
           </>
         ) : (
           notice
@@ -93,7 +98,25 @@ export function BusRouteRealtime({ no, today, now, isWeekend, vehicles, liveStat
   );
 }
 
-function Live({ today: { r, c }, now, v, status }: { today: { r: Route; c: Computed }; now: number; v: RouteVehicles; status: LiveState["status"] }) {
+/** 臺北時間當天第幾秒，每 5 秒更新（倒數用；「幾分後」以分鐘顯示，5 秒的誤差看不出來） */
+const taipeiSec = () => Math.floor((Date.now() / 1000 + 8 * 3600) % 86400);
+function useTaipeiSec(testMins?: number) {
+  const [sec, setSec] = useState(taipeiSec);
+  useEffect(() => {
+    if (testMins !== undefined) return;
+    const sync = () => setSec(taipeiSec());
+    const id = setInterval(sync, 5_000);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [testMins]);
+  return testMins !== undefined ? Math.floor(testMins * 60) : sec;
+}
+
+function Live({ today: { r, c }, now, v, etas, testMins, status }: { today: { r: Route; c: Computed }; now: number; v: RouteVehicles; etas?: Etas; testMins?: number; status: LiveState["status"] }) {
+  const sec = useTaipeiSec(testMins);
   // 預設方向要等第一筆即時資料到了才決定（直接打開路線頁時，一開始還沒有資料），那一次直接到位不滑動。
   // 決定之後就固定，不會因為車開走而在使用者眼前換方向；使用者自己選過就照他的
   const [picked, setPicked] = useState<{ dir: Dir; auto: boolean } | null>(null);
@@ -111,6 +134,8 @@ function Live({ today: { r, c }, now, v, status }: { today: { r: Route; c: Compu
           label={`${dirLabel(r, d)}的停靠站與即時位置`}
           stops={stops}
           spots={v.spots[d]}
+          etas={etas?.[d]}
+          sec={sec}
           known={status === "ok"}
           departure={up ? { big: st.big, small: st.small, sr: st.running ? "下一班 " : undefined } : undefined}
           firstSub={up && st.running && <span className="truncate text-xs text-text-secondary">排{c.queue}</span>}

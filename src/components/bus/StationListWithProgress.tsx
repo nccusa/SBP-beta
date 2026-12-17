@@ -8,6 +8,7 @@ import { Cars } from "./BusMarker";
 import { ArrivalSlot, type Arrival } from "./ArrivalStatus";
 import { TUNING } from "./tuning";
 import { MARK_TEXT, marksOf, type BusSpot, type Mark } from "./realtime";
+import { etaText } from "@/eta";
 
 export const ROW = 58; // 一列的高度
 const CENTER = ROW / 2; // 站點中心
@@ -29,6 +30,10 @@ type Props = {
   /** 折返站的索引 */
   turnIndex?: number;
   label: string;
+  /** 每站的預計抵達時刻（eta.ts，臺北時間當天第幾秒）；null 不顯示 */
+  etas?: (number | null)[];
+  /** 現在（臺北時間當天第幾秒） */
+  sec?: number;
 };
 
 export const ARRIVAL = { stop: "active", soon: "pale" } as const satisfies Record<Mark, Arrival["tone"]>;
@@ -36,7 +41,7 @@ export const ARRIVAL = { stop: "active", soon: "pale" } as const satisfies Recor
 /** 整張清單的高度（含內距）：換方向時卡片高度要跟著變 */
 export const listHeight = (n: number) => PAD.top + PAD.bottom + n * ROW + (n - 1) * STEP_GAP;
 
-export function StationListWithProgress({ stops, spots, known, departure, firstSub, turnIndex, label }: Props) {
+export function StationListWithProgress({ stops, spots, known, departure, firstSub, turnIndex, label, etas, sec = 0 }: Props) {
   const marks = marksOf(stops.length, spots);
   const ys = stops.map((_, i) => i * STEP);
 
@@ -50,11 +55,21 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
       />
       {stops.map((name, i) => {
         const mark = marks[i];
-        const arrival: Arrival | null = mark
-          ? { tone: ARRIVAL[mark], big: MARK_TEXT[mark], sr: "公車" }
-          : i === 0 && departure
-            ? { tone: "idle", ...departure }
-            : null;
+        // 預計到站只顯示時間；淡綠（將進站）只給車的下一站，其他站灰色
+        const eta = etas?.[i];
+        const time = eta != null ? { ...etaText(eta, sec), sr: "公車預計 " } : null;
+        const arrival: Arrival | null =
+          mark === "stop"
+            ? { tone: ARRIVAL.stop, big: MARK_TEXT.stop, sr: "公車" }
+            : mark === "soon"
+              ? time
+                ? { tone: ARRIVAL.soon, ...time }
+                : { tone: ARRIVAL.soon, big: MARK_TEXT.soon, sr: "公車" }
+              : i === 0 && departure
+                ? { tone: "idle", ...departure }
+                : time && known
+                  ? { tone: "idle", ...time }
+                  : null;
         return (
           <li key={`${i}-${name}`} className="relative flex gap-2.5">
             <div aria-hidden="true" className="relative w-[63px] shrink-0">
