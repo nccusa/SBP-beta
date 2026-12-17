@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>寬螢幕排版：五種樣式</title>
+<title>寬螢幕排版：A、C 細修</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -118,7 +118,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 </head>
 <body>
 <div class="bar" id="bar">
-  <h1>寬螢幕排版 · 五種樣式</h1>
+  <h1>寬螢幕排版 · A、C 細修</h1>
   <div class="grp"><span>樣式</span><div class="tabs" id="t-layout"></div></div>
   <div class="grp"><span>頁面</span><div class="tabs" id="t-page"></div></div>
   <div class="grp"><span>尺寸</span><div class="tabs" id="t-size"></div></div>
@@ -331,162 +331,113 @@ const soonCard = () => `<div class="card" style="padding:20px"><div class="title
   ${[2,1,3].map(no=>`<div class="click" data-nav="route:${no}" style="display:flex;align-items:center;gap:12px;padding:10px 0;${no!==3?'box-shadow:inset 0 -1px 0 #0000000f':''}">${badge(no)}<span style="flex:1"><b>${R[no].name}</b><br><span class="muted" style="font-size:12.5px">${R[no].first}・行政大樓</span></span><b class="tnum" style="font-size:20px">${no==1?'~8′':no==2?'10:20':'10:30'}</b></div>`).join("")}</div>`;
 const nearCard = () => `<div class="card" style="padding:18px 20px;display:flex;gap:12px;align-items:center"><span class="badge live" style="width:32px;height:32px">◎</span><span><b>離你最近：藝文中心</b><br><span class="muted b2">1 路停靠中，2、3 路即將經過</span></span></div>`;
 
-/* ═════════════ 五種樣式 ═════════════ */
-const LAYOUTS = {
-/* ── A 側邊欄導覽 ── */
-A:{name:"側邊欄導覽",en:"Sidebar",render(pg,no,W,H){
+/* ═════════════ 樣式（第二輪：A、C 細修＋A×C 混合） ═════════════ */
+/* 側邊欄：展開 280／248 寬；收合成 84 寬的圖示列。班表與規定頁時，下面展開子目錄 */
+const INFO_TOC = ["平日・假日","政大一路","政大二路","政大三路","乘車規定","定位與隱私","資料來源"];
+function sidebar(pg,no,W,collapsed){
+  if (collapsed) return `<aside style="width:84px;flex:none;height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 0;background:#e9e9e9;box-shadow:inset -1px 0 0 #fff, 1px 0 0 #0000000d">
+    <span style="color:var(--t2);padding-bottom:10px">${ICON.side}</span>
+    <span class="navrow ${pg==='home'?'on':''}" data-nav="home" style="padding:12px;color:var(--t2)">${ICON.map}</span>
+    <span style="width:32px;height:2px;margin:6px 0" class="div"></span>
+    ${[1,2,3].map(n=>`<span class="navrow ${pg==='route'&&no==n?'on':''}" data-nav="route:${n}" style="padding:8px;flex-direction:column;gap:3px">${badge(n,{sm:true})}<span class="tnum muted" style="font-size:11px;font-weight:700;line-height:1">${R[n].head}</span></span>`).join("")}
+    <span style="width:32px;height:2px;margin:6px 0" class="div"></span>
+    <span class="navrow ${pg==='info'?'on':''}" data-nav="info" style="padding:12px;color:var(--t2)">${ICON.book}</span>
+    <div style="flex:1"></div><span class="foot"><span class="logo">SA</span></span></aside>`;
   const sbW = W<1300?248:280;
-  const nav = `<aside style="width:${sbW}px;flex:none;height:100%;display:flex;flex-direction:column;gap:6px;padding:22px 16px;background:#e9e9e9;box-shadow:inset -1px 0 0 #fff, 1px 0 0 #0000000d">
+  return `<aside class="scroll-y" style="width:${sbW}px;flex:none;height:100%;display:flex;flex-direction:column;gap:6px;padding:22px 16px;background:#e9e9e9;box-shadow:inset -1px 0 0 #fff, 1px 0 0 #0000000d">
     <div style="display:flex;align-items:center;gap:8px;padding:2px 8px 16px"><span style="color:var(--t2)">${ICON.side}</span><b style="font-size:17px;color:var(--t2)">校車在哪裡？</b></div>
     <div class="navrow ${pg==='home'?'on':''}" data-nav="home"><span style="color:var(--t2)">${ICON.map}</span><b style="font-size:15px">站點路線圖</b></div>
     <div class="faint" style="font-size:12px;font-weight:700;padding:14px 12px 4px">路線</div>
     ${[1,2,3].map(n=>`<div class="navrow ${pg==='route'&&no==n?'on':''}" data-nav="route:${n}">${badge(n,{sm:true})}<span style="flex:1;min-width:0"><b style="font-size:15px">${R[n].name}</b><br><span class="muted" style="font-size:12px">${R[n].tags[0][0]}・${R[n].first}</span></span></div>`).join("")}
     <div class="faint" style="font-size:12px;font-weight:700;padding:14px 12px 4px">資訊</div>
     <div class="navrow ${pg==='info'?'on':''}" data-nav="info"><span style="color:var(--t2)">${ICON.book}</span><b style="font-size:15px">班表與規定</b></div>
-    <div style="flex:1"></div><div style="padding:0 8px">${foot()}</div></aside>`;
-  let main;
-  if (pg==='home') main = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><span class="pg-title">站點路線圖</span><div style="width:300px">${dirSeg()}</div></div>
-    <div style="display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr);gap:24px;align-items:start">${matrix({row:W<1300?56:62,col:W<1300?64:80})}<div style="display:grid;gap:20px">${soonCard()}${nearCard()}</div></div>`;
-  else if (pg==='route') main = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:16px"><span style="display:flex;gap:12px;align-items:center">${badge(no)}<span class="pg-title">${R[no].name}</span></span><div style="width:340px">${routeDirSeg(no)}</div></div>
-    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,1fr);gap:24px;align-items:start">${stationList(no,{row:W<1300?68:78})}${schedule(no)}</div>`;
-  else main = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><span class="pg-title">班表與規定</span><div style="width:240px">${modeSeg()}</div></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start"><div style="display:grid;gap:22px">${dayCard()}${infoCard(1,{})}${infoCard(3)}</div><div style="display:grid;gap:22px">${infoCard(2)}${rulesCard()}${geoCard()}${sourceCard()}</div></div>`;
-  return `<div style="display:flex;height:100%">${nav}<main class="scroll-y" style="flex:1;padding:26px ${W<1300?24:36}px 40px">${main}</main></div>`;
-}},
+    ${pg==='info'?`<div style="display:grid;gap:2px;padding:4px 0 0 44px">${INFO_TOC.map((t,i)=>`<span style="font-size:13.5px;padding:5px 10px;border-radius:10px;${i===0?'color:var(--t1);font-weight:700;background:#0000000a':'color:var(--t2)'}">${t}</span>`).join("")}</div>`:''}
+    <div style="flex:1;min-height:24px"></div><div style="padding:0 8px">${foot()}</div></aside>`;
+}
+/* 路線切換（可點） */
+const routeSwitch = no => `<div class="seg">${[1,2,3].map(n=>`<b class="click ${n==no?'on':''}" data-nav="route:${n}">${R[n].short}</b>`).join("")}</div>`;
+/* 路線摘要卡：樣式 C 首頁下方，接在橫式路線圖底下，補滿寬螢幕下半部 */
+function routeSummary(no,{rows=2}={}){
+  return `<div class="card click" data-nav="route:${no}" style="padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;gap:10px;align-items:center">${badge(no)}<b style="font-size:18px;color:var(--t2);flex:1">${R[no].name}</b><span style="color:var(--t2)">${ICON.chev}</span></div>
+    ${tagsOf(no)}<div>${todayBlock(no,{rows})}</div></div>`;
+}
+const infoBar = () => `<div class="card click" data-nav="info" style="padding:16px 22px;display:flex;align-items:center;gap:14px"><span style="color:var(--t2)">${ICON.book}</span><b style="font-size:17px;color:var(--t2)">班表與規定</b><div class="tags" style="flex:1"><span class="tag">平日・假日時刻</span><span class="tag">收費</span><span class="tag">搭乘對象</span><span class="tag">不可坐過折返站</span></div><span style="color:var(--t2)">${ICON.chev}</span></div>`;
 
-/* ── B 三欄儀表板 ── */
-B:{name:"三欄儀表板",en:"Dashboard",render(pg,no,W,H){
-  const sel = pg==='route'?no:2;
-  const top = (title,left) => `<div class="hdr" style="padding:10px 22px;height:68px">${left}<h2>${title}</h2><span class="pill sm click" data-nav="info" style="min-width:0;padding:0 16px">${ICON.book}&nbsp;班表與規定</span></div>`;
-  if (pg==='info') return `<div class="scroll-y" style="height:100%">${header('班表與規定')}<div style="padding:0 24px 40px">
-    <div style="display:flex;gap:16px;align-items:center;margin-bottom:18px"><div style="width:240px">${modeSeg()}</div><span class="muted b2">平日行駛日：星期一至五上課日</span></div>
-    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start">${[1,2,3].map(n=>infoCard(n,{pad:18})).join("")}</div>
-    <div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:20px;margin-top:20px;align-items:start">${rulesCard(18)}${geoCard(18)}${sourceCard(18)}</div></div></div>`;
-  const narrow = W<1300;
-  return `<div style="display:flex;flex-direction:column;height:100%">
-   ${top('校車在哪裡？',`<div style="width:${narrow?250:300}px">${dirSeg()}</div>`)}
-   <div style="flex:1;min-height:0;display:grid;grid-template-columns:${narrow?'350px':'minmax(380px,1fr)'} minmax(0,1.15fr) minmax(${narrow?300:340}px,1fr);gap:${narrow?4:8}px;padding:0 ${narrow?4:8}px 0">
-     <div class="scroll-y" style="padding:14px 14px 24px">${matrix({row:narrow?50:56,col:narrow?54:64,pad:narrow?12:16,nameSize:narrow?14:15})}<div style="margin-top:18px">${foot()}</div></div>
-     <div class="scroll-y" style="padding:14px 14px 24px;display:flex;flex-direction:column;gap:14px">
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">${[1,2,3].map(n=>`<div class="card click" data-nav="route:${n}" style="padding:10px 12px;border-radius:20px;${n==sel?'border:2px solid var(--primary)':''}"><div style="display:flex;gap:8px;align-items:center">${badge(n,{sm:true})}<b style="font-size:14px">${R[n].short}</b></div><div class="tnum muted" style="font-size:12px;margin-top:4px">${R[n].tags[0][0]}</div></div>`).join("")}</div>
-        <div style="display:flex;gap:10px;align-items:center"><b style="font-size:17px;flex:1">${R[sel].name}</b><div style="width:${narrow?230:280}px">${routeDirSeg(sel)}</div></div>
-        ${stationList(sel,{row:narrow?62:70,pad:14})}
-     </div>
-     <div class="scroll-y" style="padding:14px 14px 24px">${schedule(sel,{pad:18})}</div>
-   </div></div>`;
-}},
-
-/* ── C 橫向路線圖 ── */
-C:{name:"橫向路線圖",en:"Horizontal map",render(pg,no,W,H){
-  const px = W<1300?24:Math.min(64,(W-1320)/2+24);
-  const wrap = inner => `<div class="scroll-y" style="height:100%"><div style="max-width:1400px;margin:0 auto;padding:0 ${W<1300?24:40}px 44px">${inner}</div></div>`;
-  if (pg==='home') return wrap(`${header('校車在哪裡？',{back:false,info:true})}
-    <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 16px"><span class="pg-title">站點路線圖</span><div style="width:300px">${dirSeg()}</div></div>
-    ${matrixH({lab:W<1300?130:170,rowH:W<1300?64:W>1600?96:76})}
-    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) ${W<1300?'0.9fr':'1fr'};gap:18px;margin-top:24px;align-items:stretch">${[1,2,3].map(n=>routeCard(n,{chev:false,pad:16})).join("")}${infoEntry()}</div>
-    <div style="margin-top:28px">${foot()}</div>`);
-  if (pg==='route') return wrap(`${header(R[no].name,{info:true})}
-    <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 16px;gap:16px"><span style="display:flex;gap:10px;align-items:center">${badge(no)}${tagsOf(no)}</span><div style="width:340px">${routeDirSeg(no)}</div></div>
-    ${stationListH(no)}<div style="height:22px"></div>${schedule(no,{wide:true,pad:24})}`);
+/* A 的三頁內容（A、A2 共用） */
+function mainA(pg,no,W){
+  const n = W<1300;
+  if (pg==='home') return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><span class="pg-title">站點路線圖</span><div style="width:300px">${dirSeg()}</div></div>
+    <div style="display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr);gap:24px;align-items:start">${matrix({row:n?56:62,col:n?64:80})}<div style="display:grid;gap:20px">${soonCard()}${nearCard()}</div></div>`;
+  if (pg==='route') return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:16px"><span style="display:flex;gap:12px;align-items:center">${badge(no)}<span class="pg-title">${R[no].name}</span></span><div style="width:340px">${routeDirSeg(no)}</div></div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,1fr);gap:24px;align-items:start">${stationList(no,{row:n?68:78})}${schedule(no)}</div>`;
+  return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><span class="pg-title">班表與規定</span><div style="width:240px">${modeSeg()}</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start"><div style="display:grid;gap:22px">${dayCard()}${infoCard(1)}${infoCard(3)}</div><div style="display:grid;gap:22px">${infoCard(2)}${rulesCard()}${geoCard()}${sourceCard()}</div></div>`;
+}
+/* C 的三頁內容（C、A×C 共用）；inSidebar：左邊已有側邊欄，就不放頂部列與路線切換 */
+function mainC(pg,no,W,inSidebar){
+  const n = W<1300;
+  if (pg==='home') return `<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 16px"><span class="pg-title">站點路線圖</span><div style="width:300px">${dirSeg()}</div></div>
+    ${matrixH({lab:n||inSidebar?130:170,rowH:n?60:W>1600?84:70})}
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:${n?16:20}px;margin-top:22px;align-items:start">${[1,2,3].map(k=>routeSummary(k,{rows:2})).join("")}</div>
+    ${inSidebar?'':`<div style="margin-top:20px">${infoBar()}</div>`}`;
+  if (pg==='route') return `<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 16px;gap:16px">
+      ${inSidebar?`<span style="display:flex;gap:12px;align-items:center">${badge(no)}<span class="pg-title">${R[no].name}</span></span>`:`<div style="width:${n?250:300}px">${routeSwitch(no)}</div>`}
+      <span style="display:flex;gap:16px;align-items:center">${n&&!inSidebar?'':tagsOf(no)}<div style="width:${n?300:340}px">${routeDirSeg(no)}</div></span></div>
+    ${stationListH(no)}<div style="height:22px"></div>${schedule(no,{wide:true,pad:24})}`;
   const cell = (n,k) => k==='hours'?`星期一至五上課日<br><b class="tnum">${R[n].hours}</b>`:k==='stops'?`${R[n].stops.length} 站，折返：${R[n].stops.at(-1)}<br><span class="muted" style="font-size:13px">${R[n].stops.join(" → ")}</span>`:k==='freq'?(n==1?'尖峰約 5 分、離峰約 8 分':n==3?R[3].freqNote.join('<br>'):'依發車時刻'):k==='note'?(n==1?'08:00–18:00 整點前後 15 分鐘機動發車':R[n].note||'—'):(n==1?'<b>約 8 分一班</b><span class="muted">（離峰，到 10:45）</span>':`<b class="tnum">${nextOf(n)[0]}</b> <span class="muted">${mins(nextOf(n)[0])-NOW} 分後</span>`);
   const rows = [["服務時間","hours"],["停靠站","stops"],["班距","freq"],["說明","note"],["下一班","next"]];
-  return wrap(`${header('班表與規定')}
-    <div style="display:flex;gap:16px;align-items:center;margin-bottom:18px"><div style="width:240px">${modeSeg()}</div><span class="muted b2">平日行駛日：星期一至五上課日</span></div>
+  return `<div style="display:flex;gap:16px;align-items:center;margin:4px 0 18px">${inSidebar?'<span class="pg-title" style="margin-right:8px">班表與規定</span>':''}<div style="width:240px">${modeSeg()}</div><span class="muted b2">平日行駛日：星期一至五上課日</span></div>
     <div class="card" style="padding:10px 14px"><table class="cmp-table"><tr><th></th>${[1,2,3].map(n=>`<td><span style="display:flex;gap:8px;align-items:center">${badge(n,{sm:true,live:false})}<b>${R[n].name}</b></span></td>`).join("")}</tr>
     ${rows.map(([l,k])=>`<tr><th>${l}</th>${[1,2,3].map(n=>`<td>${cell(n,k)}</td>`).join("")}</tr>`).join("")}</table></div>
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px;align-items:start">${[2,3].map(n=>`<div class="card" style="padding:20px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">${badge(n,{sm:true,live:false})}<b>${R[n].name}・行政大樓發車時刻</b></div>${allDayBlock(n)}</div>`).join("")}</div>
-    <div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:20px;margin-top:20px;align-items:start">${rulesCard()}${geoCard()}${sourceCard()}</div>`);
-}},
+    <div style="display:grid;grid-template-columns:${n&&inSidebar?'1fr 1fr':'1.3fr 1fr 1fr'};gap:20px;margin-top:20px;align-items:start">${rulesCard()}${geoCard()}${sourceCard()}</div>`;
+}
+const withSidebar = (pg,no,W,collapsed,inner) => `<div style="display:flex;height:100%">${sidebar(pg,no,W,collapsed)}<main class="scroll-y" style="flex:1;padding:26px ${W<1300?24:36}px 40px">${inner}</main></div>`;
 
-/* ── D 三路並列 ── */
-D:{name:"三路並列",en:"Side by side",render(pg,no,W,H){
-  const narrow = W<1300;
-  const top = `<div class="hdr" style="padding:14px 22px"><b style="font-size:17px;color:var(--t2);width:200px">校車在哪裡？</b><div style="width:300px">${dirSeg()}</div><span style="width:200px;display:flex;justify-content:flex-end"><span class="pill sm click" data-nav="info" style="min-width:0;padding:0 16px">${ICON.book}&nbsp;班表與規定</span></span></div>`;
-  if (pg==='info') return `<div class="scroll-y" style="height:100%">${header('班表與規定')}<div style="padding:0 24px 40px">
-    <div style="display:flex;gap:16px;align-items:center;margin-bottom:18px"><div style="width:240px">${modeSeg()}</div><span class="muted b2">平日行駛日：星期一至五上課日</span></div>
-    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start">${[1,2,3].map(n=>infoCard(n,{pad:18})).join("")}</div>
-    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:20px;align-items:start">${rulesCard(18)}${geoCard(18)}${sourceCard(18)}</div></div></div>`;
-  const row = narrow?60:68;
-  const col = n => {
-    const focus = pg==='route' && n==no, thin = pg==='route' && n!=no;
-    if (thin) return `<div class="card click" data-nav="route:${n}" style="padding:16px 10px;display:flex;flex-direction:column;align-items:center;gap:12px">${badge(n)}<b style="writing-mode:vertical-rl;font-size:15px;letter-spacing:.1em">${R[n].name}</b><span class="tag g">${R[n].head}</span></div>`;
-    return `<div style="display:flex;flex-direction:column;gap:14px;min-width:0">
-      <div class="card click" data-nav="route:${n}" style="padding:14px 16px;display:flex;gap:10px;align-items:center;${focus?'border:2px solid var(--primary)':''}">${badge(n)}<span style="flex:1;min-width:0"><b style="font-size:17px;color:var(--t2)">${R[n].name}</b><div class="tags" style="margin-top:4px">${R[n].tags.slice(0,2).map(([t,g])=>`<span class="tag ${g?'g':''}">${t}</span>`).join("")}</div></span></div>
-      ${focus?`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,1fr);gap:18px;align-items:start">${stationList(n,{row,pad:14})}${schedule(n,{pad:18})}</div>`
-             :`${stationList(n,{row,pad:14})}<div class="card" style="padding:16px 18px"><div class="lbl" style="margin-bottom:8px">今日班次</div>${todayBlock(n,{rows:2})}</div>`}
-    </div>`;
-  };
-  const cols = pg==='route' ? [1,2,3].map(n=>n==no?'minmax(0,1fr)':'64px').join(" ") : 'repeat(3,minmax(0,1fr))';
-  return `<div class="scroll-y" style="height:100%">${top}<div style="display:grid;grid-template-columns:${cols};gap:${narrow?16:22}px;padding:4px ${narrow?18:26}px 30px;align-items:start">${[1,2,3].map(col).join("")}</div><div style="padding:0 26px 30px">${foot()}</div></div>`;
+const LAYOUTS = {
+A:{name:"側邊欄",en:"Sidebar",render:(pg,no,W)=>withSidebar(pg,no,W,false,mainA(pg,no,W))},
+A2:{name:"側邊欄・收合",en:"Sidebar, collapsed rail",render:(pg,no,W)=>withSidebar(pg,no,W,true,mainA(pg,no,W))},
+C:{name:"橫向路線圖",en:"Horizontal map",render(pg,no,W){
+  const title = pg==='home'?'校車在哪裡？':pg==='route'?R[no].name:'班表與規定';
+  return `<div class="scroll-y" style="height:100%"><div style="max-width:1400px;margin:0 auto;padding:0 ${W<1300?24:40}px 44px">${header(title,{back:pg!=='home',info:pg!=='info'})}${mainC(pg,no,W,false)}<div style="margin-top:28px">${foot()}</div></div></div>`;
 }},
-
-/* ── E 浮動面板 ── */
-E:{name:"浮動面板",en:"Floating panels",render(pg,no,W,H){
-  const narrow = W<1300, pw = narrow?330:380;
-  if (pg==='info') {
-    const toc = ["平日・假日","政大一路","政大二路","政大三路","乘車規定","定位與隱私","資料來源"];
-    return `<div class="scroll-y" style="height:100%">${header('班表與規定')}<div style="display:grid;grid-template-columns:${narrow?'200px':'240px'} minmax(0,760px);gap:${narrow?28:48}px;justify-content:center;padding:6px 24px 40px">
-      <nav style="position:sticky;top:20px;align-self:start;display:grid;gap:4px">${toc.map((t,i)=>`<div class="navrow ${i===1?'on':''}" style="padding:8px 14px"><span style="font-size:14px;${i===1?'font-weight:700':''}">${t}</span></div>`).join("")}</nav>
-      <div style="display:grid;gap:22px"><div style="width:240px">${modeSeg()}</div>${dayCard()}${[1,2,3].map(n=>infoCard(n)).join("")}${rulesCard()}${geoCard()}${sourceCard()}</div></div></div>`;
-  }
-  const left = pg==='home'
-    ? `<div style="display:flex;align-items:center;gap:10px;padding:4px 4px 2px"><b style="font-size:17px;color:var(--t2);flex:1">校車在哪裡？</b><span class="gbtn click" data-nav="info" style="width:40px;height:40px">${ICON.info}</span></div>
-       ${dirSeg()}<div style="display:grid;gap:12px;margin-top:4px">${[1,2,3].map(n=>routeCard(n,{pad:14})).join("")}</div>`
-    : `<div style="display:flex;align-items:center;gap:10px"><span class="gbtn click" data-nav="home" style="width:40px;height:40px">${ICON.back}</span>${badge(no)}<b style="font-size:18px;flex:1">${R[no].name}</b></div>
-       ${routeDirSeg(no)}${stationList(no,{row:narrow?58:64,card:false})}`;
-  const sel = pg==='route'?no:2;
-  return `<div style="position:relative;height:100%;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,#f6f6f6 0%,#ebebeb 100%)">
-    <div style="position:absolute;inset:0 ${pw+40}px 0 ${pw+40}px;display:grid;place-items:center;overflow:auto;padding:24px 0">
-      <div style="width:min(100%,${narrow?420:520}px)">${matrix({row:narrow?Math.min(62,(H-140)/9):Math.min(76,(H-150)/9),col:narrow?62:84,dim:pg==='route'?no:null,noCard:true,pad:8,nameSize:narrow?15:16})}</div>
-    </div>
-    <div class="glass scroll-y" style="position:absolute;left:20px;top:20px;bottom:20px;width:${pw}px;border-radius:30px;padding:18px;display:flex;flex-direction:column;gap:12px">${left}<div style="flex:1"></div><div style="padding:6px 4px 0">${foot()}</div></div>
-    <div class="glass scroll-y" style="position:absolute;right:20px;top:20px;bottom:20px;width:${pw}px;border-radius:30px;padding:18px">
-      <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">${badge(sel,{sm:true})}<b style="font-size:16px">${R[sel].name}</b>${pg==='home'?'<span class="tag g" style="margin-left:auto">最快來的</span>':''}</div>
-      ${schedule(sel,{card:false,pad:2}).replace('<div class="title3" style="margin-bottom:12px">班表</div>','')}
-    </div>
-  </div>`;
-}},
+AC:{name:"側邊欄＋橫向路線圖",en:"Sidebar × horizontal map",render:(pg,no,W)=>withSidebar(pg,no,W,W<1300,`<div style="max-width:1400px">${mainC(pg,no,W,true)}</div>`)},
 };
 
 /* 每種樣式的說明（右側面板） */
 const NOTES = {
 A:{lead:"像 iPad 原生 App：左邊固定一條側邊欄，右邊換內容。",
-  home:"路線圖放大成主角；右邊加「即將發車」與「離你最近的站」。",
-  route:"站點列表與班表左右並排，不用往下捲就看得到班表。側邊欄標出目前在哪條路線。",
-  info:"雙欄排列，卡片照現在的內容。",
-  pro:["在哪一頁一目了然，三條路線、班表一鍵直達","最接近 iPadOS 的習慣，未來加功能（如地圖）有地方放"],
-  con:["側邊欄常駐，吃掉 250–280 寬","平板直向要把側邊欄收成抽屜，多一種狀態要維護"]},
-B:{lead:"一個畫面看完：路線圖｜選中路線的站點｜班表，三欄各自捲動。",
-  home:"左欄路線圖、中欄是「最快來的那條」的站點、右欄它的班表。點路線圓牌或上方三顆小卡就換中右兩欄。",
-  route:"不另開頁面，就是首頁把中右兩欄換成那條路線（網址仍是 #route-N）。延續現在寬版的做法。",
-  info:"三條路線各一欄並排，下面一列放乘車規定、定位、資料來源。",
-  pro:["完全不用換頁、幾乎不用捲","和目前正式頁寬版的邏輯最接近，改動最小"],
-  con:["1180 寬時每欄偏窄，站名與膠囊要縮小","資訊最密，第一次看會覺得滿"]},
-C:{lead:"把路線圖轉 90 度：站點橫排、三條路線橫躺，像捷運路線圖，正好用滿寬螢幕的寬。",
-  home:"上方一張橫式路線圖看完九站；下面一排三張路線卡加「班表與規定」入口。",
-  route:"站點列表也橫放，膠囊排在站名下方；班表攤成一張寬卡，今日班次｜全日班次左右並排。",
-  info:"三路改成對照表，同一列比同一件事；發車時刻與規定在下方。",
-  pro:["最能利用寬度，一眼看完全線","對照表最好查「哪一路到哪裡、幾點收班」"],
-  con:["和手機直式的方向不同，換裝置要重新適應","站名長或站多時要縮字；橫式動畫要另外調"]},
-D:{lead:"不必選路線：三條路線各一欄並排，每欄是完整站點列表加今日班次。",
-  home:"上山方向三條路線前段同站，三欄同名站自然在同一高度，等於展開版路線圖。",
-  route:"選中的那欄展開成「站點｜班表」兩欄，另外兩條縮成窄條，留著狀態可以點回來。",
-  info:"三路三欄並排，下方一列放規定。",
-  pro:["三路同時比較，誰先到最直覺","手機路線頁的元件原樣拿來用，最好維護"],
-  con:["1 路只有四站，欄下方留白（目前用今日班次補）","三欄都長，桌機以外要捲動"]},
-E:{lead:"路線圖當畫布放在中間，左右兩片毛玻璃浮動面板，像 iPad 的地圖 App。",
-  home:"左面板選方向與路線；右面板是「最快來的那條」的班表；中間路線圖放到最大。",
-  route:"左面板推進成那條路線的站點列表，畫布上只有該路線顯示車的位置，其他兩條只留灰色軌道（不用半透明）。",
-  info:"改成閱讀版面：左側固定目錄，中間單欄，卡片照現在的內容。",
-  pro:["最有「App 感」，主視覺最強","面板之後可收合，畫布可以換成真地圖"],
-  con:["毛玻璃疊在背景上，陰影與溢出要特別守","1180 寬時畫布只剩約 450 寬，路線圖要縮"]},
+  home:"路線圖放大成主角；右邊「即將發車」與「離你最近的站」。",
+  route:"站點列表與班表左右並排，不用往下捲就看得到班表。",
+  info:"雙欄排列，卡片照現在的內容。這輪新增：進到班表與規定時，側邊欄下方展開子目錄（平日・假日、各路線、乘車規定…），長頁面可以直接跳。",
+  pro:["在哪一頁一目了然，三條路線、班表一鍵直達","最接近 iPadOS 的習慣"],
+  con:["側邊欄常駐，吃掉 250–280 寬；iPad 11″ 上可改用 A2 的收合版"]},
+A2:{lead:"A 的側邊欄收成 84 寬的圖示列：首頁圖示、三顆路線圓牌（下方是幾分後發車）、班表圖示。",
+  home:"內容和 A 一樣，但右邊多出約 170 寬，路線圖與班表欄都更寬鬆。",
+  route:"路線圓牌本身就是導覽，選中的那顆有底。",
+  info:"同 A。",
+  pro:["iPad 11″ 橫向也不擠","圓牌下的分鐘數讓收合狀態仍有資訊"],
+  con:["圖示列對第一次用的人比較不直覺，需搭配點左上角展開","建議做成：≥1300 寬自動展開、以下自動收合，兩種都能手動切"]},
+C:{lead:"站點橫排、三條路線橫躺，像捷運路線圖，正好用滿寬螢幕的寬。",
+  home:"這輪新增：路線圖下方改成三張路線摘要卡，各自直接列出下一班與之後的班次，填滿原本的空白，不用點進去就知道幾點。「班表與規定」改成底下一條長入口。",
+  route:"這輪新增：左上加 1／2／3 路切換，不用回首頁就能換路線；右上是方向。站點列表橫放、班表攤成寬卡（今日班次｜全日班次以小時為欄橫排）。",
+  info:"三路對照表，同一列比同一件事；發車時刻與規定在下方。",
+  pro:["最能利用寬度，一眼看完全線","首頁就看得到三路下一班","對照表最好查"],
+  con:["和手機直式方向不同，換裝置要重新適應","站名長或站多時要縮字；橫式動畫要另外調"]},
+AC:{lead:"A 和 C 合在一起：左邊 A 的側邊欄負責導覽，右邊用 C 的橫向路線圖與寬班表。",
+  home:"橫式路線圖＋三張路線摘要卡；班表與規定的入口在側邊欄，所以首頁不再放。",
+  route:"路線切換交給側邊欄；內容是橫式站點列表＋寬班表。",
+  info:"C 的對照表，側邊欄同時展開子目錄。iPad 11″ 寬度時側邊欄自動收成圖示列（A2）。",
+  pro:["導覽清楚（A）又用滿寬度（C）","側邊欄展開或收合由寬度決定，平板與桌機都不擠"],
+  con:["要同時維護兩種側邊欄狀態","橫式路線圖的動畫仍需另外調"]},
 };
 
 /* ═════════════ 審視頁控制 ═════════════ */
 const SIZES = [["ipad11","iPad 11″ 橫",1180,820],["ipad13","iPad 13″ 橫",1376,1032],["laptop","筆電",1440,900],["desktop","桌機",1920,1080]];
 const PAGES = [["home","首頁"],["route","路線頁"],["info","班表與規定"]];
-const VIEWS = [["one","單一"],["all","五種並列"]];
-const S = {layout:"A",page:"home",route:2,size:"laptop",view:"one"};
+const VIEWS = [["one","單一"],["all","全部並列"]];
+const S = {layout:"AC",page:"home",route:2,size:"laptop",view:"one"};
 function load(){ const p=location.hash.slice(1).split("-"); if(LAYOUTS[p[0]])S.layout=p[0]; if(PAGES.some(x=>x[0]===p[1]))S.page=p[1]; if(SIZES.some(x=>x[0]===p[2]))S.size=p[2]; S.view=p[3]==="all"?"all":"one"; }
 load();
 addEventListener("hashchange",()=>{ load(); render(); });
@@ -501,7 +452,7 @@ function frame(L,W,H,scale,label){
 }
 function render(){
   document.documentElement.style.setProperty("--barh",document.getElementById("bar").offsetHeight+"px");
-  tabs("t-layout",Object.keys(LAYOUTS).map(k=>[k,LAYOUTS[k].name]),"layout",x=>`<kbd>${x[0]}</kbd>${x[1]}`);
+  tabs("t-layout",Object.keys(LAYOUTS).map(k=>[k,LAYOUTS[k].name]),"layout",x=>`<kbd>${"QWER"[Object.keys(LAYOUTS).indexOf(x[0])]}</kbd>${x[0]}・${x[1]}`);
   tabs("t-page",PAGES,"page",x=>x[0]==="route"?`路線頁（${S.route} 路）`:x[1]);
   tabs("t-size",SIZES,"size",x=>`${x[1]} <span style="color:var(--t3);font-size:11px">${x[2]}×${x[3]}</span>`);
   tabs("t-view",VIEWS,"view");
@@ -514,7 +465,7 @@ function render(){
     st.innerHTML = frame(S.layout,W,H,sc,`${S.layout}・${LAYOUTS[S.layout].name}　${W}×${H}　${sc<1?`縮放 ${Math.round(sc*100)}%`:'實際大小'}`);
   } else {
     st.className="stage scroll";
-    const aw = st.clientWidth-56; const per = aw>=1500?3:2;
+    const aw = st.clientWidth-56; const per = 2;
     const sc = Math.min((aw-(per-1)*28)/per/W, .5);
     st.innerHTML = `<div class="cmp" style="grid-template-columns:repeat(${per},${W*sc}px)">${Object.keys(LAYOUTS).map(k=>`<div class="cell" data-pick="${k}">${frame(k,W,H,sc,`${k}・${LAYOUTS[k].name}（點一下放大）`)}</div>`).join("")}</div>`;
   }
@@ -522,7 +473,7 @@ function render(){
   document.getElementById("notes").innerHTML = `<h2>${S.layout}・${LAYOUTS[S.layout].name}</h2><div class="sub">${LAYOUTS[S.layout].en}</div>
     <p>${n.lead}</p><h3>首頁</h3><p>${n.home}</p><h3>路線頁</h3><p>${n.route}</p><h3>班表與規定</h3><p>${n.info}</p>
     <h3>優點</h3><ul>${n.pro.map(x=>`<li>${x}</li>`).join("")}</ul><h3>取捨</h3><ul>${n.con.map(x=>`<li>${x}</li>`).join("")}</ul>
-    <div class="tip">設計稿裡的路線卡、路線圓牌、返回與「班表與規定」都可以點，會在框內換頁。<br>鍵盤：A–E 換樣式，1／2／3 換頁面，←→ 換尺寸，V 切換單一／並列。<br>示範狀態：平日 10:15、去程。路線頁的班表只放今日班次與全日班次。</div>`;
+    <div class="tip">設計稿裡的路線卡、路線圓牌、返回與「班表與規定」都可以點，會在框內換頁。<br>鍵盤：Q／W／E／R 換樣式，1／2／3 換頁面，←→ 換尺寸，V 切換單一／並列。<br>示範狀態：平日 10:15、去程。路線頁的班表只放今日班次與全日班次。</div>`;
   save();
 }
 document.addEventListener("click",e=>{
@@ -536,7 +487,8 @@ document.addEventListener("click",e=>{
 document.addEventListener("keydown",e=>{
   if (e.metaKey||e.ctrlKey||e.altKey) return;
   const k = e.key.toUpperCase();
-  if (LAYOUTS[k]) S.layout=k;
+  const L4 = Object.keys(LAYOUTS);
+  if ("QWER".includes(k) && k) S.layout=L4["QWER".indexOf(k)];
   else if ("123".includes(e.key)) S.page=PAGES[+e.key-1][0];
   else if (e.key==="ArrowRight"||e.key==="ArrowLeft"){ const i=SIZES.findIndex(x=>x[0]===S.size); S.size=SIZES[(i+(e.key==="ArrowRight"?1:SIZES.length-1))%SIZES.length][0]; }
   else if (k==="V") S.view=S.view==="one"?"all":"one";
