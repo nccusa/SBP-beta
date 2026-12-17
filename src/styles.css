@@ -47,6 +47,13 @@
   --font-sans: "Outfit", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
   --font-mono: "Outfit", ui-monospace, monospace;
 }
+/* Figma 匯出的 Primary01 是 Display P3 色（color(display-p3 0.5059 0.9294 0.7255)），比 sRGB 的 #81EDB9 飽和。
+   支援 P3 的瀏覽器（iPhone、Mac 的 Safari／Chrome）用 P3 值，畫面和 Figma 一致；其他維持 #81EDB9 */
+@supports (color: color(display-p3 0 0 0)) {
+  :root {
+    --figma-primary-light: color(display-p3 0.5059 0.9294 0.7255);
+  }
+}
 
 /* 深色模式：Figma 未定義，暫時沿用淺色值（theme.ts 目前不會加上 .dark） */
 
@@ -216,10 +223,15 @@
     inset 1.6px 2.4px 2.5px #adffd8,
     inset -1.6px -1.6px 1.6px #75d1a5;
 }
-/* 行駛中的綠線：Figma on road 的圓管，左半實綠、右緣略深（#81EDB9 → #498769），外加一點落影 */
+/* 行駛中的綠線：照 Figma realtimeBusState 的 4px 圓管——左半實綠、右緣漸深（往 #498769 走到約 22%），
+   落影＋左側白光，內側左上白光、右下綠影 */
 .bus-line {
-  background: linear-gradient(to right, var(--figma-primary-light) 50%, #6cc49a);
-  box-shadow: 0 1px 4px #00000026;
+  background: linear-gradient(to right, var(--figma-primary-light) 52%, #74d6a7);
+  box-shadow:
+    0 1px 4px #00000040,
+    -1px 0 4px 1px #ffffff9e,
+    inset 1px 0.5px 3.2px #ffffff,
+    inset -0.5px -0.5px 4px #6bc499;
 }
 /* 圖例：線連回剛離開的站，起點淡、車身端實 */
 .car-trail {

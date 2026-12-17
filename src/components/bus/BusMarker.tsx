@@ -123,8 +123,9 @@ export function StopGlow({ className, ring, size = GLOW, children }: { className
             <stop offset="1" style={{ stopColor: "var(--figma-primary-light)", stopOpacity: 0.53 }} />
           </radialGradient>
         </defs>
-        {/* 柔光（外圈）：停靠時才亮 */}
+        {/* 柔光（外圈）：停靠時才亮。Figma 在柔光底下還墊了一顆不帶陰影的綠點（往下 0.4），讓柔光中心透出綠色 */}
         <g ref={ring} style={TUNING.keepRing ? undefined : { display: "none" }}>
+          <circle cy="0.4" r="10" style={{ fill: "var(--figma-primary-light)" }} />
           <circle r="16.4" fill={`url(#${id}g1)`} fillOpacity="0.3" filter={`url(#${id}h)`} />
           <circle r="13.2" fill={`url(#${id}g2)`} fillOpacity="0.3" />
         </g>
