@@ -275,7 +275,7 @@ function LoopCar({ car, loop, badge }: { car: Car; loop: Loop; T: number; badge:
   const trail = useRef<SVGPathElement>(null);
   const body = useRef<HTMLSpanElement>(null);
   const dot = useRef<HTMLSpanElement>(null);
-  const ring = useRef<HTMLSpanElement>(null);
+  const ring = useRef<SVGGElement>(null);
   const wrap = useRef<HTMLSpanElement>(null);
   // 台數歸零時數字還在，淡出的過程不會變成空白
   const lastBadge = useRef(badge);
@@ -301,7 +301,7 @@ function LoopCar({ car, loop, badge }: { car: Car; loop: Loop; T: number; badge:
     if (ring.current) ring.current.style.opacity = p.dot > 0 && p.line === 0 ? "1" : "0";
     if (p.seq !== seen.current) {
       seen.current = p.seq;
-      if (dot.current && p.seq > 0) spread(dot.current, TUNING.growDelay + TUNING.grow * 0.4, CAR);
+      if (dot.current && p.seq > 0) spread(dot.current, TUNING.growDelay + TUNING.grow * 0.4, CAR * 1.64);
     }
   }, []);
 
@@ -324,7 +324,7 @@ function LoopCar({ car, loop, badge }: { car: Car; loop: Loop; T: number; badge:
   return (
     <span ref={wrap} className="absolute inset-0 transition-opacity motion-reduce:transition-none">
       <svg className="absolute inset-0 size-full overflow-visible" fill="none" strokeWidth={TUNING.lineWidth}>
-        <path ref={trail} d={loop.d} className="stroke-primary" style={{ opacity: 0 }} />
+        <path ref={trail} d={loop.d} className="stroke-primary-light" style={{ opacity: 0 }} />
       </svg>
       <span ref={body} className="absolute left-0 top-0 z-[2] block size-0">
         <span ref={dot} className="absolute block" style={{ opacity: 0 }}>

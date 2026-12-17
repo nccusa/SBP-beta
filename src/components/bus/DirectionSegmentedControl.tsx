@@ -75,7 +75,7 @@ export function DirectionSegmentedControl<T extends string>({
               {/* 小綠點的位置一直都在（沒車時透明），所以亮起來時標籤不會位移；選中的項目兩側也一樣寬 */}
               <span
                 aria-hidden="true"
-                className="size-1.5 shrink-0 rounded-full bg-primary shadow-[0_0_4px_var(--color-primary)] transition-[opacity,transform] motion-reduce:transition-none"
+                className="stop-core size-1.5 shrink-0 rounded-full transition-[opacity,transform] motion-reduce:transition-none"
                 // 車從這個方向的終點開出去之後，另一個方向的點才亮
                 style={{ opacity: dot ? 1 : 0, transform: `scale(${dot ? 1 : 0})`, transitionDuration: `${FADE}ms`, transitionDelay: `${dot ? EXIT_MS / 2 : 0}ms` }}
               />

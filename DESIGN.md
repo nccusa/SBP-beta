@@ -12,9 +12,9 @@
 
 | Token | HEX | 工具類 | 對應語意 |
 |---|---|---|---|
-| primary | #59CC95 | `bg-primary` | 綠 1：車在這裡、下一班、選取中、ring |
-| primary-light | #81EDB9 | `bg-primary-light` | 綠 2：將進站（預計抵達）的淡綠 |
-| primary-pale | #D4F9E7 | `bg-primary-pale` | 綠 3：將進站、提示底色 |
+| primary | #59CC95 | `bg-primary` | 綠 1（Brand Primary）：「停靠中」膠囊、下一班、選取中、ring |
+| primary-light | #81EDB9 | `bg-primary-light` | 綠 2（Primary01）：路線圖上的車，停靠綠點與行駛中綠線（Figma realtimeBusState） |
+| primary-pale | #D4F9E7 | `bg-primary-pale` | 綠 3（arrivalStatus Next）：預計抵達的下一站、「進站中」膠囊、提示底色 |
 | secondary-surface | #B0DBC7 | `bg-secondary-surface` | 目前沒有用到 |
 | surface | #F0F0F0 | `bg-surface` | 頁面背景 background |
 | white | #FFFFFF | `bg-white` | 卡片與按鈕的框線 |
@@ -69,6 +69,8 @@
 | 班表與規定 | `#info`（`#ride` 捲到乘車規定） | 由 busRouteInfo 1:1713 組成 |
 
 元件在 `src/components/bus/`，檔名對應 Figma 元件：BusNavigationHeader、BusRouteList（realtimeBusRow）、BusInfoTags、DirectionSegmentedControl、StationListWithProgress（含 busStatusBar、realtimeBusState、busRouteProgressWithState）、BusTypeIndicator、ArrivalStatus、BusRouteInfo、DepartureSchedule。路線軸上的車一律用 `BusMarker.tsx` 的 `Cars`，首頁、路線頁、介紹頁的動畫相同。
+
+停靠綠點（`BusMarker.tsx` 的 `StopGlow`）直接照 Figma realtimeBusState「Location=station, Status=in」的 SVG 畫：Primary01 綠點帶新擬態陰影，外圈是兩層白→綠的半透明柔光（不是實線外框）；到站擴散（`Ripple.ts`）也用同樣的柔光。
 
 和 Figma 不同的地方：「停靠中」膠囊的字用 text-primary。Figma 的 #F0F0F0 在綠 1 上對比只有 1.8:1。
 

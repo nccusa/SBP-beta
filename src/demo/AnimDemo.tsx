@@ -74,7 +74,9 @@ export function AnimDemo() {
   const [params, setParams] = useState(loadParams);
   const [phase, setPhase] = useState<Phase>("stop");
   const [actual, setActual] = useState(false);
-  useEffect(() => saveParams(params), [params]);
+  useEffect(() => {
+    saveParams(params);
+  }, [params]);
   const set: SetParam = (k, v) => setParams((p) => ({ ...p, [k]: v }));
   const ctl = useRef<Ctl>(null);
   const wide = useMedia(WIDE);
@@ -340,7 +342,9 @@ function Demo({ r, mode, speed, p, onReady, onPhase }: { r: Route; mode: Mode; s
     if (player.phase === "road") player.arrive();
   }, [player]);
 
-  useEffect(() => onReady({ depart, arrive }), [onReady, depart, arrive]);
+  useEffect(() => {
+    onReady({ depart, arrive });
+  }, [onReady, depart, arrive]);
 
   useEffect(() => {
     let raf = 0;
@@ -354,7 +358,7 @@ function Demo({ r, mode, speed, p, onReady, onPhase }: { r: Route; mode: Mode; s
       if (x.seq !== lastSeq.current) {
         lastSeq.current = x.seq;
         kRef.current = nextRef.current;
-        if (dotEl.current) spread(dotEl.current, P.growDelay + P.grow * 0.4, CAR, P);
+        if (dotEl.current) spread(dotEl.current, P.growDelay + P.grow * 0.4, CAR * 1.64, P);
         setView((v) => ({ k: kRef.current, phase: "stop", seq: v.seq + 1 }));
       }
       if (md === "auto") {
@@ -395,14 +399,14 @@ function Demo({ r, mode, speed, p, onReady, onPhase }: { r: Route; mode: Mode; s
               <path d={loop.d} className="stroke-white" transform="translate(1 1)" />
               <path d={loop.d} className="stroke-placeholder" transform="translate(-.5 -.5)" />
               <path d={loop.d} className="stroke-track" />
-              <path ref={line} d={loop.d} className="stroke-primary" style={{ opacity: 0 }} />
+              <path ref={line} d={loop.d} className="stroke-primary-light" style={{ opacity: 0 }} />
             </svg>
             {loop.nodes.map(([x, y], i) => (
               <span key={i} className="absolute z-[1]" style={{ left: x - DOT / 2, top: y - DOT / 2, width: DOT, height: DOT }}>
                 <StopDot className="absolute inset-0" />
                 <span
                   ref={(el) => void (pale.current[i] = el)}
-                  className="absolute inset-0 rounded-full bg-primary-light shadow-[0_0_8px_var(--color-primary-light)]"
+                  className="absolute inset-0 rounded-full stop-pale"
                   style={{ opacity: 0 }}
                 />
               </span>
@@ -449,8 +453,8 @@ function Legend({ phase }: { phase: Phase }) {
   return (
     <ul className="grid gap-2.5" aria-label="圖例">
       {item(phase === "stop", "stop-core mx-1 block size-4 rounded-full", "在站", "停靠綠點；抵達時從站點長出")}
-      {item(phase === "road", { background: "var(--figma-primary)" }, "在路上", "這一段標綠，像描線一樣畫出去")}
-      {item(true, "mx-1 block size-4 rounded-full bg-primary-light shadow-[0_0_8px_var(--color-primary-light)]", "預計抵達", "淡綠，有下一站時淡入")}
+      {item(phase === "road", "bus-line mx-0 block h-1 w-6 rounded-full", "在路上", "這一段標綠，像描線一樣畫出去")}
+      {item(true, "mx-1 block size-4 rounded-full stop-pale", "預計抵達", "淡綠，有下一站時淡入")}
     </ul>
   );
 }
