@@ -63,8 +63,8 @@ export function ScheduleInfo({ mode, today, onMode, now, focus, onGuide, onBack,
             </>
           )}
         </p>
-        {/* 寬螢幕：班表卡、乘車規定、定位排成兩欄瀑布流（由上往下接著排），卡片之間不留大空洞 */}
-        <div className="flex flex-col gap-5 lg:-mb-5 lg:block lg:columns-2 lg:gap-5">
+        {/* 寬螢幕：班表卡、乘車規定、定位、資料來源排成兩欄瀑布流（由上往下接著排），卡片之間不留大空洞 */}
+        <div className="flex flex-col gap-5 lg:block lg:columns-2 lg:gap-5">
           {list.map((r) => (
             <div key={r.id} className="lg:mb-5 lg:break-inside-avoid">
               <BusRouteInfo r={r} now={now} live={mode === today} overview />
@@ -76,9 +76,11 @@ export function ScheduleInfo({ mode, today, onMode, now, focus, onGuide, onBack,
           <div className="lg:mb-5 lg:break-inside-avoid">
             <GeoCard onGuide={onGuide} />
           </div>
+          {/* 資料來源也排進瀑布流，不另外橫跨兩欄（否則會黏在較長那欄底下） */}
+          <div className="lg:mb-5 lg:break-inside-avoid">
+            <Sources />
+          </div>
         </div>
-
-        <Sources />
       </main>
     </>
   );
