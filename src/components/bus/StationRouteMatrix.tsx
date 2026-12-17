@@ -176,7 +176,7 @@ function StationDot({ top, mark }: { top: number; mark?: Mark }) {
     <span className="absolute left-1/2 z-[1]" style={{ top: top - DOT / 2, width: DOT, height: DOT, marginLeft: -DOT / 2 }}>
       <span className="absolute inset-0 rounded-full bg-surface shadow-dimple" />
       <span
-        className="absolute inset-0 rounded-full bg-primary-light shadow-[0_0_8px_var(--color-primary-light)] transition-opacity motion-reduce:transition-none"
+        className="absolute inset-0 rounded-full stop-pale transition-opacity motion-reduce:transition-none"
         style={{ opacity: pale ? 1 : 0, transitionDuration: `${TUNING.paleFade}ms`, transitionDelay: pale ? `${TUNING.paleDelay}ms` : "0ms" }}
       />
     </span>

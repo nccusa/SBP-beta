@@ -113,7 +113,7 @@ export function StopDot({ mark, className, style }: { mark?: Mark; className?: s
     <span className={cn("relative size-5", className)} style={style}>
       <span className="absolute inset-0 rounded-full bg-surface shadow-dimple" />
       <span
-        className="absolute inset-0 rounded-full bg-primary-light shadow-[0_0_8px_var(--color-primary-light)] transition-opacity motion-reduce:transition-none"
+        className="absolute inset-0 rounded-full stop-pale transition-opacity motion-reduce:transition-none"
         // 淡入、淡出都用 paleFade；淡入的延遲用 paleDelay
         style={{ opacity: pale ? 1 : 0, transitionDuration: `${TUNING.paleFade}ms`, transitionDelay: pale ? `${TUNING.paleDelay}ms` : "0ms" }}
       />

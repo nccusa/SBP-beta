@@ -5,7 +5,7 @@
 //   進站：點滑進下一站，線收進車裡，脈動開始
 //   出現與消失的位置見 track.ts（起站開進來、終點開出去、訊號中斷原地淡出）
 // 畫面完全由 head（車）、tail（線尾）、a（在不在）三個值決定，每一格都能從當下接到新目標。
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { cn } from "@/lib/utils";
 import { TUNING } from "./tuning";
 import { spread } from "./Ripple";
@@ -16,15 +16,121 @@ import { progressOf, trackCars, type Car } from "./track";
 
 const GLOW = 16; // 綠點直徑，蓋滿 14px 的站點
 
-/** 綠點：純 CSS，以圓心對稱；脈動是一圈細環，全站同一拍 */
-export function StopGlow({ className, ring, size = GLOW, children }: { className?: string; ring?: Ref<HTMLSpanElement>; size?: number; children?: ReactNode }) {
+/**
+ * 停靠綠點：照 Figma realtimeBusState（Location=station, Status=in）的 SVG 畫。
+ * 綠點 Primary01 #81EDB9，帶新擬態的凸起陰影與內陰影；外面兩圈半透明的柔光（白→綠的放射漸層、30% 不透明、微模糊），
+ * 取代原本的實線外框。座標照 Figma：綠點半徑 10，柔光半徑 13.2、16.4；整張圖依 size 等比縮放。
+ * ring 只包柔光：停靠時亮、行駛時熄（不透明度由時間線控制）。
+ */
+const VIEW = 28; // 半邊的可視範圍（Figma 單位）：柔光加陰影最遠約 26，留一點不讓陰影被切掉
+export function StopGlow({ className, ring, size = GLOW, children }: { className?: string; ring?: Ref<SVGGElement>; size?: number; children?: ReactNode }) {
+  const id = useId().replace(/:/g, "");
+  const box = (size / 20) * VIEW * 2;
   return (
     <span className={cn("relative block", className)} style={{ width: size, height: size }}>
-      <span ref={ring} className="absolute inset-0">
-        {/* 停靠：一圈固定的外框（ring 的不透明度隨停靠程度變化）；到站的擴散由時間線觸發，見 Ripple.ts */}
-        {TUNING.keepRing && <span className="stop-ring absolute -inset-[5px] rounded-full" />}
-      </span>
-      <span className="stop-core absolute inset-0 grid place-items-center rounded-full">{children}</span>
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-visible"
+        width={box}
+        height={box}
+        viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`}
+        fill="none"
+      >
+        <defs>
+          <filter id={`${id}h`} x="-40" y="-40" width="80" height="80" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+            <feFlood floodOpacity="0" result="bg" />
+            <feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a" />
+            <feMorphology radius="15.8345" operator="erode" in="SourceAlpha" result="e1" />
+            <feOffset in="e1" dx="6.78621" dy="6.78621" />
+            <feGaussianBlur stdDeviation="10.1793" />
+            <feComposite in2="a" operator="out" />
+            <feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" />
+            <feBlend in2="bg" result="s1" />
+            <feOffset in="SourceAlpha" dx="-5.65517" dy="-5.65517" />
+            <feGaussianBlur stdDeviation="8.48276" />
+            <feComposite in2="a" operator="out" />
+            <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0" />
+            <feBlend in2="s1" result="s2" />
+            <feMorphology radius="6.78621" operator="erode" in="SourceAlpha" result="e3" />
+            <feOffset in="e3" dx="-7.91724" dy="-6.78621" />
+            <feGaussianBlur stdDeviation="3.95862" />
+            <feComposite in2="a" operator="out" />
+            <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0" />
+            <feBlend in2="s2" result="s3" />
+            <feMorphology radius="2.26207" operator="erode" in="SourceAlpha" result="e4" />
+            <feOffset in="e4" dx="3.3931" dy="4.52414" />
+            <feGaussianBlur stdDeviation="4.52414" />
+            <feComposite in2="a" operator="out" />
+            <feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.26 0" />
+            <feBlend in2="s3" result="s4" />
+            <feBlend in="SourceGraphic" in2="s4" result="shape" />
+            <feGaussianBlur stdDeviation="1.6" />
+          </filter>
+          <filter id={`${id}c`} x="-30" y="-30" width="60" height="60" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+            <feFlood floodOpacity="0" result="bg" />
+            <feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a" />
+            <feMorphology radius="9.65517" operator="erode" in="SourceAlpha" result="e1" />
+            <feOffset in="e1" dx="4.13793" dy="4.13793" />
+            <feGaussianBlur stdDeviation="6.2069" />
+            <feComposite in2="a" operator="out" />
+            <feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" />
+            <feBlend in2="bg" result="s1" />
+            <feOffset in="SourceAlpha" dx="-3.44828" dy="-3.44828" />
+            <feGaussianBlur stdDeviation="5.17241" />
+            <feComposite in2="a" operator="out" />
+            <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0" />
+            <feBlend in2="s1" result="s2" />
+            <feMorphology radius="4.13793" operator="erode" in="SourceAlpha" result="e3" />
+            <feOffset in="e3" dx="-4.82759" dy="-4.13793" />
+            <feGaussianBlur stdDeviation="2.41379" />
+            <feComposite in2="a" operator="out" />
+            <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0" />
+            <feBlend in2="s2" result="s3" />
+            <feMorphology radius="1.37931" operator="erode" in="SourceAlpha" result="e4" />
+            <feOffset in="e4" dx="2.06897" dy="2.75862" />
+            <feGaussianBlur stdDeviation="2.75862" />
+            <feComposite in2="a" operator="out" />
+            <feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.26 0" />
+            <feBlend in2="s3" result="s4" />
+            <feBlend in="SourceGraphic" in2="s4" result="shape" />
+            <feOffset in="SourceAlpha" dx="1.6" dy="2.4" />
+            <feGaussianBlur stdDeviation="2.52" />
+            <feComposite in2="a" operator="arithmetic" k2="-1" k3="1" />
+            <feColorMatrix values="0 0 0 0 0.679688 0 0 0 0 1 0 0 0 0 0.845775 0 0 0 1 0" />
+            <feBlend in2="shape" result="i1" />
+            <feOffset in="SourceAlpha" dx="0.8" dy="0.8" />
+            <feGaussianBlur stdDeviation="1.32" />
+            <feComposite in2="a" operator="arithmetic" k2="-1" k3="1" />
+            <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.8 0" />
+            <feBlend in2="i1" result="i2" />
+            <feOffset in="SourceAlpha" dx="-0.8" dy="-0.8" />
+            <feGaussianBlur stdDeviation="1.08" />
+            <feComposite in2="a" operator="arithmetic" k2="-1" k3="1" />
+            <feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.19 0" />
+            <feBlend in2="i2" result="i3" />
+            <feOffset in="SourceAlpha" dx="-1.6" dy="-1.6" />
+            <feGaussianBlur stdDeviation="1.56" />
+            <feComposite in2="a" operator="arithmetic" k2="-1" k3="1" />
+            <feColorMatrix values="0 0 0 0 0.459894 0 0 0 0 0.818491 0 0 0 0 0.647896 0 0 0 1 0" />
+            <feBlend in2="i3" />
+          </filter>
+          <radialGradient id={`${id}g1`} cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(-0.42 -0.42) scale(15.1385)">
+            <stop stopColor="#fff" />
+            <stop offset="1" style={{ stopColor: "var(--figma-primary-light)" }} />
+          </radialGradient>
+          <radialGradient id={`${id}g2`} cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(-0.34 -0.34) scale(12.1846)">
+            <stop offset="0.8" stopColor="#fff" />
+            <stop offset="1" style={{ stopColor: "var(--figma-primary-light)", stopOpacity: 0.53 }} />
+          </radialGradient>
+        </defs>
+        {/* 柔光（外圈）：停靠時才亮 */}
+        <g ref={ring} style={TUNING.keepRing ? undefined : { display: "none" }}>
+          <circle r="16.4" fill={`url(#${id}g1)`} fillOpacity="0.3" filter={`url(#${id}h)`} />
+          <circle r="13.2" fill={`url(#${id}g2)`} fillOpacity="0.3" />
+        </g>
+        <circle r="10" style={{ fill: "var(--figma-primary-light)" }} filter={`url(#${id}c)`} />
+      </svg>
+      {children && <span className="absolute inset-0 grid place-items-center">{children}</span>}
     </span>
   );
 }
@@ -168,7 +274,7 @@ function RailCar({ car, ys, badge, tag }: { car: Car; ys: number[]; badge: numbe
   const wrap = useRef<HTMLSpanElement>(null);
   const line = useRef<HTMLSpanElement>(null);
   const dot = useRef<HTMLSpanElement>(null);
-  const ring = useRef<HTMLSpanElement>(null);
+  const ring = useRef<SVGGElement>(null);
   const tagEl = useRef<HTMLSpanElement>(null);
   const badgeEl = useRef<HTMLSpanElement>(null);
   // 標籤收回去時內容還在，不會先變空白
@@ -200,7 +306,7 @@ function RailCar({ car, ys, badge, tag }: { car: Car; ys: number[]; badge: numbe
     // 到站完成：外圈擴散一次（延遲 = 長出延遲 + 長出時間的 40%，和示範頁一致）
     if (p.seq !== seen.current) {
       seen.current = p.seq;
-      if (dot.current && p.seq > 0) spread(dot.current, TUNING.growDelay + TUNING.grow * 0.4, 26);
+      if (dot.current && p.seq > 0) spread(dot.current, TUNING.growDelay + TUNING.grow * 0.4, GLOW * 1.64);
     }
   }, []);
 
@@ -218,7 +324,7 @@ function RailCar({ car, ys, badge, tag }: { car: Car; ys: number[]; badge: numbe
   return (
     <span ref={wrap} className="absolute inset-0 transition-opacity motion-reduce:transition-none">
       {/* 綠線：實色（和示範頁一樣），畫在站點底下（z-0，站點是 z-[1]），兩端藏在灰點下面 */}
-      <span ref={line} className="absolute left-1/2 top-0 z-0 rounded-full bg-primary" style={{ width: TUNING.lineWidth, height: 0, opacity: 0 }} />
+      <span ref={line} className="bus-line absolute left-1/2 top-0 z-0 rounded-full" style={{ width: TUNING.lineWidth, height: 0, opacity: 0 }} />
       <span ref={dot} className="absolute left-1/2 top-0 z-[2] block" style={{ opacity: 0 }}>
         <StopGlow ring={ring} />
       </span>

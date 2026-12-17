@@ -23,13 +23,13 @@
   --figma-neutral-02: #aeaeb2;
   --figma-error: #d76264;
   /* 元件層級色（出現在 busComponents 元件內、未列入 Figma 樣式表） */
-  --figma-primary-pale: #d4f9e7; /* arrivalStatus：即將進站 */
+  --figma-primary-pale: #d4f9e7; /* arrivalStatus：Next（即將進站） */
   /*
-    綠色只有三階，每階一種意思（docs/polish-1-review.md B4）：
-      綠 1 #59cc95（primary）       車在這裡：停靠中綠點、行駛中綠線、「停靠中」膠囊、選取中的控制項、下一班
-      綠 2 #81edb9（primary-light） 將進站：車正開往的下一站（淡綠）
-      綠 3 #d4f9e7（primary-pale）  提示底色：將進站、有車的路線圓牌、幾分後發車、離你最近的站
-    不再用透明度調出別的綠；灰綠（secondary-surface）是 Figma 的色票，目前沒有用到。
+    綠色只有三階，每階一種意思（對照 Figma「Open NCCU iOS」Design System 與 busComponents）：
+      綠 1 #59cc95（Brand Primary）      「停靠中」膠囊、選取中的控制項、下一班（arrivalStatus Current、CTA）
+      綠 2 #81edb9（Primary01）           路線圖上的車：停靠綠點、行駛中綠線（realtimeBusState）
+      綠 3 #d4f9e7（arrivalStatus Next）  預計抵達的下一站、提示底色：有車的路線圓牌、幾分後發車、離你最近的站
+    不再用透明度調出別的綠；灰綠（Brand Secondary #b0dbc7）目前沒有用到。
   */
   --figma-stroke: #e3e3e3; /* arrivalStatus：一般框線 */
   --figma-track: #e2e2e2; /* 時刻表軸線 */
@@ -205,21 +205,32 @@
   }
 }
 
-/* ── 停靠中綠點（綠 1）：圓心對稱的光暈＋凸起高光；停靠時外面一圈固定的外框，不脈動 ── */
+/* ── 車的狀態色：Figma realtimeBusState 用 Primary01（#81EDB9）──
+   停靠的綠點本身是 BusMarker.tsx 的 StopGlow（照 Figma 的 SVG 畫）；下面是圖例小點、行駛中的綠線、預計抵達的淡綠 */
+/* 圖例用的小綠點：和 StopGlow 同色、同方向的內陰影（凸起），不帶外圈 */
 .stop-core {
-  background: var(--figma-primary);
+  background: var(--figma-primary-light);
   box-shadow:
-    0 0 0 3px #59cc9533,
-    0 0 12px 2px #59cc9573,
-    inset 1px 1px 1.5px #ffffff8c,
-    inset -1px -1px 2px #0000001f;
+    -2px -2px 4px #ffffff,
+    1.5px 2px 3px #00000038,
+    inset 1.6px 2.4px 2.5px #adffd8,
+    inset -1.6px -1.6px 1.6px #75d1a5;
 }
-.stop-ring {
-  box-shadow: 0 0 0 2px var(--figma-primary);
+/* 行駛中的綠線：Figma on road 的圓管，左半實綠、右緣略深（#81EDB9 → #498769），外加一點落影 */
+.bus-line {
+  background: linear-gradient(to right, var(--figma-primary-light) 50%, #6cc49a);
+  box-shadow: 0 1px 4px #00000026;
 }
-/* ── 行駛中車身後的線：起點（剛離開的站）淡、車身端實，看得出從哪來、往哪去 ── */
+/* 圖例：線連回剛離開的站，起點淡、車身端實 */
 .car-trail {
-  background: linear-gradient(to bottom, #59cc9540, var(--figma-primary) 75%);
+  background: linear-gradient(to bottom, #81edb94d, var(--figma-primary-light) 75%);
+}
+/* 預計抵達（下一站）：Figma arrivalStatus「Next」的淡綠 #D4F9E7，框線取它的漸層邊色 */
+.stop-pale {
+  background: var(--figma-primary-pale);
+  box-shadow:
+    inset 0 0 0 1px #a2d4bc,
+    0 0 6px #81edb980;
 }
 /* ── 膠囊換字：時間由 motion.ts 的 FADE 給 ── */
 /* 交叉淡化：新字一開始就快速浮現、舊字先撐住再淡出，過程中至少一組字清楚可讀，不會閃一下空白 */

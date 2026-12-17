@@ -209,7 +209,7 @@ function Demo() {
         </li>
         <li className={row(shown === "move")}>
           <span className="grid w-9 place-items-center">
-            <span className="size-3.5 rounded-full bg-primary-light shadow-[0_0_8px_var(--color-primary-light)]" />
+            <span className="size-3.5 rounded-full stop-pale" />
           </span>
           下一站
         </li>
