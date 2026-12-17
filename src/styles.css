@@ -237,12 +237,10 @@
 .car-trail {
   background: linear-gradient(to bottom, #81edb94d, var(--figma-primary-light) 75%);
 }
-/* 預計抵達（下一站）：Figma arrivalStatus「Next」的淡綠 #D4F9E7，框線取它的漸層邊色 */
+/* 預計抵達（下一站）：Figma arrivalStatus「Next」的淡綠 #D4F9E7，直接填色、不描外圈，只留一點柔光 */
 .stop-pale {
   background: var(--figma-primary-pale);
-  box-shadow:
-    inset 0 0 0 1px #a2d4bc,
-    0 0 6px #81edb980;
+  box-shadow: 0 0 6px #81edb966;
 }
 /* ── 膠囊換字：時間由 motion.ts 的 FADE 給 ── */
 /* 交叉淡化：新字一開始就快速浮現、舊字先撐住再淡出，過程中至少一組字清楚可讀，不會閃一下空白 */
