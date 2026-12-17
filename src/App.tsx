@@ -149,7 +149,8 @@ export default function App() {
       ? "max-w-[560px] md:max-w-[720px] lg:max-w-[1200px]"
       : "max-w-[560px] lg:max-w-[1100px]";
   const column = (
-    <div className={`mx-auto min-h-dvh w-full ${width} pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] ${wide && !guide ? "lg:px-4" : "pl-[env(safe-area-inset-left)]"}`}>
+    // 寬螢幕的內容貼齊左側側邊欄（不整塊置中，大螢幕上才不會和側邊欄隔一大段）
+    <div className={`min-h-dvh w-full ${width} pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] ${wide && !guide ? "lg:px-4" : "mx-auto pl-[env(safe-area-inset-left)]"}`}>
       {screen}
     </div>
   );
