@@ -5,8 +5,8 @@
 // 第一次打開先顯示介紹（Onboarding）。
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { fmt } from "./logic";
-import { ROUTE_NOS, soonestRoute } from "./components/bus/model";
-import { readStore, writeStore } from "./lib/storage";
+import { ROUTE_NOS } from "./components/bus/model";
+import { SideRail, type RailPage } from "./components/bus/SideRail";
 import { NO_VEHICLES } from "./components/bus/vehicles";
 import { TestPanel } from "./TestPanel";
 import { useBuses, type Override } from "./useBuses";
@@ -25,10 +25,7 @@ const INITIAL_OVERRIDE: Override = TEST_AT
   ? { on: true, mins: Number(TEST_AT[1]) * 60 + Number(TEST_AT[2]), weekend: new URLSearchParams(location.search).get("day") === "weekend" }
   : { on: false, mins: 720, weekend: false };
 
-/** 寬螢幕右欄：這次瀏覽選過的路線 */
-const ROUTE_KEY = "sbp.route";
-
-/** 寬螢幕（≥ 1024px）：首頁變雙欄，路線頁改成首頁右欄 */
+/** 寬螢幕（≥ 1024px）：左邊固定收合側邊欄（寬版排版 A2），各頁改成寬版 */
 const WIDE = "(min-width: 1024px)";
 function useWide() {
   const [wide, setWide] = useState(() => matchMedia(WIDE).matches);
@@ -83,20 +80,9 @@ export default function App() {
 
   const routeNo = /^route-(\d+)/.exec(hash)?.[1];
   const validRoute = routeNo && ROUTE_NOS.includes(routeNo) ? routeNo : undefined;
-  // 寬螢幕上路線頁就是首頁的右欄：網址仍是 #route-N（可分享、可上一頁），畫面不換
-  const homeView = !guide && hash !== "info" && hash !== "ride" && (!validRoute || wide);
-  // 寬螢幕右欄選了哪條：網址指定的優先，其次是這次瀏覽選過的，都沒有就是打開當下「最快來的那條」
-  //（只在打開時決定一次，不會看到一半自己換掉）
-  const [picked, setPicked] = useState(() => readStore("sessionStorage", ROUTE_KEY) ?? soonestRoute(computed, now));
-  useEffect(() => {
-    if (!wide || !validRoute) return;
-    setPicked(validRoute);
-    writeStore("sessionStorage", ROUTE_KEY, validRoute);
-  }, [wide, validRoute]);
-  const selected = validRoute ?? (ROUTE_NOS.includes(picked) ? picked : ROUTE_NOS[0]);
-
-  // 換畫面時回到頂端；寬螢幕在首頁右欄切換路線不算換畫面
-  const screenKey = homeView ? "home" : `${hash}|${guide}`;
+  const page: RailPage = validRoute ? `route-${validRoute}` : hash === "info" || hash === "ride" ? "info" : "home";
+  // 換畫面時回到頂端
+  const screenKey = `${page}|${guide}`;
   useLayoutEffect(() => {
     scrollTo(0, 0);
   }, [screenKey]);
@@ -117,7 +103,7 @@ export default function App() {
   let screen;
   if (guide) {
     screen = <Onboarding onDone={closeGuide} />;
-  } else if (validRoute && !wide) {
+  } else if (validRoute) {
     screen = (
       <BusRouteRealtime
         key={validRoute}
@@ -129,8 +115,9 @@ export default function App() {
         etas={etas[validRoute]}
         testMins={override.on ? override.mins : undefined}
         liveStatus={live.status}
-        onBack={back}
+        onBack={wide ? undefined : back}
         testSlot={testSlot}
+        wide={wide}
       />
     );
   } else if (hash === "info" || hash === "ride") {
@@ -142,32 +129,40 @@ export default function App() {
         now={now}
         focus={hash === "ride" ? "rules" : undefined}
         onGuide={() => setGuide(true)}
-        onBack={back}
+        onBack={wide ? undefined : back}
         testSlot={testSlot}
       />
     );
   } else {
     screen = (
-      <StationsOverview computed={computed} isWeekend={isWeekend} now={now} vehicles={vehicles} etas={etas} testMins={override.on ? override.mins : undefined} liveStatus={live.status} testSlot={testSlot} selected={wide ? selected : undefined} />
+      <StationsOverview computed={computed} isWeekend={isWeekend} now={now} vehicles={vehicles} liveStatus={live.status} testSlot={testSlot} />
     );
   }
 
   // 自動適應：手機（360～430px）滿版，版面不變。
   //   平板直放（768～1023）：仍是單欄；首頁放寬到 720px，讓三張路線摘要能橫排
-  //   寬螢幕（≥ 1024）：首頁雙欄最寬 1280px；班表與規定雙欄最寬 1100px；介紹頁與其他頁維持 560px 置中
+  //   寬螢幕（≥ 1024）：左邊收合側邊欄，右邊各頁改寬版（首頁最寬 1200、路線頁 1100、班表與規定 1100）；介紹頁維持 560px 置中
   // 左右與上下都留 safe area（瀏海、圓角、橫放時的側邊）
   const width = guide
     ? "max-w-[560px]"
-    : homeView
-      ? "max-w-[560px] md:max-w-[720px] lg:max-w-[1280px]"
-      : hash === "info" || hash === "ride"
-        ? "max-w-[560px] lg:max-w-[1100px]"
-        : "max-w-[560px]";
+    : page === "home"
+      ? "max-w-[560px] md:max-w-[720px] lg:max-w-[1200px]"
+      : "max-w-[560px] lg:max-w-[1100px]";
+  const column = (
+    <div className={`mx-auto min-h-dvh w-full ${width} pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] ${wide && !guide ? "lg:px-4" : "pl-[env(safe-area-inset-left)]"}`}>
+      {screen}
+    </div>
+  );
   return (
     <div className="min-h-dvh select-none">
-      <div className={`mx-auto min-h-dvh w-full ${width} pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)]`}>
-        {screen}
-      </div>
+      {wide && !guide ? (
+        <div className="flex">
+          <SideRail page={page} computed={computed} vehicles={vehicles} now={now} />
+          <div className="min-w-0 flex-1">{column}</div>
+        </div>
+      ) : (
+        column
+      )}
     </div>
   );
 }

@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LocateFixed } from "lucide-react";
 import { BusNavigationHeader } from "@/components/bus/BusNavigationHeader";
 import { NO_VEHICLES, busyDirs, type Vehicles } from "@/components/bus/vehicles";
-import type { Etas } from "@/eta";
 import { DirectionSegmentedControl } from "@/components/bus/DirectionSegmentedControl";
 import { StationRouteMatrix } from "@/components/bus/StationRouteMatrix";
 import { BusInfoTag, BusInfoTags } from "@/components/bus/BusInfoTags";
@@ -12,8 +11,6 @@ import { BusRouteList, SectionTitle, type BusRouteListItem } from "@/components/
 import { LiveNotice } from "@/components/bus/LiveNotice";
 import { Footer } from "@/components/bus/Footer";
 import { RouteBadge } from "@/components/bus/RouteBadge";
-import { BusRouteRealtime } from "@/screens/BusRouteRealtime";
-import { cn } from "@/lib/utils";
 import { ROUTE_NOS, routeHref, routeStatus } from "@/components/bus/model";
 import { mergedStops, routeTitle } from "@/components/bus/realtime";
 import type { Dir, Route } from "@/data";
@@ -35,16 +32,11 @@ type Props = {
   now: number;
   /** 已整理好的車輛位置（vehicles.ts）：路線圖、路線摘要、右欄路線頁、方向切換器都讀這一份 */
   vehicles: Vehicles;
-  /** 預計到站（eta.ts），只給右欄路線頁 */
-  etas?: Record<string, Etas>;
-  testMins?: number;
   liveStatus: Live["status"];
   testSlot?: ReactNode;
-  /** 寬螢幕：右欄顯示的路線；手機與平板直放沒有右欄 */
-  selected?: string;
 };
 
-export function StationsOverview({ computed, isWeekend, now, vehicles, etas, testMins, liveStatus, testSlot, selected }: Props) {
+export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatus, testSlot }: Props) {
   const [dir, setDir] = useState<Dir>(DIR_PARAM ?? "up");
   // 依位置自動選了方向時記下站名，在切換器上顯示小定位圖示
   const [autoStop, setAutoStop] = useState<string | null>(null);
@@ -125,10 +117,14 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, etas, tes
 
   return (
     <>
-      <BusNavigationHeader title="校車在哪裡？" />
+      {/* 寬螢幕的頁名靠左，換頁交給左側側邊欄 */}
+      <div className="lg:hidden">
+        <BusNavigationHeader title="校車在哪裡？" />
+      </div>
+      <h1 className="hidden px-4 pt-6 text-[22px] font-bold leading-tight text-text-primary lg:block">站點路線圖</h1>
       {testSlot}
-      {/* 手機：單欄由上而下。寬螢幕（lg）：左欄路線圖固定在畫面上，右欄是路線摘要與選取路線 */}
-      <main className="flex flex-col gap-4 px-4 pb-4 pt-3 lg:grid lg:grid-cols-[minmax(400px,500px)_minmax(0,1fr)] lg:items-start lg:gap-x-8 lg:px-6">
+      {/* 手機：單欄由上而下。寬螢幕（lg）：左欄路線圖固定在畫面上，右欄是三條路線 */}
+      <main className="flex flex-col gap-4 px-4 pb-4 pt-3 lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,1fr)] lg:items-start lg:gap-x-6 lg:pt-4">
         <div className="flex flex-col gap-4 lg:sticky lg:top-3">
         <DirectionSegmentedControl
           label="行駛方向"
@@ -156,23 +152,18 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, etas, tes
         <div className="flex flex-col gap-4">
         <section aria-labelledby="routes-title" className="mt-2 flex flex-col gap-3 lg:mt-0">
           <SectionTitle id="routes-title">路線</SectionTitle>
-          {/* 手機：直列清單；平板與寬螢幕：橫排三張卡片（寬螢幕點了在右欄切換，不換頁） */}
-          <div className="md:hidden">
+          {/* 手機與寬螢幕：直列清單；平板直放：橫排三張卡片 */}
+          <div className="md:hidden lg:block">
             <BusRouteList items={rows} />
           </div>
-          <ul role="list" className="hidden grid-cols-3 gap-3 md:grid">
+          <ul role="list" className="hidden grid-cols-3 gap-3 md:grid lg:hidden">
             {rows.map((it) => {
-              const on = selected === it.no;
               return (
                 <li key={it.key} className="flex">
                   <a
                     href={it.href}
                     aria-label={it.label}
-                    aria-current={on ? "true" : undefined}
-                    className={cn(
-                      "numo-card flex w-full flex-col items-start gap-2 px-4 py-3 transition-shadow duration-200 hover:shadow-[0_2px_24px_#00000055] focus-visible:ring-2 focus-visible:ring-ring",
-                      on ? "outline-2 -outline-offset-1 outline-solid outline-primary" : "outline-none",
-                    )}
+                    className="numo-card flex w-full flex-col items-start gap-2 px-4 py-3 outline-none transition-shadow duration-200 hover:shadow-[0_2px_24px_#00000055] focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span className="flex items-center gap-2">
                       <RouteBadge no={it.no} live={it.live} off={it.off} size="sm" />
@@ -186,24 +177,8 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, etas, tes
           </ul>
         </section>
 
-        {/* 寬螢幕右欄：選取路線的即時與班表（就是手機的路線頁，換個位置） */}
-        {selected && (
-          <div className="hidden lg:block">
-            <BusRouteRealtime
-              key={selected}
-              embedded
-              no={selected}
-              today={computed.find(({ r }) => r.no === selected)}
-              now={now}
-              isWeekend={isWeekend}
-              vehicles={vehicles[selected] ?? NO_VEHICLES}
-              etas={etas?.[selected]}
-              testMins={testMins}
-              liveStatus={liveStatus}
-            />
-          </div>
-        )}
-
+        {/* 寬螢幕的「班表與規定」在左側側邊欄 */}
+        <div className="lg:hidden">
         <BusRouteList
           items={[
             {
@@ -220,6 +195,7 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, etas, tes
             },
           ]}
         />
+        </div>
         </div>
       </main>
       <Footer />
