@@ -4,6 +4,7 @@ import { BUS_DATA, type Route } from "./data";
 import { compute, liveWindow, taipeiClock } from "./logic";
 import { mockLive, useLive, type Live, type LiveBus } from "./live";
 import { buildVehicles, withParked } from "./components/bus/vehicles";
+import { routeEtas, type Etas } from "./eta";
 
 /** on：改用測試時間與模擬位置，不抓公開資料 */
 export type Override = { on: boolean; mins: number; weekend: boolean };
@@ -44,5 +45,7 @@ export function useBuses(override: Override, mock: (routes: Route[], mins: numbe
   const buses = useMemo(() => withParked(computed, live.buses), [computed, live]);
   // 車輛位置只在這裡算一次（vehicles.ts）：首頁路線圖、路線摘要、路線頁、方向切換器都讀這一份，不再各算各的
   const vehicles = useMemo(() => buildVehicles(routes, buses), [routes, buses]);
-  return { now, isWeekend, computed, live, vehicles };
+  // 預計到站（eta.ts）：每站的預計抵達時刻，只在路線頁顯示；倒數由路線頁自己每幾秒更新
+  const etas = useMemo(() => Object.fromEntries(routes.map((r) => [r.no, routeEtas(r, buses, now * 60)])) as Record<string, Etas>, [routes, buses, now]);
+  return { now, isWeekend, computed, live, vehicles, etas };
 }

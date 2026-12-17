@@ -21,7 +21,7 @@ it("站牌對照表的站名都在 data.ts 的路線裡", () => {
 describe("每台車的篩選", () => {
   const up = idOf("3", "up", "百年樓");
   const down = idOf("3", "down", "百年樓");
-  it("保留正常的車", () => expect(parse(gps(), ev(up))).toEqual([{ id: "A", no: "3", dir: "up", stop: "百年樓", onStop: true, pos: undefined }]));
+  it("保留正常的車", () => expect(parse(gps(), ev(up))).toEqual([{ id: "A", no: "3", dir: "up", stop: "百年樓", onStop: true, pos: undefined, since: ago(20) }]));
   it("丟掉非營運、離線、其他路線", () => {
     expect(parse(gps({ BusStatus: "99" }), ev(up))).toEqual([]);
     expect(parse(gps({ DataTime: ago(181) }), ev(up))).toEqual([]);

@@ -62,7 +62,7 @@ function useHash() {
 
 export default function App() {
   const [override, setOverride] = useState<Override>(INITIAL_OVERRIDE);
-  const { now, isWeekend, computed, live, vehicles } = useBuses(override);
+  const { now, isWeekend, computed, live, vehicles, etas } = useBuses(override);
   const { hash, back } = useHash();
   const wide = useWide();
   const [infoMode, setInfoMode] = useState<Mode | null>(null);
@@ -126,6 +126,8 @@ export default function App() {
         now={now}
         isWeekend={isWeekend}
         vehicles={vehicles[validRoute] ?? NO_VEHICLES}
+        etas={etas[validRoute]}
+        testMins={override.on ? override.mins : undefined}
         liveStatus={live.status}
         onBack={back}
         testSlot={testSlot}
@@ -146,7 +148,7 @@ export default function App() {
     );
   } else {
     screen = (
-      <StationsOverview computed={computed} isWeekend={isWeekend} now={now} vehicles={vehicles} liveStatus={live.status} testSlot={testSlot} selected={wide ? selected : undefined} />
+      <StationsOverview computed={computed} isWeekend={isWeekend} now={now} vehicles={vehicles} etas={etas} testMins={override.on ? override.mins : undefined} liveStatus={live.status} testSlot={testSlot} selected={wide ? selected : undefined} />
     );
   }
 
