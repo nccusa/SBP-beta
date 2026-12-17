@@ -36,6 +36,9 @@ type Props = {
   sec?: number;
 };
 
+/** 下一站剩幾秒內改顯示「進站中」 */
+export const ARRIVING_SEC = 60;
+
 export const ARRIVAL = { stop: "active", soon: "pale" } as const satisfies Record<Mark, Arrival["tone"]>;
 
 /** 整張清單的高度（含內距）：換方向時卡片高度要跟著變 */
@@ -62,9 +65,12 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
           mark === "stop"
             ? { tone: ARRIVAL.stop, big: MARK_TEXT.stop, sr: "公車" }
             : mark === "soon"
-              ? time
-                ? { tone: ARRIVAL.soon, ...time }
-                : { tone: ARRIVAL.soon, big: MARK_TEXT.soon, sr: "公車" }
+              ? eta != null && eta - sec <= ARRIVING_SEC
+                ? // 下一站的預計時間只剩一分鐘內（或已經過了、車還沒進站）：直接換成「進站中」，不顯示「1 分」
+                  { tone: "arriving", big: "進站中", sr: "公車" }
+                : time
+                  ? { tone: ARRIVAL.soon, ...time }
+                  : { tone: ARRIVAL.soon, big: MARK_TEXT.soon, sr: "公車" }
               : i === 0 && departure
                 ? { tone: "idle", ...departure }
                 : time && known
