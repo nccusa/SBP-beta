@@ -22,7 +22,8 @@ type Props = {
   /** 從舊網址 #ride 進來時直接捲到乘車規定 */
   focus?: "rules";
   onGuide: () => void;
-  onBack: () => void;
+  /** 手機的返回鈕；寬螢幕由左側側邊欄換頁，不給 */
+  onBack?: () => void;
   testSlot?: ReactNode;
 };
 
@@ -34,9 +35,14 @@ export function ScheduleInfo({ mode, today, onMode, now, focus, onGuide, onBack,
 
   return (
     <>
-      <BusNavigationHeader title="班表與規定" onBack={onBack} />
+      <div className="lg:hidden">
+        <BusNavigationHeader title="班表與規定" onBack={onBack} />
+      </div>
+      <h1 className="hidden px-4 pt-6 text-[22px] font-bold leading-tight text-text-primary lg:block">班表與規定</h1>
       {testSlot}
       <main className="flex select-text flex-col gap-5 px-4 pb-4 pt-3">
+        {/* 寬螢幕：切換器不拉滿整頁寬 */}
+        <div className="lg:w-[360px]">
         <DirectionSegmentedControl
           label="班表"
           value={mode}
@@ -46,6 +52,7 @@ export function ScheduleInfo({ mode, today, onMode, now, focus, onGuide, onBack,
             { value: "weekend", label: "假日" },
           ]}
         />
+        </div>
         {/* 行駛日說明也放在卡片裡：這一頁除了頁面標題，不放卡片外的文字 */}
         <p className="numo-card px-5 py-4 text-sm leading-[1.5] text-text-secondary">
           <span className="block font-bold text-text-primary">{mode === "weekend" ? "假日" : "平日"}行駛日</span>

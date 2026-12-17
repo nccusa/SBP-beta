@@ -9,7 +9,7 @@ import { LiveNotice } from "@/components/bus/LiveNotice";
 import type { Live as LiveState } from "@/live";
 import { BusNavigationHeader, GlassIconButton } from "@/components/bus/BusNavigationHeader";
 import { BusRouteInfo } from "@/components/bus/BusRouteInfo";
-import { SectionTitle } from "@/components/bus/BusRouteList";
+import { RouteBadge } from "@/components/bus/RouteBadge";
 import { RoutePages } from "@/components/bus/RoutePages";
 import { StationListWithProgress, listHeight } from "@/components/bus/StationListWithProgress";
 import { routeOn, routeStatus } from "@/components/bus/model";
@@ -31,14 +31,14 @@ type Props = {
   /** 測試模式的時間（分鐘，可有小數）；倒數改用它 */
   testMins?: number;
   liveStatus: LiveState["status"];
-  /** 路線頁才有返回鈕；寬螢幕右欄沒有頁首，不用給 */
+  /** 手機的返回鈕；寬螢幕由左側側邊欄換頁，不給 */
   onBack?: () => void;
   testSlot?: ReactNode;
-  /** 寬螢幕首頁右欄：不要頁首，即時和班表在夠寬時左右並排 */
-  embedded?: boolean;
+  /** 寬螢幕（≥ 1024）：頁首改成左對齊的路線名，停靠站與班表左右並排 */
+  wide?: boolean;
 };
 
-export function BusRouteRealtime({ no, today, now, isWeekend, vehicles, etas, testMins, liveStatus, onBack, testSlot, embedded }: Props) {
+export function BusRouteRealtime({ no, today, now, isWeekend, vehicles, etas, testMins, liveStatus, onBack, testSlot, wide }: Props) {
   const title = routeTitle({ no });
   // 班表卡：今天有行駛就給今天的，否則給另一種日子的
   const sched = routeOn(no, isWeekend) ?? routeOn(no, !isWeekend);
@@ -50,17 +50,33 @@ export function BusRouteRealtime({ no, today, now, isWeekend, vehicles, etas, te
       {sched && `${sched.info.days} ${sched.info.hours[0]}–${sched.info.hours[1]} 行駛，班表如下。`}
     </p>
   );
-  const info = sched && <BusRouteInfo r={sched.info} now={now} live={!!today} />;
 
-  if (embedded) {
+  if (wide) {
     return (
-      <section aria-labelledby="selected-title" className="flex flex-col gap-3">
-        <SectionTitle id="selected-title">{title}</SectionTitle>
-        <div className="grid items-start gap-5 min-[1200px]:grid-cols-2">
-          <div className="flex flex-col gap-4">{today ? <Live today={today} now={now} v={vehicles} etas={etas} testMins={testMins} status={liveStatus} /> : notice}</div>
-          {sched && <div className="flex flex-col gap-3">{info}</div>}
-        </div>
-      </section>
+      <>
+        <header className="flex items-center gap-3 px-4 pt-6">
+          <RouteBadge no={no} live={vehicles.spots.up.length + vehicles.spots.down.length > 0} off={!today} />
+          <h1 className="text-[22px] font-bold leading-tight text-text-primary">{title}</h1>
+        </header>
+        {testSlot}
+        <main className="grid grid-cols-[minmax(0,1fr)_minmax(320px,1fr)] items-start gap-6 px-4 pb-10 pt-4">
+          <div className="flex flex-col gap-4">
+            {today ? (
+              <>
+                <LiveNotice status={liveStatus} />
+                <Live today={today} now={now} v={vehicles} etas={etas} testMins={testMins} status={liveStatus} />
+              </>
+            ) : (
+              notice
+            )}
+          </div>
+          {sched && (
+            <div className="flex flex-col gap-3" id="route-info">
+              <BusRouteInfo r={sched.info} now={now} live={!!today} heading="班表" />
+            </div>
+          )}
+        </main>
+      </>
     );
   }
 
