@@ -153,7 +153,7 @@ function Live({ today: { r, c }, now, v, etas, testMins, status }: { today: { r:
           etas={etas?.[d]}
           sec={sec}
           known={status === "ok"}
-          departure={up ? { big: st.big, small: st.small, sr: st.running ? "下一班 " : undefined } : undefined}
+          departure={up ? { big: st.big, small: st.small, sr: st.running ? "下一班 " : undefined, off: !st.running } : undefined}
           firstSub={up && st.running && <span className="truncate text-xs text-text-secondary">排{c.queue}</span>}
           turnIndex={up ? stops.length - 1 : 0}
         />

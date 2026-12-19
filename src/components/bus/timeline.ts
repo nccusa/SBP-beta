@@ -61,7 +61,18 @@ const SHRINK = bezier(0.4, 0, 1, 1);
 const RETRACT = (t: number) => 1 - (1 - t) ** 3;
 const growEase = (o: number) => bezier(0.34, 1 + o * 1.2, 0.64, 1);
 
+/**
+ * Figma realtimeBusState 的畫法（bar 模式，直線路線軸用）：
+ *   停靠：站上一截 4×36 的綠短條穿過綠點（起站只有下半、終點只有上半，由 bounds 切掉）
+ *   行駛：一截 4×34 的綠膠囊停在兩站正中間（資料只有「離站」「到站」，不假裝知道車開到哪）
+ *   離站：綠點縮回，綠條從站上滑到路段中間（drive、curve）；到站：膠囊滑進下一站（retract 的時間），綠點長出＋擴散
+ */
+export type BarOpts = { stub: number; capsule: number; bounds: [number, number] };
+
 export class LegPlayer {
+  private bar: BarOpts | null = null;
+  private c = 0; // bar 模式：綠條中心
+  private c0 = 0;
   private stage: "stop" | "road" | "arrive" = "stop";
   private from = 0;
   private to = 0;
@@ -74,9 +85,11 @@ export class LegPlayer {
   private landed = 0; // 到站後經過的 ms
   private stopAt = 0;
 
-  constructor(at: number) {
+  constructor(at: number, bar?: BarOpts) {
     this.from = this.to = this.head = this.tail = this.tail0 = this.dotAt = at;
     this.stopAt = at;
+    this.c = this.c0 = at;
+    this.bar = bar ?? null;
   }
 
   /** 目前階段：stop 停靠、road 行駛中、arrive 收到到站、補線中 */
@@ -93,6 +106,7 @@ export class LegPlayer {
 
   depart(from: number, to: number) {
     this.stage = "road";
+    this.c = this.c0 = from;
     this.from = this.head = this.tail = this.dotAt = from;
     this.to = to;
     this.t = 0;
@@ -102,6 +116,8 @@ export class LegPlayer {
     if (this.stage !== "road") return;
     this.stage = "arrive";
     this.tail0 = this.tail;
+    this.c0 = this.c;
+    this.t = 0;
   }
 
   /** 第一次看到就已經在路上（剛打開頁面、資料跳站）：直接畫成行駛中、線已畫滿，不演離站 */
@@ -110,6 +126,7 @@ export class LegPlayer {
     this.from = this.tail = this.tail0 = this.dotAt = from;
     this.to = this.head = to;
     this.t = 1e9;
+    this.c = this.c0 = (from + to) / 2;
   }
 
   /** 沒有行駛過程（資料跳站、剛出現）：直接停在這一站 */
@@ -118,10 +135,12 @@ export class LegPlayer {
     this.from = this.to = this.head = this.tail = this.tail0 = this.dotAt = at;
     this.t = 0;
     this.landed = 1e9;
+    this.c = this.c0 = at;
   }
 
   /** 推進 dt 毫秒，回傳這一格的畫面 */
   step(dt: number, P: Params = TUNING): Pose {
+    if (this.bar) return this.stepBar(dt, P, this.bar);
     const span = this.to - this.from;
     if (this.stage === "road") {
       this.t += dt;
@@ -157,6 +176,44 @@ export class LegPlayer {
     return this.pose({ dot, line: this.tail < this.head ? 1 : 0, pale: 0 });
   }
 
+  private stepBar(dt: number, P: Params, B: BarOpts): Pose {
+    const mid = (this.from + this.to) / 2;
+    const ease = bezier(0.42, 0, 0.58, 1);
+    let len = B.stub;
+    let dot = 1;
+    let pale = 0;
+    if (this.stage === "road") {
+      this.t += dt;
+      const go = CURVE[P.curve](clamp01((this.t - P.drawDelay) / (P.drive * 1000)));
+      this.c = this.from + (mid - this.from) * go;
+      len = B.stub + (B.capsule - B.stub) * go;
+      dot = 1 - SHRINK(clamp01(this.t / P.shrink));
+      pale = clamp01((this.t - P.paleDelay) / P.paleFade);
+      this.dotAt = this.from;
+    } else if (this.stage === "arrive") {
+      // 膠囊滑進下一站，長度回到短條
+      this.t += dt;
+      const k = ease(clamp01(this.t / P.retract));
+      this.c = this.c0 + (this.to - this.c0) * k;
+      len = B.capsule + (B.stub - B.capsule) * k;
+      dot = 0;
+      if (k >= 1) {
+        this.stage = "stop";
+        this.c = this.dotAt = this.to;
+        this.landed = 0;
+        this.seq += 1;
+      }
+    } else {
+      this.landed += dt;
+      const g = clamp01((this.landed - P.growDelay) / P.grow);
+      dot = this.landed < P.growDelay ? 0 : growEase(P.overshoot)(g);
+    }
+    // 起站、終點只留站內那一半
+    this.tail = Math.max(B.bounds[0], this.c - len / 2);
+    this.head = Math.min(B.bounds[1], this.c + len / 2);
+    return { dotAt: this.dotAt, dot, tail: this.tail, head: this.head, line: 1, pale, seq: this.seq };
+  }
+
   private pose(x: { dot?: number; line?: number; pale?: number }): Pose {
     return {
       dotAt: this.dotAt,
@@ -171,9 +228,9 @@ export class LegPlayer {
 }
 
 /** 每一格推進時間線，把畫面交給 paint（直接寫 DOM，不經過 React）。回傳的 player 由呼叫的人下 depart／arrive */
-export function useLegPlayer(at: number, paint: (p: Pose) => void): LegPlayer {
+export function useLegPlayer(at: number, paint: (p: Pose) => void, bar?: BarOpts): LegPlayer {
   const player = useRef<LegPlayer | null>(null);
-  if (!player.current) player.current = new LegPlayer(at);
+  if (!player.current) player.current = new LegPlayer(at, bar);
   const p = player.current;
   useEffect(() => {
     let raf = 0;

@@ -204,12 +204,16 @@ type CarsProps = {
   ys: number[];
   /** 有沒有即時資料（沒有時車的消失不能說是開走） */
   known: boolean;
-  /** 停靠時掛在車旁的標籤（路線頁的公車圖示），n 是同一站的台數；不給就用右上角的數字 */
+  /** 掛在車旁的標籤（路線頁的公車圖示，Figma busTypeIndicator），n 是同一位置的台數；不給就用右上角的數字 */
   tag?: (n: number) => ReactNode;
+  /** 照 Figma realtimeBusState 畫：停靠是穿過站點的綠短條、行駛是路段中間的綠膠囊（路線頁用）；不給就是描線 */
+  bar?: boolean;
+  /** 停靠綠點的直徑（路線頁照 Figma 是 20，首頁路線圖 16） */
+  dot?: number;
 };
 
 /** 一條路線軸上所有的車 */
-export function Cars({ spots, ys, known, tag }: CarsProps) {
+export function Cars({ spots, ys, known, tag, bar, dot = GLOW }: CarsProps) {
   const cars = useCars(spots, ys.length - 1, known);
   const seen = new Set<number>();
   return cars.map((c) => {
@@ -217,7 +221,7 @@ export function Cars({ spots, ys, known, tag }: CarsProps) {
     const p = progressOf(c);
     const n = c.exit || seen.has(p) ? 0 : cars.filter((o) => !o.exit && progressOf(o) === p).length;
     if (!c.exit) seen.add(p);
-    return <RailCar key={c.key} car={c} ys={ys} badge={n > 1 && !(tag && c.onStop) ? n : 0} tag={n > 0 && c.onStop ? tag?.(n) : null} />;
+    return <RailCar key={c.key} car={c} ys={ys} bar={bar} size={dot} badge={n > 1 && !tag ? n : 0} tag={n > 0 ? tag?.(n) : null} />;
   });
 }
 
@@ -292,7 +296,11 @@ export function useMotion<K extends string>({ origin, to, leg, speed, paint, set
 }
 
 /** 直線軸上的一台車：事件驅動的時間線（timeline.ts），離站、行駛、到站都是固定時長，不照資料間隔或 GPS 進度 */
-function RailCar({ car, ys, badge, tag }: { car: Car; ys: number[]; badge: number; tag: ReactNode }) {
+/** Figma realtimeBusState：停靠的綠短條 36、行駛的綠膠囊 34（px） */
+const STUB = 36;
+const CAPSULE = 34;
+
+function RailCar({ car, ys, badge, tag, bar, size }: { car: Car; ys: number[]; badge: number; tag: ReactNode; bar?: boolean; size: number }) {
   const wrap = useRef<HTMLSpanElement>(null);
   const line = useRef<HTMLSpanElement>(null);
   const dot = useRef<HTMLSpanElement>(null);
@@ -318,22 +326,24 @@ function RailCar({ car, ys, badge, tag }: { car: Car; ys: number[]; badge: numbe
       dot.current.style.transform = `translate(-50%, -50%) translateY(${p.dotAt}px) scale(${p.dot})`;
       dot.current.style.opacity = p.dot > 0 ? "1" : "0";
     }
-    const dock = p.dot > 0 && p.line === 0 ? 1 : 0;
+    const dock = bar ? (p.dot > 0 ? 1 : 0) : p.dot > 0 && p.line === 0 ? 1 : 0;
     if (ring.current) ring.current.style.opacity = String(dock);
     if (tagEl.current) {
-      tagEl.current.style.transform = `translate(7px, ${p.dotAt}px) translateY(-50%) scale(${p.dot})`;
-      tagEl.current.style.opacity = String(p.dot);
+      // Figma busStatusBar：停靠時標籤從綠點右緣伸出（軸心 +7），行駛時小圓點壓在膠囊上（軸心 −3.75），跟著綠條走
+      const k = Math.min(1, p.dot);
+      const y = bar ? (p.tail + p.head) / 2 : p.dotAt;
+      tagEl.current.style.transform = `translate(${-3.75 + 10.75 * k}px, ${y}px) translateY(-50%)`;
     }
     if (badgeEl.current) badgeEl.current.style.transform = `translateY(${p.dotAt}px)`;
     // 到站完成：外圈擴散一次（延遲 = 長出延遲 + 長出時間的 40%，和示範頁一致）
     if (p.seq !== seen.current) {
       seen.current = p.seq;
-      if (dot.current && p.seq > 0) spread(dot.current, TUNING.growDelay + TUNING.grow * 0.4, GLOW * 1.64);
+      if (dot.current && p.seq > 0) spread(dot.current, TUNING.growDelay + TUNING.grow * 0.4, size * 1.64);
     }
-  }, []);
+  }, [bar, size]);
 
   const pos = useCallback((i: number) => yRef.current[Math.min(i, yRef.current.length - 1)], []);
-  const player = useLegPlayer(pos(car.at), paint);
+  const player = useLegPlayer(pos(car.at), paint, bar ? { stub: STUB, capsule: CAPSULE, bounds: [ys[0], ys[ys.length - 1]] } : undefined);
   useLegEvents(player, car, pos);
 
   useLayoutEffect(() => {
@@ -348,7 +358,7 @@ function RailCar({ car, ys, badge, tag }: { car: Car; ys: number[]; badge: numbe
       {/* 綠線：實色（和示範頁一樣），畫在站點底下（z-0，站點是 z-[1]），兩端藏在灰點下面 */}
       <span ref={line} className="bus-line absolute left-1/2 top-0 z-0 rounded-full" style={{ width: TUNING.lineWidth, height: 0, opacity: 0 }} />
       <span ref={dot} className="absolute left-1/2 top-0 z-[2] block" style={{ opacity: 0 }}>
-        <StopGlow ring={ring} />
+        <StopGlow ring={ring} size={size} />
       </span>
       {lastTag.current && (
         <span ref={tagEl} className="absolute left-1/2 top-0 z-[3] block origin-left">

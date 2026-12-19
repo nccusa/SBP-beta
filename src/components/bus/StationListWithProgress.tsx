@@ -5,6 +5,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Cars } from "./BusMarker";
+import { BusTypeIndicator } from "./BusTypeIndicator";
 import { ArrivalSlot, type Arrival } from "./ArrivalStatus";
 import { TUNING } from "./tuning";
 import { MARK_TEXT, marksOf, type BusSpot, type Mark } from "./realtime";
@@ -17,7 +18,7 @@ const STEP = ROW + STEP_GAP; // 相鄰兩站中心的距離
 const RAIL_X = 15; // 軸線左緣（20px 站點置中於 x=17）
 const PAD = { x: 16, top: 20, bottom: 16 };
 
-export type Departure = { big: string; small?: string; sr?: string };
+export type Departure = { big: string; small?: string; sr?: string; /** 末班已過、今日停駛：Figma No Service */ off?: boolean };
 
 type Props = {
   stops: string[];
@@ -46,6 +47,9 @@ export const listHeight = (n: number) => PAD.top + PAD.bottom + n * ROW + (n - 1
 
 export function StationListWithProgress({ stops, spots, known, departure, firstSub, turnIndex, label, etas, sec = 0 }: Props) {
   const marks = marksOf(stops.length, spots);
+  // Figma arrivalStatus 的標註：Current＝車停在這站、或行駛中的車最近的下一站；Next＝Current 的下一站
+  const current = new Set(spots.map((s) => (s.onStop ? s.at : s.at + 1)));
+  const next = (i: number) => !current.has(i) && current.has(i - 1);
   const ys = stops.map((_, i) => i * STEP);
 
   return (
@@ -64,18 +68,22 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
         const arrival: Arrival | null =
           mark === "stop"
             ? { tone: ARRIVAL.stop, big: MARK_TEXT.stop, sr: "公車" }
-            : mark === "soon"
+            : mark === "soon" && current.has(i)
               ? eta != null && eta - sec <= ARRIVING_SEC
                 ? // 下一站的預計時間只剩一分鐘內（或已經過了、車還沒進站）：直接換成「進站中」，不顯示「1 分」
                   { tone: "arriving", big: "進站中", sr: "公車" }
                 : time
+                  ? { tone: "active", ...time }
+                  : { tone: "active", big: MARK_TEXT.soon, sr: "公車" }
+              : mark === "soon" || (next(i) && time)
+                ? time
                   ? { tone: ARRIVAL.soon, ...time }
                   : { tone: ARRIVAL.soon, big: MARK_TEXT.soon, sr: "公車" }
-              : i === 0 && departure
-                ? { tone: "idle", ...departure }
-                : time && known
-                  ? { tone: "idle", ...time }
-                  : null;
+                : i === 0 && departure
+                  ? { tone: departure.off ? "off" : "idle", ...departure }
+                  : time && known
+                    ? { tone: "idle", ...time }
+                    : null;
         return (
           <li key={`${i}-${name}`} className="relative flex gap-2.5">
             <div aria-hidden="true" className="relative w-[63px] shrink-0">
@@ -97,7 +105,7 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
       })}
       <li aria-hidden="true" className="contents">
         <div className="pointer-events-none absolute w-1" style={{ left: PAD.x + RAIL_X, top: PAD.top + CENTER }}>
-          <Cars spots={spots} ys={ys} known={known} />
+          <Cars spots={spots} ys={ys} known={known} bar dot={20} tag={(n) => <BusTypeIndicator count={n} />} />
         </div>
       </li>
     </ol>
