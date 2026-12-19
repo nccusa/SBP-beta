@@ -7,10 +7,10 @@ export type TagTone = "default" | "frequency" | "eta";
 const TONE: Record<TagTone, string> = {
   // DayType／一般：灰底
   default: "bg-surface shadow-tag",
-  // Frequency（幾台行駛中、尖峰離峰）：資訊，不是狀態，用一般灰底
-  frequency: "bg-surface shadow-tag-strong",
-  // ETA（幾分後發車）：綠 3 提示底色
-  eta: "bg-primary-pale shadow-tag-strong",
+  // Figma busInfoTags（1:871）：Frequency（幾分鐘一班、幾台行駛中）灰綠 #B0DBC7 40%
+  frequency: "bg-[#b0dbc766] shadow-tag-strong dark:bg-[#b0dbc72e]",
+  // ETA（幾分後發車）：Figma 的青綠 #B7E9E9 50%
+  eta: "bg-[#b7e9e980] shadow-tag-strong dark:bg-[#b7e9e92e]",
 };
 
 export function BusInfoTag({ tone = "default", children }: { tone?: TagTone; children: ReactNode }) {

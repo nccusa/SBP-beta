@@ -34,7 +34,7 @@
   --figma-stroke: #e3e3e3; /* arrivalStatus：一般框線 */
   --figma-track: #e2e2e2; /* 時刻表軸線 */
   --figma-edge: #fff; /* 卡片、膠囊的 1px 亮邊 */
-  --figma-on-primary: #3e3e3e; /* 綠 1 實心底上的字 */
+  --figma-on-primary: #f0f0f0; /* 綠 1 實心底上的字（Figma arrivalStatus Current、CTA 都是 iOS White） */
 
   /* 語意對應：全站底色、文字、主色、框線、焦點框 */
   --background: var(--figma-surface);
@@ -100,7 +100,6 @@
   --figma-stroke: #3c3c3c;
   --figma-track: #262626;
   --figma-edge: #ffffff12;
-  --figma-on-primary: #1f2a24;
 
   --background: #232323;
   --border: #4a4a4a;

@@ -4,21 +4,22 @@ import { cn } from "@/lib/utils";
 import { FADE, SWAP_OUT } from "./motion";
 import { TUNING } from "./tuning";
 
-export type ArrivalTone = "idle" | "pale" | "arriving" | "active";
+export type ArrivalTone = "idle" | "pale" | "arriving" | "active" | "off";
 /** delay：視覺上晚多久換（ms），讓狀態從車的位置往前傳；旁白不延遲 */
 export type Arrival = { tone: ArrivalTone; big: string; small?: string; sr?: string; delay?: number };
 
+// 對照 Figma arrivalStatus（1:953）的四種狀態與標註：
+//   Current/Arriving（綠 1 實心、#F0F0F0 粗體 16）：車停在這站，或行駛中的車最近的下一站
+//   Next（綠 3）：上面那一站的下一站；Default（灰）：其他站、未發車；No Service（灰框、無陰影）：末班已過、今日停駛
 const TONE: Record<ArrivalTone, string> = {
-  // 一般：灰底凸起
   idle: "border-stroke bg-surface text-text-primary shadow-pill",
-  // 將進站：綠 3
-  pale: "border-edge bg-primary-pale text-text-primary shadow-pill-pale",
-  // 進站中：綠 3（和路線圖上「下一站」的淡綠點同色），字加粗和「幾分後」區分
-  arriving: "border-edge bg-primary-pale text-text-primary shadow-pill-pale",
-  // 停靠中：綠 1 實心。Figma 用 #F0F0F0 字，對比只有 1.8:1，改用主要文字色（5.4:1）
-  active: "border-primary/20 bg-primary text-on-primary shadow-pill-active",
+  pale: "border-[#a2d4bc2b] bg-primary-pale text-text-primary shadow-pill-pale",
+  // 進站中（一分鐘內）和停靠中同一種：Figma 的 Current/Arriving
+  arriving: "border-[#30705b29] bg-primary text-on-primary shadow-pill-active",
+  active: "border-[#30705b29] bg-primary text-on-primary shadow-pill-active",
+  off: "border-neutral-02 bg-surface text-text-tertiary",
 };
-const TEXT: Record<ArrivalTone, string> = { idle: "", pale: "text-sm font-medium", arriving: "text-base font-bold", active: "text-base font-bold" };
+const TEXT: Record<ArrivalTone, string> = { idle: "text-base font-medium", pale: "text-base font-medium", arriving: "text-base font-bold", active: "text-base font-bold", off: "text-base font-medium" };
 
 /** 內容晚 delay 毫秒才換；等待期間繼續顯示原本的，不會出現空白 */
 function useDelayed(value: Arrival | null): Arrival | null {
@@ -52,7 +53,7 @@ function SwapText({ value }: { value: Arrival }) {
   const text = (v: Arrival, key: string, cls: string) => (
     <span
       key={key}
-      className={cn("col-start-1 row-start-1", cls, v.small ? "text-lg font-medium tnum" : v.tone === "idle" ? "text-sm font-medium" : TEXT[v.tone])}
+      className={cn("col-start-1 row-start-1", cls, v.small ? "text-[20px] font-medium tnum" : TEXT[v.tone])}
       style={cls === "swap-out" ? SWAP_OUT : { animationDuration: `${FADE}ms` }}
     >
       {v.big}

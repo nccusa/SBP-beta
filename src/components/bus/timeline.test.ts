@@ -65,3 +65,42 @@ describe("時間線", () => {
     expect(TUNING.drive).toBe(4.2);
   });
 });
+
+describe("時間線（bar：Figma realtimeBusState）", () => {
+  const bar = { stub: 36, capsule: 34, bounds: [0, 160] as [number, number] };
+  it("停靠是穿過站點的 36 短條；起站只留下半", () => {
+    const p = new LegPlayer(80, bar);
+    p.snap(80);
+    const a = p.step(16);
+    expect(a.tail).toBe(62);
+    expect(a.head).toBe(98);
+    const q = new LegPlayer(0, bar);
+    q.snap(0);
+    const b = q.step(16);
+    expect(b.tail).toBe(0);
+    expect(b.head).toBe(18);
+  });
+  it("離站：短條滑到路段正中間變成 34 膠囊，停在那裡", () => {
+    const p = new LegPlayer(0, bar);
+    p.snap(0);
+    p.depart(0, 80);
+    let x = p.step(0);
+    for (let i = 0; i < 100; i++) x = p.step(70);
+    expect((x.tail + x.head) / 2).toBeCloseTo(40, 5);
+    expect(x.head - x.tail).toBeCloseTo(34, 5);
+    expect(x.dot).toBe(0);
+  });
+  it("到站：膠囊滑進下一站變回短條，綠點長出、seq 加一", () => {
+    const p = new LegPlayer(0, bar);
+    p.cruise(0, 80);
+    p.step(16);
+    p.arrive();
+    let x = p.step(16);
+    while (x.seq === 0) x = p.step(16);
+    for (let i = 0; i < 80; i++) x = p.step(16);
+    expect(x.dotAt).toBe(80);
+    expect(x.tail).toBe(62);
+    expect(x.head).toBe(98);
+    expect(x.dot).toBeCloseTo(1, 2);
+  });
+});
