@@ -48,7 +48,7 @@ function StopsMap({ r }: { r: Info }) {
           <div key={s} className="contents">
             <span className="flex min-w-0 items-center gap-1.5 text-sm text-text-primary" style={{ height: H }}>
               <span className={cn("truncate", s === r.turn && "font-bold")}>{s}</span>
-              {s === r.turn && <span className="shrink-0 rounded-full border border-white bg-surface px-1.5 py-0.5 text-[10px] font-medium leading-none text-text-secondary shadow-tag">折返</span>}
+              {s === r.turn && <span className="shrink-0 rounded-full border border-edge bg-surface px-1.5 py-0.5 text-[10px] font-medium leading-none text-text-secondary shadow-tag">折返</span>}
             </span>
             {cols.map(([n, list]) => {
               const idx = list.map((x) => up.indexOf(x));

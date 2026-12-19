@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { fmt, toMins } from "./logic";
 import type { Override } from "./useBuses";
 
-export const control = "h-9 rounded-lg border border-neutral-02 bg-white px-3 text-sm text-text-primary tnum";
+export const control = "h-9 rounded-lg border border-neutral-02 bg-surface px-3 text-sm text-text-primary tnum";
 const button = `${control} cursor-pointer font-medium`;
 
 type Props = { override: Override; now: number; isWeekend: boolean; onChange: (o: Override) => void };

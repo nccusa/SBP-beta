@@ -334,7 +334,7 @@ function LoopCar({ car, loop, badge }: { car: Car; loop: Loop; T: number; badge:
         </span>
         {lastBadge.current > 1 && (
           <span
-            className={cn("absolute -top-5 left-2 grid min-w-4 place-items-center rounded-full bg-text-primary px-1 text-[10px] font-bold leading-4 text-white transition-opacity duration-300 tnum", badge < 2 && "opacity-0")}
+            className={cn("absolute -top-5 left-2 grid min-w-4 place-items-center rounded-full bg-text-primary px-1 text-[10px] font-bold leading-4 text-surface transition-opacity duration-300 tnum", badge < 2 && "opacity-0")}
           >
             {lastBadge.current}
           </span>

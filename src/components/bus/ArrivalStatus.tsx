@@ -12,11 +12,11 @@ const TONE: Record<ArrivalTone, string> = {
   // 一般：灰底凸起
   idle: "border-stroke bg-surface text-text-primary shadow-pill",
   // 將進站：綠 3
-  pale: "border-white bg-primary-pale text-text-primary shadow-pill-pale",
+  pale: "border-edge bg-primary-pale text-text-primary shadow-pill-pale",
   // 進站中：綠 3（和路線圖上「下一站」的淡綠點同色），字加粗和「幾分後」區分
-  arriving: "border-white bg-primary-pale text-text-primary shadow-pill-pale",
+  arriving: "border-edge bg-primary-pale text-text-primary shadow-pill-pale",
   // 停靠中：綠 1 實心。Figma 用 #F0F0F0 字，對比只有 1.8:1，改用主要文字色（5.4:1）
-  active: "border-primary/20 bg-primary text-text-primary shadow-pill-active",
+  active: "border-primary/20 bg-primary text-on-primary shadow-pill-active",
 };
 const TEXT: Record<ArrivalTone, string> = { idle: "", pale: "text-sm font-medium", arriving: "text-base font-bold", active: "text-base font-bold" };
 

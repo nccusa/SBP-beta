@@ -107,7 +107,7 @@ function Chart({ routes, stations, dir, vehicles, known, here, grid }: Omit<Prop
                     {/* 綠底是墊在後面的一層，不佔位置，不會推動站名 */}
                     <span
                       aria-hidden="true"
-                      className="absolute -inset-y-1 -start-1 -end-2 rounded-full border border-white bg-primary-pale shadow-tag"
+                      className="absolute -inset-y-1 -start-1 -end-2 rounded-full border border-edge bg-primary-pale shadow-tag"
                     />
                     <LocationArrow className="absolute start-[3px] size-3.5 text-text-primary" />
                   </>

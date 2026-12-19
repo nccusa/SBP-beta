@@ -45,7 +45,7 @@ export function DirectionSegmentedControl<T extends string>({
       {/* 選取塊只有一個，換選項時滑過去（寬度 = 一格＋左右各 4px） */}
       <span
         aria-hidden="true"
-        className="absolute inset-y-1 left-1 rounded-full border border-white bg-surface shadow-segment transition-transform motion-reduce:transition-none"
+        className="absolute inset-y-1 left-1 rounded-full border border-edge bg-surface shadow-segment transition-transform motion-reduce:transition-none"
         style={{
           width: `calc((100% - 16px) / ${options.length} + 8px)`,
           transform: thumbAt(options.findIndex((o) => o.value === value)),
