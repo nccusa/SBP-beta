@@ -100,7 +100,6 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
       key: no,
       href: routeHref(no),
       title,
-      lead: <RouteBadge no={no} live={lit} off={!st?.running} />,
       label: [title, st ? st.sr : `${day}不行駛`, queue && `行政大樓排${queue}`, live > 0 && `${live} 台車行駛中`].filter(Boolean).join("，"),
       no,
       live: lit,

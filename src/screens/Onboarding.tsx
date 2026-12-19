@@ -192,26 +192,19 @@ function Demo() {
       </div>
       <ul role="list" className="grid gap-4 text-sm text-text-primary">
         <li className={row(shown === "stop")}>
-          <span className="grid w-9 place-items-center">
-            <StopGlow />
+          <span className="relative grid w-9 place-items-center">
+            {/* 和路線圖上一樣（Figma realtimeBusState）：綠點加一截穿過站點的綠短條 */}
+            <span className="bus-line absolute left-1/2 top-1/2 h-9 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full" />
+            <StopGlow className="relative" />
           </span>
           停在這一站
         </li>
         <li className={row(shown === "move")}>
           <span className="grid w-9 place-items-center">
-            {/* 和路線圖上一樣：線連回剛離開的站，點是車 */}
-            <span className="relative h-8 w-1">
-              <span className="car-trail absolute inset-0 rounded-full" />
-              <span className="stop-core absolute -bottom-1 left-1/2 size-3.5 -translate-x-1/2 rounded-full" />
-            </span>
+            {/* 和路線圖上一樣：兩站中間的綠膠囊 */}
+            <span className="bus-line h-8 w-1 rounded-full" />
           </span>
           開往下一站
-        </li>
-        <li className={row(shown === "move")}>
-          <span className="grid w-9 place-items-center">
-            <span className="size-3.5 rounded-full stop-pale" />
-          </span>
-          下一站
         </li>
         <li className={row(true)}>
           <span className="grid w-9 place-items-center font-bold tnum">4'</span>

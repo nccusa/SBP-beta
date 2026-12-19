@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 import { Cars } from "./BusMarker";
 import { BusTypeIndicator } from "./BusTypeIndicator";
 import { ArrivalSlot, type Arrival } from "./ArrivalStatus";
-import { TUNING } from "./tuning";
 import { MARK_TEXT, marksOf, type BusSpot, type Mark } from "./realtime";
 import { etaText } from "@/eta";
 
@@ -114,17 +113,12 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
 
 /** Figma realtimeBusState：站點的內凹圓點；車正開往這一站（將進站）時淡綠（和首頁路線圖一致） */
 export function StopDot({ mark, className, style }: { mark?: Mark; className?: string; style?: CSSProperties }) {
-  // 和示範頁同一種畫法：底下是不透明的內凹灰點，上面疊一顆不透明的淡綠圓，整顆淡入淡出（不用半透明色）。
+  // 不透明的內凹灰點（Figma realtimeBusState station/yet）。
   // 灰點會蓋住綠線的端點（綠線畫在站點底下）。停靠的綠點由車畫，疊在這上面。
-  const pale = mark === "soon";
+  void mark; // Figma 的站點只有灰點，下一站不另外標淡綠（Sami 2026-12-19）
   return (
     <span className={cn("relative size-5", className)} style={style}>
       <span className="absolute inset-0 rounded-full bg-surface shadow-dimple" />
-      <span
-        className="absolute inset-0 rounded-full stop-pale transition-opacity motion-reduce:transition-none"
-        // 淡入、淡出都用 paleFade；淡入的延遲用 paleDelay
-        style={{ opacity: pale ? 1 : 0, transitionDuration: `${TUNING.paleFade}ms`, transitionDelay: pale ? `${TUNING.paleDelay}ms` : "0ms" }}
-      />
     </span>
   );
 }

@@ -15,7 +15,6 @@ import { RouteBadge } from "./RouteBadge";
 import { Cars } from "./BusMarker";
 import { RoutePages } from "./RoutePages";
 import { EXIT_MS } from "./motion";
-import { TUNING } from "./tuning";
 
 const ROW = 52; // 每列高度
 const COL = 60; // 每條路線欄寬
@@ -170,15 +169,11 @@ function RouteRail({ rows, state, spots, known, closed }: { rows: number[]; stat
 }
 
 function StationDot({ top, mark }: { top: number; mark?: Mark }) {
-  // 和路線頁、示範頁同一種畫法：不透明灰點＋不透明淡綠圓整顆淡入淡出；灰點蓋住綠線端點
-  const pale = mark === "soon";
+  // 不透明的內凹灰點；灰點蓋住綠條端點
+  void mark; // Figma 的站點只有灰點，下一站不另外標淡綠（Sami 2026-12-19）
   return (
     <span className="absolute left-1/2 z-[1]" style={{ top: top - DOT / 2, width: DOT, height: DOT, marginLeft: -DOT / 2 }}>
       <span className="absolute inset-0 rounded-full bg-surface shadow-dimple" />
-      <span
-        className="absolute inset-0 rounded-full stop-pale transition-opacity motion-reduce:transition-none"
-        style={{ opacity: pale ? 1 : 0, transitionDuration: `${TUNING.paleFade}ms`, transitionDelay: pale ? `${TUNING.paleDelay}ms` : "0ms" }}
-      />
     </span>
   );
 }
