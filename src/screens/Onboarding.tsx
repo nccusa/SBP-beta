@@ -20,7 +20,7 @@ type Props = {
 };
 
 const btn = "flex h-12 w-full cursor-pointer items-center justify-center rounded-full text-base font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring";
-const primary = cn(btn, "border border-white bg-primary text-text-primary shadow-pill-active");
+const primary = cn(btn, "border border-edge bg-primary text-on-primary shadow-pill-active");
 const quiet = cn(btn, "text-text-secondary");
 
 export function Onboarding({ onDone }: Props) {

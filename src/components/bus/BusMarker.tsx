@@ -7,6 +7,7 @@
 // 畫面完全由 head（車）、tail（線尾）、a（在不在）三個值決定，每一格都能從當下接到新目標。
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { cn } from "@/lib/utils";
+import { useDark } from "@/theme";
 import { TUNING } from "./tuning";
 import { spread } from "./Ripple";
 import { useLegEvents, useLegPlayer, type Pose as LegPose } from "./timeline";
@@ -25,6 +26,8 @@ const GLOW = 16; // 綠點直徑，蓋滿 14px 的站點
 const VIEW = 28; // 半邊的可視範圍（Figma 單位）：柔光加陰影最遠約 26，留一點不讓陰影被切掉
 export function StopGlow({ className, ring, size = GLOW, children }: { className?: string; ring?: Ref<SVGGElement>; size?: number; children?: ReactNode }) {
   const id = useId().replace(/:/g, "");
+  // 深色：淺色版的濾鏡靠左上的大片白光做凸起感，在深色底上會變成一團灰霧；改用深色底稿的做法（只有內陰影＋深色落影）
+  const dark = useDark();
   const box = (size / 20) * VIEW * 2;
   return (
     <span className={cn("relative block", className)} style={{ width: size, height: size }}>
@@ -114,22 +117,40 @@ export function StopGlow({ className, ring, size = GLOW, children }: { className
             <feColorMatrix values="0 0 0 0 0.459894 0 0 0 0 0.818491 0 0 0 0 0.647896 0 0 0 1 0" />
             <feBlend in2="i3" />
           </filter>
+          <filter id={`${id}d`} x="-30" y="-30" width="60" height="60" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+            <feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a" />
+            <feOffset in="SourceAlpha" dy="1.5" />
+            <feGaussianBlur stdDeviation="2.5" />
+            <feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.6 0" />
+            <feBlend in="SourceGraphic" result="shape" />
+            <feOffset in="SourceAlpha" dx="-1.2" dy="-1.2" />
+            <feGaussianBlur stdDeviation="2.7" />
+            <feComposite in2="a" operator="arithmetic" k2="-1" k3="1" />
+            <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.4 0" />
+            <feBlend in2="shape" result="i1" />
+            <feOffset in="SourceAlpha" dx="2.4" dy="2.4" />
+            <feGaussianBlur stdDeviation="2.5" />
+            <feComposite in2="a" operator="arithmetic" k2="-1" k3="1" />
+            <feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.4 0" />
+            <feBlend in2="i1" />
+          </filter>
           <radialGradient id={`${id}g1`} cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(-0.42 -0.42) scale(15.1385)">
-            <stop stopColor="#fff" />
+            <stop style={{ stopColor: dark ? "var(--figma-primary-light)" : "#fff", stopOpacity: dark ? 0.5 : 1 }} />
             <stop offset="1" style={{ stopColor: "var(--figma-primary-light)" }} />
           </radialGradient>
           <radialGradient id={`${id}g2`} cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(-0.34 -0.34) scale(12.1846)">
-            <stop offset="0.8" stopColor="#fff" />
+            <stop offset="0.8" style={{ stopColor: dark ? "var(--figma-primary-light)" : "#fff", stopOpacity: dark ? 0.2 : 1 }} />
             <stop offset="1" style={{ stopColor: "var(--figma-primary-light)", stopOpacity: 0.53 }} />
           </radialGradient>
         </defs>
         {/* 柔光（外圈）：停靠時才亮。Figma 在柔光底下還墊了一顆不帶陰影的綠點（往下 0.4），讓柔光中心透出綠色 */}
         <g ref={ring} style={TUNING.keepRing ? undefined : { display: "none" }}>
           <circle cy="0.4" r="10" style={{ fill: "var(--figma-primary-light)" }} />
-          <circle r="16.4" fill={`url(#${id}g1)`} fillOpacity="0.3" filter={`url(#${id}h)`} />
-          <circle r="13.2" fill={`url(#${id}g2)`} fillOpacity="0.3" />
+          {/* 深色：柔光改成綠色、不帶白色外光，像底稿裡綠色元件旁的淡淡綠暈 */}
+          <circle r="16.4" fill={`url(#${id}g1)`} fillOpacity={dark ? 0.16 : 0.3} filter={dark ? undefined : `url(#${id}h)`} />
+          <circle r="13.2" fill={`url(#${id}g2)`} fillOpacity={dark ? 0.18 : 0.3} />
         </g>
-        <circle r="10" style={{ fill: "var(--figma-primary-light)" }} filter={`url(#${id}c)`} />
+        <circle r="10" style={{ fill: "var(--figma-primary-light)" }} filter={`url(#${id}${dark ? "d" : "c"})`} />
       </svg>
       {children && <span className="absolute inset-0 grid place-items-center">{children}</span>}
     </span>
@@ -338,7 +359,7 @@ function RailCar({ car, ys, badge, tag }: { car: Car; ys: number[]; badge: numbe
       {lastBadge.current > 1 && (
         <span ref={badgeEl} className="absolute left-1/2 top-0 z-[3] block size-0">
           <span
-            className={cn("absolute -top-4 left-1 z-[4] grid min-w-4 place-items-center rounded-full bg-text-primary px-1 text-[10px] font-bold leading-4 text-white transition-opacity tnum starting:opacity-0", badge < 2 && "opacity-0")}
+            className={cn("absolute -top-4 left-1 z-[4] grid min-w-4 place-items-center rounded-full bg-text-primary px-1 text-[10px] font-bold leading-4 text-surface transition-opacity tnum starting:opacity-0", badge < 2 && "opacity-0")}
             style={{ transitionDuration: `${FADE}ms` }}
           >
             {lastBadge.current}

@@ -33,7 +33,7 @@ export function BusRouteList({ items }: { items: BusRouteListItem[] }) {
                   {it.tags}
                 </span>
               </span>
-              <img src={chevronRight} alt="" width={28} height={28} className="shrink-0" />
+              <img src={chevronRight} alt="" width={28} height={28} className="shrink-0 dark:invert" />
             </a>
           </li>
         </Fragment>

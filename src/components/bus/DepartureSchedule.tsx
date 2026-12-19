@@ -86,7 +86,7 @@ function Times({ times, now, live }: Props & { times: string[] }) {
       {after.length > 0 && (
         <ol role="list" aria-label="接下來的班次" className="grid">
           {after.map((t, k) => (
-            <li key={t} className={cn("flex items-center justify-between px-1 py-2", k > 0 && "border-t border-white")}>
+            <li key={t} className={cn("flex items-center justify-between px-1 py-2", k > 0 && "border-t border-edge")}>
               <span className="text-base font-bold text-text-primary tnum">{t}</span>
               <span className="text-sm text-text-secondary tnum">{inMin(toMins(t) - now)}</span>
             </li>
@@ -119,7 +119,7 @@ function Chip({ t, state }: { t: string; state: "past" | "next" | "later" }) {
         "min-w-11 rounded-full px-2 py-1 text-center text-sm tnum",
         state === "past" && "text-text-tertiary line-through decoration-text-tertiary/60",
         state === "later" && "bg-surface text-text-primary shadow-tag",
-        state === "next" && "bg-primary font-bold text-text-primary shadow-tag-strong",
+        state === "next" && "bg-primary font-bold text-on-primary shadow-tag-strong",
       )}
     >
       {state === "next" && <span className="sr-only">下一班 </span>}
@@ -147,7 +147,7 @@ function Periods({ hours, peaks, freq, now, live }: Props) {
   const row = (g: Period, first: boolean) => {
     const isNow = idx >= 0 && segs[idx] === g;
     return (
-      <li key={g.a} className={cn("grid grid-cols-[104px_1fr_auto] items-center gap-2 px-1 py-2", !first && "border-t border-white")}>
+      <li key={g.a} className={cn("grid grid-cols-[104px_1fr_auto] items-center gap-2 px-1 py-2", !first && "border-t border-edge")}>
         <span className={cn("text-sm tnum", isNow ? "font-bold text-text-primary" : "text-text-secondary")}>
           {isNow && <span className="sr-only">目前 </span>}
           {fmt(g.a)}–{fmt(g.b)}

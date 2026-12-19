@@ -17,7 +17,7 @@ export function BusInfoTag({ tone = "default", children }: { tone?: TagTone; chi
   return (
     <span
       className={cn(
-        "inline-flex items-center justify-center whitespace-nowrap rounded-full border border-white px-2 py-1 text-[10px] font-medium leading-3 tnum",
+        "inline-flex items-center justify-center whitespace-nowrap rounded-full border border-edge px-2 py-1 text-[10px] font-medium leading-3 tnum",
         "text-text-secondary",
         TONE[tone],
       )}

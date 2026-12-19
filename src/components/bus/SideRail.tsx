@@ -24,7 +24,7 @@ export function SideRail({ page, computed, vehicles, now }: Props) {
   return (
     <nav
       aria-label="主要頁面"
-      className="sticky top-0 flex h-dvh w-[84px] shrink-0 flex-col items-center gap-2.5 bg-surface pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[calc(env(safe-area-inset-top)+22px)] shadow-[inset_-1px_0_0_#fff,1px_0_0_#0000000d]"
+      className="sticky top-0 flex h-dvh w-[84px] shrink-0 flex-col items-center gap-2.5 bg-surface pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[calc(env(safe-area-inset-top)+22px)] shadow-[inset_-1px_0_0_var(--figma-edge),1px_0_0_#0000000d]"
     >
       <RailLink href="#" label="站點路線圖" on={page === "home"}>
         <RouteIcon className="size-5" strokeWidth={2} aria-hidden="true" />
@@ -62,7 +62,7 @@ function RailLink({ href, label, on, tight, children }: { href: string; label: s
       className={cn(
         "grid min-w-[52px] justify-items-center gap-1 rounded-[18px] border text-text-secondary outline-none transition-shadow duration-200 focus-visible:ring-2 focus-visible:ring-ring",
         tight ? "px-2 py-2" : "p-3.5",
-        on ? "border-white bg-surface shadow-segment" : "border-transparent hover:shadow-tag",
+        on ? "border-edge bg-surface shadow-segment" : "border-transparent hover:shadow-tag",
       )}
     >
       {children}

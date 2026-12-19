@@ -110,7 +110,7 @@ function GeoCard({ onGuide }: { onGuide: () => void }) {
         <button
           type="button"
           onClick={toggle}
-          className="cursor-pointer rounded-full border border-white bg-surface px-4 py-1.5 text-sm font-bold text-text-primary shadow-tag outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="cursor-pointer rounded-full border border-edge bg-surface px-4 py-1.5 text-sm font-bold text-text-primary shadow-tag outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {on ? "關閉定位" : "開啟定位"}
         </button>
