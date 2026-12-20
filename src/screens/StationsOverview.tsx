@@ -124,7 +124,9 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
       <h1 className="hidden px-4 pt-6 text-[22px] font-bold leading-tight text-text-primary lg:block">站點路線圖</h1>
       {testSlot}
       {/* 手機：單欄由上而下。寬螢幕（lg）：左欄路線圖固定在畫面上，右欄是三條路線 */}
-      <main className="flex flex-col gap-4 px-4 pb-4 pt-3 lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,1fr)] lg:items-start lg:gap-x-6 lg:pt-4">
+      <main className="flex flex-col gap-4 px-4 pb-4 pt-3 lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,1fr)] lg:items-start lg:gap-x-6 lg:gap-y-4 lg:pt-4">
+        {/* 寬螢幕的連線提示橫跨兩欄放最上面，不把左欄往下推，兩欄卡片頂端才會一直齊平 */}
+        <LiveNotice status={liveStatus} className="hidden lg:col-span-2 lg:block lg:empty:hidden" />
         <div className="flex flex-col gap-4 lg:sticky lg:top-3">
         <DirectionSegmentedControl
           label="行駛方向"
@@ -145,13 +147,14 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
             ) : null
           }
         />
-        <LiveNotice status={liveStatus} />
+        <LiveNotice status={liveStatus} className="lg:hidden" />
         <StationRouteMatrix routes={computed} stations={stations} dir={dir} vehicles={vehicles} known={liveStatus === "ok"} now={now} here={here} onDir={choose} />
         </div>
 
         <div className="flex flex-col gap-4">
-        <section aria-labelledby="routes-title" className="mt-2 flex flex-col gap-3 lg:mt-0">
-          <SectionTitle id="routes-title">路線</SectionTitle>
+        {/* 寬螢幕：標題列和左欄的方向切換器同高（h-9）、同間距（gap-4），兩張卡片的頂端就會齊平 */}
+        <section aria-labelledby="routes-title" className="mt-2 flex flex-col gap-3 lg:mt-0 lg:gap-4">
+          <SectionTitle id="routes-title" className="lg:h-9 lg:items-center" titleClassName="lg:text-[18px] lg:leading-none">路線</SectionTitle>
           {/* 手機與寬螢幕：直列清單；平板直放：橫排三張卡片 */}
           <div className="md:hidden lg:block">
             <BusRouteList items={rows} />
