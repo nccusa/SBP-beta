@@ -1,6 +1,7 @@
 // Figma busRouteList（1:888）：一張卡片裝多列 realtimeBusRow，列之間用新擬態分隔線
 import { Fragment, type ReactNode } from "react";
 import chevronRight from "@/assets/bus/chevron-right.svg";
+import { cn } from "@/lib/utils";
 
 export type BusRouteListItem = {
   key: string;
@@ -43,10 +44,10 @@ export function BusRouteList({ items }: { items: BusRouteListItem[] }) {
 }
 
 /** 區塊標題（Figma：「公車即時動態」「我的動線」） */
-export function SectionTitle({ children, aside, id }: { children: ReactNode; aside?: ReactNode; id?: string }) {
+export function SectionTitle({ children, aside, id, className, titleClassName }: { children: ReactNode; aside?: ReactNode; id?: string; className?: string; titleClassName?: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 px-0.5">
-      <h2 id={id} className="text-title3 text-text-secondary">{children}</h2>
+    <div className={cn("flex items-baseline justify-between gap-3 px-0.5", className)}>
+      <h2 id={id} className={cn("text-title3 text-text-secondary", titleClassName)}>{children}</h2>
       {aside}
     </div>
   );
