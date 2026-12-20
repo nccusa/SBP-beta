@@ -47,7 +47,8 @@ export function BusRouteList({ items }: { items: BusRouteListItem[] }) {
 export function SectionTitle({ children, aside, id, className, titleClassName }: { children: ReactNode; aside?: ReactNode; id?: string; className?: string; titleClassName?: string }) {
   return (
     <div className={cn("flex items-baseline justify-between gap-3 px-0.5", className)}>
-      <h2 id={id} className={cn("text-title3 text-text-secondary", titleClassName)}>{children}</h2>
+      {/* 不經 cn（tailwind-merge）合併：它會把自訂字級 text-title3 當成和 text-[18px] 衝突而整個拿掉，連粗體一起掉 */}
+      <h2 id={id} className={`text-title3 text-text-secondary ${titleClassName ?? ""}`}>{children}</h2>
       {aside}
     </div>
   );
