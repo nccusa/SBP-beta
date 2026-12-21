@@ -1,4 +1,5 @@
-// Figma directionSegmentedControl（1:1702）：內凹軌道上浮起一顆選中的按鈕
+// Figma directionSegmentedControl（1:1702）：內凹軌道上浮起一顆選中的按鈕；
+// 文字照 Open NCCU Web 的 Segmented control：選中綠色、沒選中淡灰，同為 14px Medium
 import type { KeyboardEvent, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { EXIT_MS, FADE, SLIDE, SLIDE_EASE } from "./motion";
@@ -65,8 +66,8 @@ export function DirectionSegmentedControl<T extends string>({
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(o.value)}
             className={cn(
-              "relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center px-2.5 text-sm text-text-secondary rounded-full outline-none focus-visible:ring-2 focus-visible:ring-text-primary",
-              on ? "font-bold" : "font-medium",
+              "relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full px-2.5 text-sm font-medium tracking-[0.04em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-text-primary motion-reduce:transition-none",
+              on ? "text-primary" : "text-neutral-02",
             )}
           >
             <span className="relative flex min-w-0 items-center gap-1">

@@ -85,10 +85,11 @@ export function BusRouteRealtime({ no, today, now, isWeekend, vehicles, etas, te
       <BusNavigationHeader
         title={title}
         onBack={onBack}
+        meta={sched && `${sched.info.days} ${sched.info.hours[0]}–${sched.info.hours[1]}・${sched.info.ends.join(" ⇄ ")}`}
         action={
           sched && (
             <GlassIconButton label={`${title}班表`} onClick={scrollToInfo}>
-              <Info className="size-6" strokeWidth={2} aria-hidden="true" />
+              <Info className="size-5" strokeWidth={2} aria-hidden="true" />
             </GlassIconButton>
           )
         }
