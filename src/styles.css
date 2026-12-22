@@ -26,7 +26,9 @@
 
   /*
     識別色：以用途命名，換色只改這一組（深色的值在 .dark）。元件、陰影、濾鏡都引用這些變數，不寫死色碼。
-    取自 Figma「Open NCCU Web」色彩系統（6529:417）：#2663EC、#4889EB、#8FCBF5。
+    主色取自 Figma「Open NCCU Web」色彩系統（6529:417）#2663EC；其他深淺都由它調出，色相（OKLCH）
+    從 263° 隨變淺緩緩移到 254°：放在一起是同一個藍。完全鎖在 263° 時淺色會看起來偏紫；
+    Figma 的 #8FCBF5 色相 240°，偏青，和主色擺在一起像兩套顏色，不用。
       primary  「停靠中」膠囊、下一班、主按鈕（實心底色）
       vehicle  路線圖上的車：停靠點、行駛中的線
       next     預計抵達的下一站、有車的路線圓牌、離你最近的站
@@ -36,23 +38,23 @@
   --on-primary: #f0f0f0; /* 實心底上的字 */
   --accent-text: #2663ec;
   --primary-edge: #1b3f8f29; /* 實心膠囊的框線 */
-  --primary-glow: #4889eb5e; /* 實心膠囊的外光 */
-  --primary-inner: #8fcbf566; /* 實心膠囊右下的內光 */
-  --vehicle: #4889eb;
-  --vehicle-hi: #a9ccff; /* 停靠點左上的內亮 */
-  --vehicle-lo: #3a74cf; /* 停靠點右下的內暗 */
-  --vehicle-line-end: #3a78d8; /* 行駛線右緣 */
-  --vehicle-line-lo: #3a74cf; /* 行駛線右下的內暗 */
-  --vehicle-fade: #4889eb4d; /* 圖例線的淡出端 */
-  --next: #8fcbf5;
-  --next-edge: #4889eb2b;
-  --next-inner: #e6f3ffd4;
-  --next-glow: #8fcbf566;
-  --tag-frequency: #8fcbf540; /* 幾分鐘一班、幾台行駛中 */
-  --tag-eta: #8fcbf580; /* 幾分後發車 */
+  --primary-glow: #4f90f55e; /* 實心膠囊的外光 */
+  --primary-inner: #91c1fd66; /* 實心膠囊右下的內光 */
+  --vehicle: #2663ec;
+  --vehicle-hi: #b3d2fe; /* 停靠點左上的內亮 */
+  --vehicle-lo: #1e4cb2; /* 停靠點右下的內暗 */
+  --vehicle-line-end: #2358cd; /* 行駛線右緣 */
+  --vehicle-line-lo: #1e4cb2; /* 行駛線右下的內暗 */
+  --vehicle-fade: #2663ec4d; /* 圖例線的淡出端 */
+  --next: #91c1fd;
+  --next-edge: #2663ec2b;
+  --next-inner: #e6f1ffd4;
+  --next-glow: #91c1fd66;
+  --tag-frequency: #91c1fd40; /* 幾分鐘一班、幾台行駛中 */
+  --tag-eta: #91c1fd80; /* 幾分後發車 */
   --card-inner: #00183926; /* 卡片右下的內暗 */
-  --button-glow: #4889eb26; /* 圓形圖示按鈕的微光 */
-  --button-glow-far: #4889eb12;
+  --button-glow: #4f90f526; /* 圓形圖示按鈕的微光 */
+  --button-glow-far: #4f90f512;
 
   /* 語意對應：全站底色、文字、主色、框線、焦點框 */
   --background: var(--figma-surface);
@@ -109,13 +111,15 @@
   --figma-placeholder: #4a4a4a;
   --figma-neutral-01: #a5a5a5;
   --figma-neutral-02: #6c6c70;
-  --accent-text: #8fcbf5; /* 深色底上 #2663EC 當文字太暗（2.6:1），改用淺藍 */
-  --primary-glow: #4889eb40;
-  --next: #2f5596; /* 比停靠點暗很多，但仍看得出顏色 */
-  --next-glow: #8fcbf526;
-  --tag-frequency: #8fcbf526;
-  --tag-eta: #8fcbf540;
-  --button-glow: #4889eb1f;
+  --accent-text: #91c1fd; /* 深色底上 #2663EC 當文字太暗（2.6:1），改用淺藍 */
+  --primary-glow: #4f90f540;
+  --vehicle: #4f90f5; /* 深色底上車要亮一點 */
+  --vehicle-line-end: #4f90f5;
+  --next: #285497; /* 比停靠點暗很多，但仍看得出顏色 */
+  --next-glow: #91c1fd26;
+  --tag-frequency: #91c1fd26;
+  --tag-eta: #91c1fd40;
+  --button-glow: #4f90f51f;
   --figma-stroke: #3c3c3c;
   --figma-track: #262626;
   --figma-edge: #ffffff12;
@@ -308,6 +312,26 @@
 
 /* ── 車的狀態色（--vehicle）──
    停靠的藍點本身是 BusMarker.tsx 的 StopGlow（照 Figma 的 SVG 畫）；下面是圖例小點、行駛中的藍線、預計抵達的淡藍 */
+/* 停靠藍點（StopGlow）：Figma realtimeBusState 濾鏡裡的落影與內陰影，逐項換成等值的 box-shadow。
+   --u 是 1 個 Figma 單位（藍點直徑 20）在畫面上的長度 */
+.stop-dot {
+  background: var(--vehicle);
+  box-shadow:
+    inset calc(-1.6 * var(--u)) calc(-1.6 * var(--u)) calc(3.12 * var(--u)) var(--vehicle-lo),
+    inset calc(-0.8 * var(--u)) calc(-0.8 * var(--u)) calc(2.16 * var(--u)) #00000030,
+    inset calc(0.8 * var(--u)) calc(0.8 * var(--u)) calc(2.64 * var(--u)) #ffffffcc,
+    inset calc(1.6 * var(--u)) calc(2.4 * var(--u)) calc(5.04 * var(--u)) var(--vehicle-hi),
+    calc(2.07 * var(--u)) calc(2.76 * var(--u)) calc(5.52 * var(--u)) calc(-1.38 * var(--u)) #00000042,
+    calc(-4.83 * var(--u)) calc(-4.14 * var(--u)) calc(4.83 * var(--u)) calc(-4.14 * var(--u)) #fff,
+    calc(-3.45 * var(--u)) calc(-3.45 * var(--u)) calc(10.34 * var(--u)) #fff,
+    calc(4.14 * var(--u)) calc(4.14 * var(--u)) calc(12.41 * var(--u)) calc(-9.66 * var(--u)) #000;
+}
+.dark .stop-dot {
+  box-shadow:
+    inset calc(2.4 * var(--u)) calc(2.4 * var(--u)) calc(5 * var(--u)) #00000066,
+    inset calc(-1.2 * var(--u)) calc(-1.2 * var(--u)) calc(5.4 * var(--u)) #ffffff66,
+    0 calc(1.5 * var(--u)) calc(5 * var(--u)) #00000099;
+}
 /* 圖例用的小藍點：和 StopGlow 同色、同方向的內陰影（凸起），不帶外圈 */
 .stop-core {
   background: var(--vehicle);

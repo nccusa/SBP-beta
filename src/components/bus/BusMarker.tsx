@@ -5,7 +5,7 @@
 //   進站：點滑進下一站，線收進車裡，脈動開始
 //   出現與消失的位置見 track.ts（起站開進來、終點開出去、訊號中斷原地淡出）
 // 畫面完全由 head（車）、tail（線尾）、a（在不在）三個值決定，每一格都能從當下接到新目標。
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { cn } from "@/lib/utils";
 import { useDark } from "@/theme";
 import { ensureGlowDefs } from "./glowDefs";
@@ -19,7 +19,7 @@ import { progressOf, trackCars, type Car } from "./track";
 const GLOW = 16; // 藍點直徑，蓋滿 14px 的站點
 
 /**
- * 停靠藍點：照 Figma realtimeBusState（Location=station, Status=in）的 SVG 畫。
+ * 停靠藍點：照 Figma realtimeBusState（Location=station, Status=in）的 SVG 畫：柔光是 SVG，藍點是 CSS（.stop-dot）。
  * 顏色用 --vehicle（Figma 原稿是綠 #81EDB9），帶新擬態的凸起陰影與內陰影；外面兩圈半透明的柔光（白→藍的放射漸層、30% 不透明、微模糊），
  * 取代原本的實線外框。座標照 Figma：藍點半徑 10，柔光半徑 13.2、16.4；整張圖依 size 等比縮放。
  * ring 只包柔光：停靠時亮、行駛時熄（不透明度由時間線控制）。
@@ -40,15 +40,15 @@ export function StopGlow({ className, ring, size = GLOW, children }: { className
         viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`}
         fill="none"
       >
-        {/* 柔光（外圈）：停靠時才亮。Figma 在柔光底下還墊了一顆不帶陰影的藍點（往下 0.4），讓柔光中心透出藍色 */}
+        {/* 柔光（外圈）：停靠時才亮 */}
         <g ref={ring} style={TUNING.keepRing ? undefined : { display: "none" }}>
-          <circle cy="0.4" r="10" style={{ fill: "var(--vehicle)" }} />
           {/* 深色：柔光改成藍色、不帶白色外光，像底稿裡藍色元件旁的淡淡藍暈 */}
           <circle r="16.4" fill={`url(#glow-g1${dark ? "-dark" : ""})`} fillOpacity={dark ? 0.16 : 0.3} filter={dark ? undefined : "url(#glow-h)"} />
           <circle r="13.2" fill={`url(#glow-g2${dark ? "-dark" : ""})`} fillOpacity={dark ? 0.18 : 0.3} />
         </g>
-        <circle r="10" style={{ fill: "var(--vehicle)" }} filter={`url(#glow-${dark ? "d" : "c"})`} />
       </svg>
+      {/* 藍點本身用 CSS 陰影，不用 SVG 濾鏡：濾鏡是點陣圖，在 iPhone 上放大會看到鋸齒邊 */}
+      <span aria-hidden="true" className="stop-dot absolute inset-0 rounded-full" style={{ "--u": `${size / 20}px` } as CSSProperties} />
       {children && <span className="absolute inset-0 grid place-items-center">{children}</span>}
     </span>
   );
@@ -118,8 +118,27 @@ export function Cars({ spots, ys, known, tag, bar, dot = GLOW }: CarsProps) {
     const p = progressOf(c);
     const n = c.exit || seen.has(p) ? 0 : cars.filter((o) => !o.exit && progressOf(o) === p).length;
     if (!c.exit) seen.add(p);
-    return <RailCar key={c.key} car={c} ys={ys} bar={bar} size={dot} badge={n > 1 && !tag ? n : 0} tag={n > 0 ? tag?.(n) : null} />;
+    return <RailCar key={c.key} car={c} ys={ys} bar={bar} clip={bar ? clipOf(trimOf(c, cars, ys), c.at, ys.length - 1) : undefined} size={dot} badge={n > 1 && !tag ? n : 0} tag={n > 0 ? tag?.(n) : null} />;
   });
+}
+
+/** 停靠短條哪一側不畫：旁邊那段有行駛中的車，而且兩段會疊在一起 */
+type Trim = { up: boolean; down: boolean };
+
+/**
+ * 首頁站距只有 52px，停靠短條（半截 18）和隔壁路段的行駛膠囊（17）會疊住，交界處看得到接縫。
+ * 這時只留膠囊；站距夠大（路線頁）就不用收。
+ */
+function trimOf(c: Car, cars: Car[], ys: number[]): Trim {
+  if (c.exit || !c.onStop) return { up: false, down: false };
+  const busy = (from: number) => from >= 0 && from + 1 < ys.length && (ys[from + 1] - ys[from] - CAPSULE) / 2 < STUB / 2 && cars.some((o) => !o.exit && !o.onStop && o.at === from);
+  return { up: busy(c.at - 1), down: busy(c.at) };
+}
+
+/** 起站、終點的短條本來就只有半截，那一側要收就整段收；中間站收一半 */
+function clipOf({ up, down }: Trim, at: number, last: number) {
+  const cut = (on: boolean, whole: boolean) => (on ? (whole ? "100%" : "50%") : "-8px"); // -8px：不切到陰影
+  return `inset(${cut(up, at === last)} -8px ${cut(down, at === 0)} -8px)`;
 }
 
 type Pose<K extends string> = Record<K, number>;
@@ -200,7 +219,7 @@ const isHidden = (el: Element | null) => !el || !!el.closest("[hidden]");
 const STUB = 36;
 const CAPSULE = 34;
 
-function RailCar({ car, ys, badge, tag, bar, size }: { car: Car; ys: number[]; badge: number; tag: ReactNode; bar?: boolean; size: number }) {
+function RailCar({ car, ys, badge, tag, bar, size, clip }: { car: Car; ys: number[]; badge: number; tag: ReactNode; bar?: boolean; size: number; clip?: string }) {
   const wrap = useRef<HTMLSpanElement>(null);
   const line = useRef<HTMLSpanElement>(null);
   const dot = useRef<HTMLSpanElement>(null);
@@ -258,7 +277,7 @@ function RailCar({ car, ys, badge, tag, bar, size }: { car: Car; ys: number[]; b
   return (
     <span ref={wrap} data-swap="car" className="absolute inset-0">
       {/* 藍線：實色（和示範頁一樣），畫在站點底下（z-0，站點是 z-[1]），兩端藏在灰點下面 */}
-      <span ref={line} className="bus-line absolute left-1/2 top-0 z-0 rounded-full will-change-transform" style={{ width: TUNING.lineWidth, height: 0, opacity: 0 }} />
+      <span ref={line} className="bus-line absolute left-1/2 top-0 z-0 rounded-full transition-[clip-path] ease-out will-change-transform motion-reduce:transition-none" style={{ width: TUNING.lineWidth, height: 0, opacity: 0, clipPath: clip, transitionDuration: `${FADE}ms` }} />
       <span ref={dot} className="absolute left-1/2 top-0 z-[2] block will-change-transform" style={{ opacity: 0 }}>
         <StopGlow ring={ring} size={size} />
       </span>

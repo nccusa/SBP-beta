@@ -10,19 +10,19 @@
 
 ### 顏色
 
-識別色取自 Figma「Open NCCU Web」色彩系統（MN979U4UQLdXc8RNbK0odU，6529:417）。三階各有一種意思，不混用：
+主色取自 Figma「Open NCCU Web」色彩系統（MN979U4UQLdXc8RNbK0odU，6529:417）的 #2663EC，其他藍由它調出：色相（OKLCH）從 263° 隨變淺移到 254°，放在一起是同一個藍。Figma 的 #8FCBF5 色相 240°、偏青，不用。三階各有一種意思，不混用：
 
 | 用途 | 變數 | 淺色 | 深色 | 工具類 |
 |---|---|---|---|---|
 | 藍 1：「停靠中」「進站中」膠囊、下一班、主按鈕 | `--primary` | #2663EC | #2663EC | `bg-primary` |
 | 藍 1 上的字（對比 4.5:1） | `--on-primary` | #F0F0F0 | #F0F0F0 | `text-on-primary` |
-| 強調字與圖示、焦點框：選中的方向、定位 | `--accent-text` | #2663EC | #8FCBF5 | `text-accent-text` |
-| 藍 2：路線圖上的車（停靠點、行駛中的線） | `--vehicle` | #4889EB | #4889EB | `bg-vehicle` |
-| 藍 3：預計抵達的下一站、有車的路線圓牌、離你最近的站 | `--next` | #8FCBF5 | #2F5596 | `bg-next` |
-| 標籤：班距／幾分後發車 | `--tag-frequency`／`--tag-eta` | #8FCBF5 25%／50% | #8FCBF5 15%／25% | `bg-tag-frequency`／`bg-tag-eta` |
+| 強調字與圖示、焦點框：選中的方向、定位 | `--accent-text` | #2663EC | #91C1FD | `text-accent-text` |
+| 藍 2：路線圖上的車（停靠點、行駛中的線） | `--vehicle` | #2663EC | #4F90F5 | `bg-vehicle` |
+| 藍 3：預計抵達的下一站、有車的路線圓牌、離你最近的站 | `--next` | #91C1FD | #285497 | `bg-next` |
+| 標籤：班距／幾分後發車 | `--tag-frequency`／`--tag-eta` | #91C1FD 25%／50% | #91C1FD 15%／25% | `bg-tag-frequency`／`bg-tag-eta` |
 
 - 深色底上的藍字一律用 `accent-text`；`primary` 在深色卡片上只有 2.6:1，只能當實心底。
-- 光暈、內陰影、停靠點濾鏡的顏色也是同一組變數（`--primary-glow`、`--vehicle-hi` 等）。換色只改 `styles.css` 這一組。
+- 光暈、內陰影、停靠點的顏色也是同一組變數（`--primary-glow`、`--vehicle-hi` 等）。換色只改 `styles.css` 這一組。
 
 灰階與其他：
 
@@ -81,7 +81,7 @@
 
 元件在 `src/components/bus/`，檔名對應 Figma 元件：BusNavigationHeader、BusRouteList（realtimeBusRow）、BusInfoTags、DirectionSegmentedControl、StationListWithProgress（含 busStatusBar、realtimeBusState、busRouteProgressWithState）、BusTypeIndicator、ArrivalStatus、BusRouteInfo、DepartureSchedule。路線軸上的車一律用 `BusMarker.tsx` 的 `Cars`，首頁、路線頁、介紹頁的動畫相同。
 
-停靠藍點（`BusMarker.tsx` 的 `StopGlow`）直接照 Figma realtimeBusState「Location=station, Status=in」的 SVG 畫：`--vehicle` 藍點帶新擬態陰影，外圈是兩層白→藍的半透明柔光（不是實線外框）；到站擴散（`Ripple.ts`）也用同樣的柔光。
+停靠藍點（`BusMarker.tsx` 的 `StopGlow`）照 Figma realtimeBusState「Location=station, Status=in」畫（藍點用 CSS 陰影，不用 SVG 濾鏡，手機放大才不會有鋸齒）：`--vehicle` 藍點帶新擬態陰影，外圈是兩層白→藍的半透明柔光（不是實線外框）；到站擴散（`Ripple.ts`）也用同樣的柔光。首頁站距小，停靠中的車旁邊那段若有行駛中的車，停靠短條那一側不畫，避免兩段疊出接縫。
 
 和 Figma 不同的地方：識別色由綠改藍；切換器未選的字、標籤字與淺灰字加深，讓對比到 4.5:1。
 
