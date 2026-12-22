@@ -31,6 +31,7 @@ npm run build    # 產生 dist/
 | `#route-1`、`#route-2`、`#route-3` | 一條路線的即時位置與班表 |
 | `#info`（`#ride` 直接捲到乘車規定） | 班表與規定、定位與隱私、資料來源 |
 | `anim-demo.html` | 公車三態動畫示範（在站、在路上、預計抵達），不接即時資料，審視動畫用 |
+| `preview.html` | 動畫測試：iPhone 15 外框裡跑正式頁的程式，逐段重播、放慢，淺色與深色並排。資料是假的（`src/preview/world.ts`），動畫清單在 `src/preview/scenes.ts` |
 
 ## 即時位置
 

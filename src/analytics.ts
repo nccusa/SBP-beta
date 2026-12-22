@@ -19,9 +19,10 @@ const TITLES: Record<string, string> = {
 
 type Loc = Pick<Location, "hostname" | "origin" | "search">;
 
-/** 只統計正式網站；本機、預覽與測試模式（?test）不算 */
+/** 只統計正式網站；本機、測試模式（?test）與動畫測試頁裡的手機畫面（?preview）不算 */
 export function shouldTrack(id: string, loc: Loc) {
-  return /^G-[A-Z0-9]+$/.test(id) && loc.hostname === SITE.host && !new URLSearchParams(loc.search).has("test");
+  const q = new URLSearchParams(loc.search);
+  return /^G-[A-Z0-9]+$/.test(id) && loc.hostname === SITE.host && !q.has("test") && !q.has("preview");
 }
 
 /** 送給 GA 的網址；只保留 utm_ 參數（分享連結的來源），其他參數不送 */

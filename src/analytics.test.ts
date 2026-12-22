@@ -9,6 +9,7 @@ describe("流量統計", () => {
     expect(shouldTrack("", site)).toBe(false);
     expect(shouldTrack("G-ABC123", { ...site, hostname: "localhost" })).toBe(false);
     expect(shouldTrack("G-ABC123", { ...site, search: "?test=10:15" })).toBe(false);
+    expect(shouldTrack("G-ABC123", { ...site, search: "?preview" })).toBe(false);
   });
 
   it("網址換成畫面路徑，只留 utm_ 參數", () => {
