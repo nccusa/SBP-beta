@@ -109,7 +109,7 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
       })}
       <li aria-hidden="true" className="contents">
         <div className="pointer-events-none absolute w-1" style={{ left: PAD.x + RAIL_X, top: PAD.top + CENTER }}>
-          <Cars spots={spots} ys={ys} known={known} bar dot={20} tag={(n) => <BusTypeIndicator count={n} />} />
+          <Cars spots={spots} ys={ys} known={known} dot={20} tag={(n) => <BusTypeIndicator count={n} />} />
         </div>
       </li>
     </ol>

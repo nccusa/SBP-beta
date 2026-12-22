@@ -177,7 +177,7 @@ function RouteRail({ rows, state, spots, known, closed }: { rows: number[]; stat
       {rows.map((row) => (
         <StationDot key={row} top={yOf(row)} mark={state.get(row)} />
       ))}
-      <Cars spots={spots} ys={ys} known={known} bar />
+      <Cars spots={spots} ys={ys} known={known} />
     </div>
   );
 }

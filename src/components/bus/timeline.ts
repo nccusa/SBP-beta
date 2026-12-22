@@ -20,6 +20,8 @@ export type Pose = {
   dotAt: number;
   /** 藍點的大小倍率：0 是縮進站裡，1 是停靠，回彈時會略大於 1 */
   dot: number;
+  /** bar 模式：藍條的中心（沒有被起站、終點切掉之前） */
+  center: number;
   /** 藍線的尾端與頭端 */
   tail: number;
   head: number;
@@ -64,11 +66,12 @@ const growEase = (o: number) => bezier(0.34, 1 + o * 1.2, 0.64, 1);
 
 /**
  * Figma realtimeBusState 的畫法（bar 模式，直線路線軸用）：
- *   停靠：站上一截 4×36 的藍短條穿過藍點（起站只有下半、終點只有上半，由 bounds 切掉）
- *   行駛：一截 4×34 的藍膠囊停在兩站正中間（資料只有「離站」「到站」，不假裝知道車開到哪）
+ *   停靠：站上一截藍短條穿過藍點（起站只有下半、終點只有上半，由畫的人用 bounds 遮掉）
+ *   行駛：同一截藍條停在兩站正中間（資料只有「離站」「到站」，不假裝知道車開到哪）
  *   離站：藍點縮回，藍條從站上滑到路段中間（drive、curve）；到站：膠囊滑進下一站（retract 的時間），藍點長出＋擴散
  */
-export type BarOpts = { stub: number; capsule: number; bounds: [number, number] };
+/** len：藍條長度，從頭到尾不變。行駛中只移動、不改長短，線才不會忽長忽短 */
+export type BarOpts = { len: number; bounds: [number, number] };
 
 export class LegPlayer {
   private bar: BarOpts | null = null;
@@ -193,23 +196,20 @@ export class LegPlayer {
   private stepBar(dt: number, P: Params, B: BarOpts): Pose {
     const mid = (this.from + this.to) / 2;
     const ease = bezier(0.42, 0, 0.58, 1);
-    let len = B.stub;
     let dot = 1;
     let pale = 0;
     if (this.stage === "road") {
       this.t += dt;
       const go = CURVE[P.curve](clamp01((this.t - P.drawDelay) / (P.drive * 1000)));
       this.c = this.from + (mid - this.from) * go;
-      len = B.stub + (B.capsule - B.stub) * go;
       dot = 1 - SHRINK(clamp01(this.t / P.shrink));
       pale = clamp01((this.t - P.paleDelay) / P.paleFade);
       this.dotAt = this.from;
     } else if (this.stage === "arrive") {
-      // 膠囊滑進下一站，長度回到短條
+      // 藍條滑進下一站
       this.t += dt;
       const k = ease(clamp01(this.t / P.retract));
       this.c = this.c0 + (this.to - this.c0) * k;
-      len = B.capsule + (B.stub - B.capsule) * k;
       dot = 0;
       if (k >= 1) {
         this.stage = "stop";
@@ -223,15 +223,16 @@ export class LegPlayer {
       dot = this.landed < P.growDelay ? 0 : growEase(P.overshoot)(g);
     }
     // 起站、終點只留站內那一半
-    this.tail = Math.max(B.bounds[0], this.c - len / 2);
-    this.head = Math.min(B.bounds[1], this.c + len / 2);
-    return { dotAt: this.dotAt, dot, tail: this.tail, head: this.head, line: 1, pale, seq: this.seq };
+    this.tail = Math.max(B.bounds[0], this.c - B.len / 2);
+    this.head = Math.min(B.bounds[1], this.c + B.len / 2);
+    return { dotAt: this.dotAt, dot, center: this.c, tail: this.tail, head: this.head, line: 1, pale, seq: this.seq };
   }
 
   private pose(x: { dot?: number; line?: number; pale?: number }): Pose {
     return {
       dotAt: this.dotAt,
       dot: x.dot ?? 1,
+      center: this.c,
       tail: this.tail,
       head: this.head,
       line: x.line ?? 0,

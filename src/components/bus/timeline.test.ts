@@ -67,20 +67,20 @@ describe("時間線", () => {
 });
 
 describe("時間線（bar：Figma realtimeBusState）", () => {
-  const bar = { stub: 36, capsule: 34, bounds: [0, 160] as [number, number] };
-  it("停靠是穿過站點的 36 短條；起站只留下半", () => {
+  const bar = { len: 34, bounds: [0, 160] as [number, number] };
+  it("停靠是穿過站點的短條；起站只留下半", () => {
     const p = new LegPlayer(80, bar);
     p.snap(80);
     const a = p.step(16);
-    expect(a.tail).toBe(62);
-    expect(a.head).toBe(98);
+    expect(a.tail).toBe(63);
+    expect(a.head).toBe(97);
     const q = new LegPlayer(0, bar);
     q.snap(0);
     const b = q.step(16);
     expect(b.tail).toBe(0);
-    expect(b.head).toBe(18);
+    expect(b.head).toBe(17);
   });
-  it("離站：短條滑到路段正中間變成 34 膠囊，停在那裡", () => {
+  it("離站：短條滑到路段正中間，停在那裡", () => {
     const p = new LegPlayer(0, bar);
     p.snap(0);
     p.depart(0, 80);
@@ -90,7 +90,7 @@ describe("時間線（bar：Figma realtimeBusState）", () => {
     expect(x.head - x.tail).toBeCloseTo(34, 5);
     expect(x.dot).toBe(0);
   });
-  it("到站：膠囊滑進下一站變回短條，藍點長出、seq 加一", () => {
+  it("到站：藍條滑進下一站，藍點長出、seq 加一", () => {
     const p = new LegPlayer(0, bar);
     p.cruise(0, 80);
     p.step(16);
@@ -99,8 +99,25 @@ describe("時間線（bar：Figma realtimeBusState）", () => {
     while (x.seq === 0) x = p.step(16);
     for (let i = 0; i < 80; i++) x = p.step(16);
     expect(x.dotAt).toBe(80);
-    expect(x.tail).toBe(62);
-    expect(x.head).toBe(98);
+    expect(x.tail).toBe(63);
+    expect(x.head).toBe(97);
     expect(x.dot).toBeCloseTo(1, 2);
+  });
+  it("整趟只往前移動：中心、頭尾都不倒退，中途收到到站也一樣", () => {
+    for (const early of [0, 700, 2000, 6000]) {
+      const p = new LegPlayer(0, bar);
+      p.snap(0);
+      p.depart(0, 80);
+      let x = p.step(0);
+      for (let t = 0; t < early + 3000; t += 16) {
+        if (t >= early) p.arrive();
+        const n = p.step(16);
+        expect(n.center).toBeGreaterThanOrEqual(x.center);
+        expect(n.tail).toBeGreaterThanOrEqual(x.tail);
+        expect(n.head).toBeGreaterThanOrEqual(x.head);
+        x = n;
+      }
+      expect(x.center).toBe(80);
+    }
   });
 });
