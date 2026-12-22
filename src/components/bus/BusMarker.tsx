@@ -7,6 +7,7 @@
 // 畫面完全由 head（車）、tail（線尾）、a（在不在）三個值決定，每一格都能從當下接到新目標。
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { cn } from "@/lib/utils";
+import { TAG_DOCK } from "./BusTypeIndicator";
 import { useDark } from "@/theme";
 import { ensureGlowDefs } from "./glowDefs";
 import { TUNING } from "./tuning";
@@ -253,7 +254,7 @@ function RailCar({ car, ys, badge, tag, bar, size, clip }: { car: Car; ys: numbe
       // Figma busStatusBar：停靠時標籤從藍點右緣伸出（軸心 +7），行駛時小圓點壓在膠囊上（軸心 −3.75），跟著藍條走
       const k = Math.min(1, p.dot);
       const y = bar ? (p.tail + p.head) / 2 : p.dotAt;
-      tagEl.current.style.transform = `translate(${-3.75 + 10.75 * k}px, ${y}px) translateY(-50%)`;
+      tagEl.current.style.transform = `translate(${-3.75 + (TAG_DOCK + 3.75) * k}px, ${y}px) translateY(-50%)`;
     }
     if (badgeEl.current) badgeEl.current.style.transform = `translateY(${p.dotAt}px)`;
     // 到站完成：外圈擴散一次（延遲 = 長出延遲 + 長出時間的 40%，和示範頁一致）

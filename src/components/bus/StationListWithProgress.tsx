@@ -5,7 +5,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Cars } from "./BusMarker";
-import { BusTypeIndicator } from "./BusTypeIndicator";
+import { BusTypeIndicator, TAG_DOCK, TAG_GAP, TAG_MAX_W } from "./BusTypeIndicator";
 import { ArrivalSlot, type Arrival } from "./ArrivalStatus";
 import { TUNING } from "./tuning";
 import { MARK_TEXT, marksOf, type BusSpot, type Mark } from "./realtime";
@@ -17,6 +17,10 @@ const STEP_GAP = 22; // 列間：10 + 分隔線 2 + 10
 const STEP = ROW + STEP_GAP; // 相鄰兩站中心的距離
 const RAIL_X = 15; // 軸線左緣（20px 站點置中於 x=17）
 const PAD = { x: 16, top: 20, bottom: 16 };
+const COL_GAP = 10; // 軸線欄和站名欄（分隔線的起點）之間
+const NAME_PAD = 8; // 站名比分隔線再內縮
+// 軸線欄的寬度：停靠時最寬的標籤右緣到站名剛好留 TAG_GAP（Figma 是 63，只放得下一台車的標籤）
+const RAIL_W = Math.ceil(RAIL_X + 2 + TAG_DOCK + TAG_MAX_W + TAG_GAP - COL_GAP - NAME_PAD);
 
 export type Departure = { big: string; small?: string; sr?: string; /** 末班已過、今日停駛：Figma No Service */ off?: boolean };
 
@@ -85,12 +89,12 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
                     ? { tone: "idle", ...time }
                     : null;
         return (
-          <li key={`${i}-${name}`} className="relative flex gap-2.5">
-            <div aria-hidden="true" className="relative w-[63px] shrink-0">
+          <li key={`${i}-${name}`} className="relative flex" style={{ gap: COL_GAP }}>
+            <div aria-hidden="true" className="relative shrink-0" style={{ width: RAIL_W }}>
               <StopDot mark={mark} className="absolute z-[1]" style={{ left: RAIL_X - 8, top: CENTER - 10 }} />
             </div>
             <div className="min-w-0 flex-1">
-              <div data-swap="row" className="flex items-center justify-between gap-1 py-1 ps-2" style={{ height: ROW }}>
+              <div data-swap="row" className="flex items-center justify-between gap-1 py-1" style={{ height: ROW, paddingInlineStart: NAME_PAD }}>
                 <span className="grid min-w-0 leading-[1.5]">
                   <span className="truncate text-base font-bold text-text-primary">{name}</span>
                   {i === turnIndex && <span className="sr-only">（折返站）</span>}

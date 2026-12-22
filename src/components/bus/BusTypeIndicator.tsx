@@ -8,6 +8,13 @@ import pairShape from "@/assets/bus/bus-pair-shape.svg";
 import pair1 from "@/assets/bus/bus-pair-1.svg";
 import pair2 from "@/assets/bus/bus-pair-2.svg";
 
+/** 三種標籤裡最寬的（3 台以上）：圓點 7.5＋短線 7.5＋膠囊 42.5。版面照這個寬度留位置，台數變了站名也不會移動 */
+export const TAG_MAX_W = 57.5;
+/** 停靠時標籤左緣離軸心多遠（從藍點裡伸出來） */
+export const TAG_DOCK = 7;
+/** 車的標示（公車標籤、台數）和站名之間至少留多少；所有把站名放在車右邊的版面都用這一個 */
+export const TAG_GAP = 10;
+
 export function BusTypeIndicator({ count = 1 }: { count?: number }) {
   return (
     <span aria-hidden="true" className="flex items-center">

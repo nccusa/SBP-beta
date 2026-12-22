@@ -1,4 +1,4 @@
-// Figma arrivalStatus（1:953）：站名右側的 115×45 膠囊
+// Figma arrivalStatus（1:953）：站名右側的 115×45 膠囊（比 360 窄的手機縮成 102，把寬度留給站名）
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Digits } from "./Digits";
@@ -81,7 +81,7 @@ export function ArrivalSlot({ value }: { value: Arrival | null }) {
   if (shown) last.current = shown;
   const v = last.current;
   return (
-    <span className="grid h-[45px] w-[115px] shrink-0 place-items-center">
+    <span className="grid h-[45px] w-[115px] max-[359px]:w-[102px] shrink-0 place-items-center">
       {/* 旁白讀現在的狀態，不等動畫 */}
       {value && (
         <span className="sr-only">
@@ -94,7 +94,7 @@ export function ArrivalSlot({ value }: { value: Arrival | null }) {
         <span
           aria-hidden="true"
           className={cn(
-            "grid h-[45px] w-[115px] origin-left place-items-center whitespace-nowrap rounded-[40px] border leading-[1.5]",
+            "grid h-[45px] w-[115px] max-[359px]:w-[102px] origin-left place-items-center whitespace-nowrap rounded-[40px] border leading-[1.5]",
             "transition-[opacity,transform,background-color] ease-out starting:scale-90 starting:opacity-0 motion-reduce:transition-none",
             TONE[v.tone],
             !shown && "scale-90 opacity-0",

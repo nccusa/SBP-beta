@@ -8,6 +8,7 @@ import type { Route } from "@/data";
 import { cn } from "@/lib/utils";
 import { ArrivalSlot, type Arrival } from "./ArrivalStatus";
 import { StopGlow, useCars } from "./BusMarker";
+import { TAG_GAP } from "./BusTypeIndicator";
 import { clipLoop, loopSpots, rowMarks, rowsOf, sideLoop, type Loop } from "./loop";
 import { FADE, SWAP_OUT } from "./motion";
 import { TUNING } from "./tuning";
@@ -53,7 +54,8 @@ const heading = (r: Route, node: number) => dirLabel(r, node < r.stops.length - 
 const STEP = 64; // 相鄰兩列的距離：列高 58 照 Figma，列間縮到 6，九站的 2 路才能一個畫面看完
 const PAD = { x: 16, top: 20, bottom: 16 };
 const RAIL = { left: 22, right: 84, corner: 22 };
-const NAME_X = 106;
+const BADGE = { x: 8, w: 16 }; // 台數圓牌：左緣離車的中心多遠、寬度（下方 LoopCar）
+const NAME_X = RAIL.right + BADGE.x + BADGE.w + TAG_GAP;
 
 function SideLoop({ r, departure, queue, cars, marks }: ViewProps) {
   const T = r.stops.length - 1;
@@ -334,7 +336,8 @@ function LoopCar({ car, loop, badge }: { car: Car; loop: Loop; T: number; badge:
         </span>
         {lastBadge.current > 1 && (
           <span
-            className={cn("absolute -top-5 left-2 grid min-w-4 place-items-center rounded-full bg-text-primary px-1 text-[10px] font-bold leading-4 text-surface transition-opacity duration-300 tnum", badge < 2 && "opacity-0")}
+            className={cn("absolute -top-5 grid min-w-4 place-items-center rounded-full bg-text-primary px-1 text-[10px] font-bold leading-4 text-surface transition-opacity duration-300 tnum", badge < 2 && "opacity-0")}
+            style={{ left: BADGE.x }}
           >
             {lastBadge.current}
           </span>
