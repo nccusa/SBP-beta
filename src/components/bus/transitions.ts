@@ -26,8 +26,10 @@ export const MOTION = {
   fold: { dur: 300, stagger: 24, fade: 160 },
   /** 切換平日、假日 */
   day: { dur: 340, fade: 200, rise: 12 },
-  /** 切換去程、返程：站名與車換掉，圓牌、路線軸不動 */
-  dir: { dur: 300, fade: 180, shift: 10 },
+  /** 切換去程、返程：站名與車往切換的方向滑換，圓牌、路線軸不動（dur、shift 是 Sami 2026-12-22 選的） */
+  dir: { dur: 550, fade: 330, shift: 12 },
+  /** 定位決定方向時，下面的區塊讓位 */
+  settle: { dur: 300 },
   /** 打開網站：站點本來就在，路線由上往下連起來；每條路線間隔 routes */
   intro: { dur: 460, routes: 60 },
   /** 介紹頁換卡 */
@@ -206,7 +208,7 @@ export function switchDir(change: () => void, forward: boolean) {
 /** 定位決定方向的那一刻：站數可能和預留的位置不同，下面的區塊用移的，不跳動 */
 export function settleDir(change: () => void) {
   if (prefersReducedMotion()) return flushSync(change);
-  relate(change, under, MOTION.dir.dur);
+  relate(change, under, MOTION.settle.dur);
 }
 
 // ── 打開網站的進場 ──
