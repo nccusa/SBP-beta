@@ -126,7 +126,7 @@ Figma 有、本版不做：我的動線（個人課表卡）、鬧鐘提醒、�
 
 ## 標誌
 
-網站標誌是藍底（#2663EC）白色公車：`src/assets/logo-buswhere.svg`（介紹頁）、`public/favicon.svg`、各尺寸 App 圖示與 `og-image.png`。換圖時把 HTML 與 manifest 裡的 `?v=` 加一。
+網站標誌是藍底（#2663EC）白色公車：`src/assets/logo-buswhere.svg`（介紹頁；檔案只放圖形，陰影由 CSS 加，不要用 SVG 濾鏡，iPhone 會出現鋸齒）、`public/favicon.svg`、各尺寸 App 圖示與 `og-image.png`。換圖時把 HTML 與 manifest 裡的 `?v=` 加一。
 
 頁尾放政大學生會標誌（`src/assets/nccusa-logo-light.png`），旁邊標「政大學生會／NCCUSA」。不使用政大校徽與校名標準字。
 

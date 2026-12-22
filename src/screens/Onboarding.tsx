@@ -29,8 +29,9 @@ export function Onboarding({ onDone }: Props) {
   const [step, setStep] = useState(() => Math.min(2, Math.max(0, (Number(new URLSearchParams(location.search).get("onboarding")) || 1) - 1)));
   const cards: { art: ReactNode; title: string; body: ReactNode }[] = [
     {
+      // 陰影用 CSS、不寫在 SVG 裡：iPhone Safari 會把 SVG 濾鏡畫成低解析點陣，圓角變鋸齒
       art: (
-        <img src={logo} alt="" width={148} height={148} className="motion-safe:animate-[ob-pop_.6s_cubic-bezier(.34,1.56,.64,1)_both]" />
+        <img src={logo} alt="" width={140} height={140} className="m-1 rounded-[12.5%] shadow-numo motion-safe:animate-[ob-pop_.6s_cubic-bezier(.34,1.56,.64,1)_both]" />
       ),
       title: "校車在哪裡？",
       body: (
