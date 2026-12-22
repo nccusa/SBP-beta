@@ -120,7 +120,7 @@ function GeoCard({ onGuide }: { onGuide: () => void }) {
       {on && <p className="text-xs">如果之前在瀏覽器按過「不允許」，要到瀏覽器的網站設定裡開啟位置權限。</p>}
       {GA_ID && (
         <p>
-          <Phr text="本站用 Google Analytics 統計瀏覽量：會使用 Cookie，並記錄看了哪些畫面、裝置類型與大概的地區；不含你的定位座標，也不用於廣告。" />
+          <Phr text="本站用 Google Analytics 統計瀏覽量：會使用 Cookie，並記錄看了哪些畫面、捲動與點連結等操作、裝置類型與大概的地區；不含你的定位座標，也不用於廣告。" />
         </p>
       )}
       <button type="button" onClick={onGuide} className="w-fit cursor-pointer text-sm font-medium text-text-primary underline underline-offset-4">
