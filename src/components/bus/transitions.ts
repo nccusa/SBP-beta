@@ -1,19 +1,40 @@
-// 試驗台的動畫本體：全部從外面量測、操作正式元件的 DOM，正式元件一行都沒改。
-// 共同規則：第一格＝原本的樣子、最後一格＝正式頁靜止時的樣子，播完就把自己加的東西拿乾淨。
+// 換頁、切換、展開這些「操作後的過渡」（2026-12-22 Sami 在試驗台看過後選定的 9 項，參數見 MOTION）。
+// 公車本身的三態動畫不在這裡（timeline.ts、tuning.ts）。
+//
+// 共同規則
+//   第一格＝原本的樣子，最後一格＝靜止時的樣子，播完把自己加的東西拿乾淨。
+//   隨時可以打斷：換目標時從頭接手，不鎖住操作。
+//   系統開了「減少動態效果」：全部直接切換，不播。
 import { flushSync } from "react-dom";
-import { CURVES, type Config, type Id, type Values } from "./registry";
+import { prefersReducedMotion } from "./motion";
 
-/** 目前的設定（由外殼傳進來） */
-export const lab: { cfg: Config; sel: Id; speed: number; on: boolean } = { cfg: {} as Config, sel: "nav", speed: 1, on: true };
-
-/** 這一項現在要不要生效：正在看的那一項一定生效，其他的看有沒有選「導入」 */
-export const active = (id: Id) => lab.on && (lab.sel === id || lab.cfg[id]?.decision === "yes");
-const P = (id: Id): Values => lab.cfg[id].p;
-const num = (id: Id, k: string) => Number(P(id)[k]);
-const ms = (v: number) => v / lab.speed;
-const ease = (id: Id) => CURVES[String(P(id).curve)] ?? CURVES.ios;
+const IOS = "cubic-bezier(.32,.72,0,1)";
+const IN_OUT = "cubic-bezier(.45,0,.55,1)";
+const SPRING = "cubic-bezier(.34,1.35,.64,1)";
 /** 透明度不用會超過 1 的曲線 */
 const FADE_EASE = "cubic-bezier(.3,0,.4,1)";
+
+/** 時間是 ms，距離是 px */
+export const MOTION = {
+  /** 進出路線頁：標題從列表移到頁首，內容位移 dist */
+  nav: { dur: 420, dist: 20, ease: IOS },
+  /** 按下去：縮小到 scale，放開彈回；路線列的箭頭前移 nudge */
+  press: { scale: 0.95, down: 90, up: 320, nudge: 4, ease: SPRING },
+  /** 倒數數字：變動的那一位滾動，dist 是字高的倍數 */
+  count: { dur: 380, dist: 0.7, ease: IOS },
+  /** 展開更早的班次：stagger 是每列間隔 */
+  fold: { dur: 340, stagger: 28, ease: IOS },
+  /** 切換平日、假日 */
+  day: { dur: 420, ease: IOS },
+  /** 切換去程、返程：dist 不能超過卡片內距 16，否則膠囊會滑出卡片 */
+  dir: { dur: 340, dist: 12, ease: IOS },
+  /** 打開網站的進場：每站間隔 stagger、每條路線間隔 routes，全部約 0.7 秒 */
+  intro: { dur: 320, stagger: 24, routes: 40, ease: IOS },
+  /** 介紹頁換卡 */
+  guide: { dur: 420, dist: 48, ease: IOS },
+  /** 標出離你最近的站：箭頭落下 drop */
+  here: { dur: 460, drop: 14, ease: SPRING },
+};
 
 const shown = (el: Element) => el.getClientRects().length > 0;
 const all = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => [...root.querySelectorAll<T>(sel)].filter(shown);
@@ -72,27 +93,19 @@ const inView = (el?: HTMLElement) => {
   return r.bottom > 0 && r.top < innerHeight;
 };
 
+/** 最後按下的元素 */
+let pressed: HTMLElement | null = null;
 export function navigate(from: string, to: string, change: () => void) {
-  if (!active("nav")) return flushSync(change);
+  if (prefersReducedMotion()) return flushSync(change);
   const back = to === "";
-  const d = ms(num("nav", "dur"));
-  const e = ease("nav");
-  const style = P("nav").style;
-  const dist = num("nav", "dist") * (back ? -1 : 1);
-  let css: string;
-  if (style === "push") {
-    css = `@keyframes lab-l{to{transform:translateX(-28%)}}@keyframes lab-r{from{transform:translateX(100%)}}
-@keyframes lab-l2{from{transform:translateX(-28%)}}@keyframes lab-r2{to{transform:translateX(100%)}}
-::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;animation:${d}ms ${e === CURVES.spring ? CURVES.ios : e} both}
-::view-transition-old(root){animation-name:${back ? "lab-r2" : "lab-l"};${back ? "z-index:1" : ""}}
-::view-transition-new(root){animation-name:${back ? "lab-l2" : "lab-r"}}`;
-  } else {
-    css = `@keyframes lab-out{to{opacity:0}}@keyframes lab-in{from{opacity:0}}@keyframes lab-up{from{transform:translateY(${dist}px)}}
-::view-transition-old(root){animation:lab-out ${d * 0.6}ms ${FADE_EASE} both}
-::view-transition-new(root){animation:lab-in ${d * 0.75}ms ${d * 0.1}ms ${FADE_EASE} both,lab-up ${d}ms ${e} both}
-::view-transition-group(lab-title){animation-duration:${d}ms;animation-timing-function:${e};z-index:2}
-::view-transition-old(lab-title),::view-transition-new(lab-title){height:100%;width:100%;animation-duration:${d * 0.6}ms}`;
-  }
+  const d = MOTION.nav.dur;
+  const e = MOTION.nav.ease;
+  const dist = MOTION.nav.dist * (back ? -1 : 1);
+  const css = `@keyframes vt-out{to{opacity:0}}@keyframes vt-in{from{opacity:0}}@keyframes vt-up{from{transform:translateY(${dist}px)}}
+::view-transition-old(root){animation:vt-out ${d * 0.6}ms ${FADE_EASE} both}
+::view-transition-new(root){animation:vt-in ${d * 0.75}ms ${d * 0.1}ms ${FADE_EASE} both,vt-up ${d}ms ${e} both}
+::view-transition-group(page-title){animation-duration:${d}ms;animation-timing-function:${e};z-index:2}
+::view-transition-old(page-title),::view-transition-new(page-title){height:100%;width:100%;animation-duration:${d * 0.6}ms}`;
   // 標題的外框要剛好包住字，才不會在縮放時被拉寬
   const h1 = () => all("header h1")[0];
   const hug = (el?: HTMLElement) => el && ((el.style.flex = "none"), (el.style.width = "fit-content"), (el.style.marginInlineEnd = "auto"));
@@ -101,14 +114,14 @@ export function navigate(from: string, to: string, change: () => void) {
     css,
     () => {
       unname();
-      if (style !== "title") return;
       if (back) {
         head = h1();
         hug(head);
-        name(head, "lab-title");
+        name(head, "page-title");
       } else {
         const t = rowTitle(to);
-        if (inView(t)) name(t, "lab-title");
+        // 只有按的就是那一列時標題才移過去；從圓牌、側邊欄進來只淡入
+        if (inView(t) && pressed?.contains(t)) name(t, "page-title");
       }
     },
     () => {
@@ -118,11 +131,11 @@ export function navigate(from: string, to: string, change: () => void) {
       if (!morph) return;
       if (back) {
         const t = rowTitle(from);
-        if (inView(t)) name(t, "lab-title");
+        if (inView(t)) name(t, "page-title");
       } else {
         head = h1();
         hug(head);
-        name(head, "lab-title");
+        name(head, "page-title");
       }
     },
     () => {
@@ -138,10 +151,10 @@ export function navigate(from: string, to: string, change: () => void) {
 
 /** 介紹頁結束、進首頁 */
 export function leaveGuide(change: () => void) {
-  if (!active("guide")) return flushSync(change);
-  const d = ms(num("guide", "dur"));
+  if (prefersReducedMotion()) return flushSync(change);
+  const d = MOTION.guide.dur;
   runVT(
-    `@keyframes lab-out{to{opacity:0}}@keyframes lab-in{from{opacity:0}}::view-transition-old(root){animation:lab-out ${d * 0.6}ms ${FADE_EASE} both}::view-transition-new(root){animation:lab-in ${d}ms ${d * 0.2}ms ${FADE_EASE} both}`,
+    `@keyframes vt-out{to{opacity:0}}@keyframes vt-in{from{opacity:0}}::view-transition-old(root){animation:vt-out ${d * 0.6}ms ${FADE_EASE} both}::view-transition-new(root){animation:vt-in ${d}ms ${d * 0.2}ms ${FADE_EASE} both}`,
     unname,
     () => flushSync(change),
     unname,
@@ -151,28 +164,25 @@ export function leaveGuide(change: () => void) {
 // ── 平日、假日 ──
 
 export function switchDay(change: () => void) {
-  if (!active("day")) return flushSync(change);
-  const d = ms(num("day", "dur"));
-  const e = ease("day");
-  const move = P("day").style === "move";
+  if (prefersReducedMotion()) return flushSync(change);
+  const d = MOTION.day.dur;
+  const e = MOTION.day.ease;
   // 同一張卡片前後用同一個名字（路線卡用標題文字認，平日與假日的 id 不同）
   const tag = () => {
     unname();
-    const main = all("main")[0];
-    if (!move) return name(main?.lastElementChild as HTMLElement, "lab-list");
     all("main .numo-card").forEach((c, i) => {
       const t = c.querySelector("h2,h3")?.textContent?.trim() ?? `x${i}`;
       const key = [...t].map((ch) => ch.codePointAt(0)!.toString(36)).join("");
-      name(c, `lab-${key}`);
+      name(c, `vt-${key}`);
     });
   };
   runVT(
     `:root{view-transition-name:none}::view-transition{background:none}
-@keyframes lab-gone{to{opacity:0;transform:scale(.97)}}@keyframes lab-come{from{opacity:0;transform:scale(.97)}}
+@keyframes vt-gone{to{opacity:0;transform:scale(.97)}}@keyframes vt-come{from{opacity:0;transform:scale(.97)}}
 ::view-transition-group(*){animation-duration:${d}ms;animation-timing-function:${e}}
 ::view-transition-old(*),::view-transition-new(*){animation-duration:${d * 0.45}ms;animation-timing-function:${FADE_EASE}}
-::view-transition-old(*):only-child{animation:lab-gone ${d * 0.5}ms ${FADE_EASE} both}
-::view-transition-new(*):only-child{animation:lab-come ${d * 0.6}ms ${d * 0.4}ms ${FADE_EASE} both}`,
+::view-transition-old(*):only-child{animation:vt-gone ${d * 0.5}ms ${FADE_EASE} both}
+::view-transition-new(*):only-child{animation:vt-come ${d * 0.6}ms ${d * 0.4}ms ${FADE_EASE} both}`,
     tag,
     () => {
       flushSync(change);
@@ -187,17 +197,18 @@ export function switchDay(change: () => void) {
 export const PRESSABLE = 'a[href],button,[role="radio"],summary';
 const held = new Map<HTMLElement, Animation[]>();
 const spec = (el: HTMLElement) => {
-  const s = num("press", "scale") / 100;
+  const s = MOTION.press.scale;
   // 整列寬的元素縮放幅度減半，不然兩端會移動太多
   return el.offsetWidth > 200 ? 1 - (1 - s) / 2 : s;
 };
 export function pressDown(el: HTMLElement) {
-  if (!active("press") || held.has(el)) return;
+  pressed = el;
+  if (prefersReducedMotion() || held.has(el)) return;
   // 切換器只縮字，選取塊不動
-  const o = { duration: ms(num("press", "down")), easing: "ease-out", fill: "forwards" as const };
+  const o = { duration: MOTION.press.down, easing: "ease-out", fill: "forwards" as const };
   const list = [el.animate({ transform: `scale(${spec(el)})` }, o)];
   const arrow = el.querySelector<HTMLElement>(":scope > img:last-child");
-  if (arrow) list.push(arrow.animate({ transform: `translateX(${num("press", "nudge")}px)` }, o));
+  if (arrow) list.push(arrow.animate({ transform: `translateX(${MOTION.press.nudge}px)` }, o));
   held.set(el, list);
 }
 export function pressUp() {
@@ -207,7 +218,7 @@ export function pressUp() {
       const t = (a.effect as KeyframeEffect).target as HTMLElement;
       const from = getComputedStyle(t).transform;
       a.cancel();
-      t.animate([{ transform: from }, { transform: "none" }], { duration: ms(num("press", "up")), easing: ease("press") });
+      t.animate([{ transform: from }, { transform: "none" }], { duration: MOTION.press.up, easing: MOTION.press.ease });
     }
   }
 }
@@ -233,14 +244,16 @@ function glyphs(el: HTMLElement): Glyph[] {
 }
 const counters = () => all(".tnum").filter((el) => !el.closest(".sr-only,.swap-out,li .flex-wrap") && !el.querySelector(".tnum") && /\d/.test(el.textContent ?? "") && inView(el));
 
+/** 正在滾動的：下一次更新前先收掉，否則會量到透明的字 */
+const rolling = new Set<() => void>();
 /** 時間往前走時的數字：只滾有變的那幾位 */
 export function countTo(change: () => void) {
-  if (!active("count")) return flushSync(change);
+  if (prefersReducedMotion()) return flushSync(change);
+  for (const stop of rolling) stop();
   const old = new Map(counters().map((el) => [el, { text: el.textContent, g: glyphs(el) }]));
   flushSync(change);
-  const d = ms(num("count", "dur"));
-  const e = ease("count");
-  const roll = P("count").style === "roll";
+  const d = MOTION.count.dur;
+  const e = MOTION.count.ease;
   for (const [el, o] of old) {
     if (!el.isConnected || el.textContent === o.text || !shown(el)) continue;
     const g = glyphs(el);
@@ -265,12 +278,12 @@ export function countTo(change: () => void) {
     const fadeOpt = { duration: d * 0.6, easing: FADE_EASE, fill: "both" as const };
     const outs = (x: Glyph) => {
       const s = put(x);
-      if (roll && sameUnit) s.animate({ transform: ["none", `translateY(${(-x.h * num("count", "dist")) / 100}px)`] }, opt);
+      if (sameUnit) s.animate({ transform: ["none", `translateY(${-x.h * MOTION.count.dist}px)`] }, opt);
       s.animate({ opacity: [1, 0] }, fadeOpt);
     };
     const ins = (x: Glyph) => {
       const s = put(x);
-      if (roll && sameUnit) s.animate({ transform: [`translateY(${(x.h * num("count", "dist")) / 100}px)`, "none"] }, opt);
+      if (sameUnit) s.animate({ transform: [`translateY(${x.h * MOTION.count.dist}px)`, "none"] }, opt);
       s.animate({ opacity: [0, 1] }, { ...fadeOpt, delay: d * 0.15 });
     };
     const keep = (a: Glyph, b: Glyph) => {
@@ -297,11 +310,13 @@ export function countTo(change: () => void) {
     const hide = el.animate({ color: ["transparent", "transparent"] }, { duration: d * 1.02 });
     const kids = [...el.querySelectorAll<HTMLElement>("*")].map((k) => k.animate({ color: ["transparent", "transparent"] }, { duration: d * 1.02 }));
     const done = () => {
+      rolling.delete(done);
       layer.remove();
+      hide.cancel();
       kids.forEach((k) => k.cancel());
     };
+    rolling.add(done);
     hide.onfinish = done;
-    hide.oncancel = done;
   }
 }
 
@@ -312,11 +327,11 @@ const folding = new WeakMap<HTMLDetailsElement, { open: boolean; a: Animation }>
 export function toggleFold(summary: HTMLElement): boolean {
   const box = summary.closest("details");
   const body = summary.nextElementSibling as HTMLElement | null;
-  if (!box || !body || !active("fold")) return false;
+  if (!box || !body || prefersReducedMotion()) return false;
   const run = folding.get(box);
   const opening = run ? !run.open : !box.open;
-  const d = ms(num("fold", "dur"));
-  const e = ease("fold");
+  const d = MOTION.fold.dur;
+  const e = MOTION.fold.ease;
   // 播到一半再按：從目前的高度往回走
   const from = run ? body.getBoundingClientRect().height : opening ? 0 : body.offsetHeight;
   const fromM = run ? getComputedStyle(body).marginTop : opening ? "0px" : getComputedStyle(body).marginTop;
@@ -333,12 +348,12 @@ export function toggleFold(summary: HTMLElement): boolean {
       { height: `${from}px`, marginTop: fromM },
       { height: `${opening ? full : 0}px`, marginTop: opening ? m : "0px" },
     ],
-    { duration: d, easing: e === CURVES.spring ? CURVES.ios : e, fill: "both" },
+    { duration: d, easing: e, fill: "both" },
   );
   folding.set(box, { open: opening, a });
   if (opening && !run) {
     [...body.children].forEach((c, i) =>
-      c.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: d * 0.8, delay: ms(i * num("fold", "stagger")), easing: "ease-out", fill: "backwards" }),
+      c.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: d * 0.8, delay: i * MOTION.fold.stagger, easing: "ease-out", fill: "backwards" }),
     );
   }
   a.onfinish = () => {
@@ -374,12 +389,12 @@ function ghost(el: HTMLElement): HTMLElement {
 const page = () => all('main [role="group"] > .numo-card')[0];
 export function switchDir(change: () => void, forward: boolean) {
   const card = page();
-  if (!active("dir") || !card) return flushSync(change);
+  if (prefersReducedMotion() || !card) return flushSync(change);
   const h0 = card.offsetHeight;
-  const olds = [...card.children].filter((c) => !c.hasAttribute("data-lab-ghost")).map((c) => {
+  const olds = [...card.children].filter((c) => !c.hasAttribute("data-ghost")).map((c) => {
     const el = c as HTMLElement;
     const g = ghost(el);
-    g.dataset.labGhost = "";
+    g.dataset.ghost = "";
     g.style.position = "absolute";
     g.style.left = `${el.getBoundingClientRect().left - card.getBoundingClientRect().left}px`;
     g.style.width = `${el.offsetWidth}px`;
@@ -387,13 +402,13 @@ export function switchDir(change: () => void, forward: boolean) {
     g.style.margin = "0";
     return g;
   });
-  card.querySelectorAll(":scope > [data-lab-ghost]").forEach((x) => x.remove());
+  card.querySelectorAll(":scope > [data-ghost]").forEach((x) => x.remove());
   flushSync(change);
   const next = page();
   if (!next || next === card) return;
-  const d = ms(num("dir", "dur"));
-  const e = ease("dir");
-  const dist = P("dir").style === "slide" ? num("dir", "dist") * (forward ? 1 : -1) : 0;
+  const d = MOTION.dir.dur;
+  const e = MOTION.dir.ease;
+  const dist = MOTION.dir.dist * (forward ? 1 : -1);
   const h1 = next.offsetHeight;
   const news = [...next.children] as HTMLElement[];
   const pos = next.style.position;
@@ -409,7 +424,7 @@ export function switchDir(change: () => void, forward: boolean) {
   }
   // 站數不同：卡片高度跟著變，多出來的內容只在卡片裡面出現
   const tall = Math.max(h0, h1);
-  const box = next.animate({ height: [`${h0}px`, `${h1}px`] }, { duration: d, easing: e === CURVES.spring ? CURVES.ios : e });
+  const box = next.animate({ height: [`${h0}px`, `${h1}px`] }, { duration: d, easing: e });
   if (h0 !== h1) {
     const cut = [...news, ...olds];
     for (const c of cut) {
@@ -417,7 +432,7 @@ export function switchDir(change: () => void, forward: boolean) {
       const h = c.offsetHeight;
       const at = (H: number) => `inset(-20px -20px ${Math.max(top + h - H, -20)}px -20px)`;
       if (top + h <= Math.min(h0, h1)) continue;
-      c.animate({ clipPath: [at(Math.min(h0, tall)), at(Math.min(h1, tall))] }, { duration: d, easing: e === CURVES.spring ? CURVES.ios : e, fill: "backwards" });
+      c.animate({ clipPath: [at(Math.min(h0, tall)), at(Math.min(h1, tall))] }, { duration: d, easing: e, fill: "backwards" });
     }
   }
   const done = () => {
@@ -431,16 +446,10 @@ export function switchDir(change: () => void, forward: boolean) {
 // ── 打開網站的進場 ──
 
 export function intro() {
-  if (!active("intro")) return;
-  const d = ms(num("intro", "dur"));
-  const e = ease("intro");
-  const gap = ms(num("intro", "stagger"));
-  if (P("intro").style === "rise") {
-    all("header, main [role=radiogroup], main .numo-card, main h2").forEach((el, i) =>
-      el.animate([{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], { duration: d, delay: i * gap * 2, easing: e, fill: "backwards" }),
-    );
-    return;
-  }
+  if (prefersReducedMotion()) return;
+  const d = MOTION.intro.dur;
+  const e = MOTION.intro.ease;
+  const gap = MOTION.intro.stagger;
   const card = page();
   if (!card) return;
   const chart = card.lastElementChild as HTMLElement;
@@ -450,17 +459,17 @@ export function intro() {
   );
   // 圓牌與倒數
   [...(card.firstElementChild?.children ?? [])].slice(1).forEach((el, k) =>
-    el.animate([{ opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "none" }], { duration: d, delay: k * ms(num("intro", "routes")), easing: e, fill: "backwards" }),
+    el.animate([{ opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "none" }], { duration: d, delay: k * MOTION.intro.routes, easing: e, fill: "backwards" }),
   );
   [...chart.querySelectorAll<HTMLElement>(":scope > div[aria-hidden]")].forEach((col, k) => {
     const rail = col.firstElementChild as HTMLElement;
-    const base = (k + 1) * ms(num("intro", "routes"));
+    const base = (k + 1) * MOTION.intro.routes;
     const [track, ...rest] = [...rail.children] as HTMLElement[];
-    const dots = rest.filter((x) => x.style.width === "14px");
-    const cars = rest.filter((x) => x.style.width !== "14px");
+    const dots = rest.filter((x) => x.hasAttribute("data-dot"));
+    const cars = rest.filter((x) => !x.hasAttribute("data-dot"));
     const span = d + (dots.length - 1) * gap;
     track.style.transformOrigin = "top";
-    const t = track.animate({ transform: ["scaleY(0)", "none"] }, { duration: span, delay: base, easing: CURVES.inOut, fill: "backwards" });
+    const t = track.animate({ transform: ["scaleY(0)", "none"] }, { duration: span, delay: base, easing: IN_OUT, fill: "backwards" });
     t.onfinish = () => (track.style.transformOrigin = "");
     dots.forEach((dot, i) =>
       dot.animate([{ opacity: 0, transform: "scale(0)" }, { opacity: 1, offset: 0.4 }, { opacity: 1, transform: "none" }], { duration: d * 0.7, delay: base + i * gap + d * 0.2, easing: e, fill: "backwards" }),
@@ -474,7 +483,7 @@ export function intro() {
 const guideCard = () => document.querySelector<HTMLElement>('main[aria-labelledby="ob-title"] > div:nth-child(2)');
 export function guideStep(change: () => void) {
   const old = guideCard();
-  if (!active("guide") || !old) return flushSync(change);
+  if (prefersReducedMotion() || !old) return flushSync(change);
   const r = old.getBoundingClientRect();
   const g = ghost(old);
   flushSync(change);
@@ -485,9 +494,9 @@ export function guideStep(change: () => void) {
   g.style.cssText += `;position:absolute;left:${r.left + scrollX}px;top:${r.top + scrollY}px;width:${r.width}px;height:${r.height}px;animation:none;pointer-events:none`;
   g.querySelectorAll<HTMLElement>("*").forEach((x) => (x.style.animation = "none"));
   document.body.append(g);
-  const d = ms(num("guide", "dur"));
-  const dist = num("guide", "dist");
-  const o = { duration: d, easing: ease("guide"), fill: "both" as const };
+  const d = MOTION.guide.dur;
+  const dist = MOTION.guide.dist;
+  const o = { duration: d, easing: MOTION.guide.ease, fill: "both" as const };
   g.animate({ transform: ["none", `translateX(${-dist}px)`] }, o).onfinish = () => g.remove();
   g.animate({ opacity: [1, 0] }, { duration: d * 0.35, easing: FADE_EASE, fill: "both" });
   next.animate({ transform: [`translateX(${dist}px)`, "none"] }, { ...o, fill: "none" });
@@ -497,53 +506,23 @@ export function guideStep(change: () => void) {
 // ── 離你最近的站 ──
 
 export function markHere() {
-  if (!active("here")) return;
-  const d = ms(num("here", "dur"));
+  if (prefersReducedMotion()) return;
+  const d = MOTION.here.dur;
   for (const pill of all("main ol li span.bg-primary-pale[aria-hidden]")) {
     const arrow = pill.nextElementSibling as Element | null;
     const w = pill.offsetWidth;
     const h = pill.offsetHeight;
     // 用寬度展開，兩端一直是正圓，陰影也完整
     pill.style.insetInlineEnd = "auto";
-    const a = pill.animate({ width: [`${h}px`, `${w}px`] }, { duration: d, delay: d * 0.25, easing: ease("here"), fill: "both" });
+    const a = pill.animate({ width: [`${h}px`, `${w}px`] }, { duration: d, delay: d * 0.25, easing: MOTION.here.ease, fill: "both" });
     pill.animate({ opacity: [0, 1] }, { duration: d * 0.35, easing: FADE_EASE, fill: "both" });
     a.onfinish = () => {
       pill.style.insetInlineEnd = "";
       a.cancel();
     };
-    arrow?.animate({ transform: [`translateY(${-num("here", "drop")}px)`, "none"] }, { duration: d * 0.8, easing: ease("here") });
+    arrow?.animate({ transform: [`translateY(${-MOTION.here.drop}px)`, "none"] }, { duration: d * 0.8, easing: MOTION.here.ease });
     arrow?.animate({ opacity: [0, 1] }, { duration: d * 0.3, easing: "ease-out" });
   }
 }
 
-// ── 抓不到位置的提示 ──
 
-const NOTICE = 'main [role="status"] > .numo-card';
-export function notice(change: () => void) {
-  if (!active("notice")) return flushSync(change);
-  const d = ms(num("notice", "dur"));
-  const e = ease("notice");
-  const blocks = () => {
-    const main = all("main")[0];
-    const flat = [...(main?.children ?? [])].flatMap((c) => (c.matches("div") && !c.matches(".numo-card,[role]") ? [...c.children] : [c]));
-    return [...flat, ...all("footer")].filter((x): x is HTMLElement => x instanceof HTMLElement && shown(x) && !x.matches('[role="status"]'));
-  };
-  const before = new Map(blocks().map((b) => [b, b.getBoundingClientRect().top]));
-  const old = all(NOTICE)[0];
-  const r = old?.getBoundingClientRect();
-  const g = old && ghost(old);
-  flushSync(change);
-  const now = all(NOTICE)[0];
-  for (const b of blocks()) {
-    const y = before.get(b);
-    if (y === undefined) continue;
-    const dy = y - b.getBoundingClientRect().top;
-    if (Math.abs(dy) > 0.5) b.animate({ transform: [`translateY(${dy}px)`, "none"] }, { duration: d, easing: e, delay: old && !now ? d * 0.25 : 0, fill: "backwards" });
-  }
-  if (now && !old) now.animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { duration: d * 0.6, delay: d * 0.4, easing: "ease-out", fill: "backwards" });
-  if (g && r && !now) {
-    g.style.cssText += `;position:absolute;left:${r.left + scrollX}px;top:${r.top + scrollY}px;width:${r.width}px;pointer-events:none`;
-    document.body.append(g);
-    g.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(.97)" }], { duration: d * 0.35, easing: FADE_EASE, fill: "both" }).onfinish = () => g.remove();
-  }
-}

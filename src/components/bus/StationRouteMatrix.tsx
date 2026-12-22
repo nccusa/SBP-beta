@@ -4,7 +4,7 @@
 //
 // 版面：CSS grid 只用來定位（每列等高 ROW）；每條路線的軸線與標示畫在一個絕對定位的覆蓋層，
 // 用 gridColumn／gridRow 對齊到那條軸。旁白讀的是站點清單，每站列出各路線狀態（sr-only），覆蓋層對旁白隱藏。
-import type { CSSProperties } from "react";
+import { useLayoutEffect, type CSSProperties } from "react";
 import type { Dir, Route } from "@/data";
 import type { Computed } from "@/logic";
 import type { Vehicles } from "./vehicles";
@@ -14,6 +14,7 @@ import { routeHref, routeStatus } from "./model";
 import { RouteBadge } from "./RouteBadge";
 import { Cars } from "./BusMarker";
 import { RoutePages } from "./RoutePages";
+import { markHere } from "./transitions";
 import { EXIT_MS } from "./motion";
 import { TUNING } from "./tuning";
 
@@ -42,6 +43,10 @@ type Props = {
 
 export function StationRouteMatrix({ routes, stations, dir, vehicles, known, now, here, onDir }: Props) {
   const grid: CSSProperties = { gridTemplateColumns: `minmax(0,1fr) repeat(${routes.length}, ${COL}px)` };
+  // 定位比畫面晚到，標示出現時才看得出是剛找到的
+  useLayoutEffect(() => {
+    if (here) markHere();
+  }, [here]);
   // 路線圓牌：放在各自軸線的頂端，點了看該路線詳細。兩個方向共用同一組，每一張卡都有一份
   const badges = (d: Dir) => (
     <div className="grid px-3 pb-2" style={grid}>
@@ -173,7 +178,7 @@ function StationDot({ top, mark }: { top: number; mark?: Mark }) {
   // 和路線頁、示範頁同一種畫法：不透明灰點＋不透明淡綠圓整顆淡入淡出；灰點蓋住綠線端點
   const pale = mark === "soon";
   return (
-    <span className="absolute left-1/2 z-[1]" style={{ top: top - DOT / 2, width: DOT, height: DOT, marginLeft: -DOT / 2 }}>
+    <span data-dot className="absolute left-1/2 z-[1]" style={{ top: top - DOT / 2, width: DOT, height: DOT, marginLeft: -DOT / 2 }}>
       <span className="absolute inset-0 rounded-full bg-surface shadow-dimple" />
       <span
         className="absolute inset-0 rounded-full stop-pale transition-opacity motion-reduce:transition-none"

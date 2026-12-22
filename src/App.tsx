@@ -3,9 +3,11 @@
 //   首頁（站點路線圖）→ #route-1／2／3（路線頁）→ #info（班表與規定）
 //   舊網址：#routes、#stations 回首頁；#ride 到班表與規定的乘車規定；#route-2-WK 到 2 路
 // 第一次打開先顯示介紹（Onboarding）。
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { fmt } from "./logic";
 import { ROUTE_NOS } from "./components/bus/model";
+import { PRESSABLE, intro, leaveGuide, navigate, pressDown, pressUp } from "./components/bus/transitions";
 import { SideRail, type RailPage } from "./components/bus/SideRail";
 import { NO_VEHICLES } from "./components/bus/vehicles";
 import { TestPanel } from "./TestPanel";
@@ -42,32 +44,58 @@ function useHash() {
   const [hash, setHash] = useState(() => location.hash.slice(1));
   // 這次開啟頁面後有沒有在站內換過畫面；有的話「返回」用瀏覽器上一頁，否則直接回首頁
   const moved = useRef(false);
-  useEffect(() => {
-    const on = () => {
-      moved.current = true;
-      setHash(location.hash.slice(1));
-    };
-    addEventListener("hashchange", on);
-    return () => removeEventListener("hashchange", on);
+  const shown = useRef(hash);
+  // 離開首頁時捲到哪裡；返回時回到原位，點過的那一列才在原本的地方
+  const homeYRef = useRef(0);
+  // iOS 側滑返回時瀏覽器自己已經演過一次換頁，不再疊一次
+  const swiped = useRef(false);
+  const sync = useCallback(() => {
+    const to = location.hash.slice(1);
+    const from = shown.current;
+    if (to === from) return;
+    moved.current = true;
+    shown.current = to;
+    if (from === "") homeYRef.current = scrollY;
+    const change = () => flushSync(() => setHash(to));
+    if (swiped.current) change();
+    else navigate(from, to, change);
+    swiped.current = false;
   }, []);
+  useEffect(() => {
+    // 捲動位置自己管：瀏覽器會在換畫面之前就先捲，舊畫面會跳一下
+    history.scrollRestoration = "manual";
+    const pop = (e: PopStateEvent) => {
+      swiped.current = !!(e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition;
+    };
+    addEventListener("popstate", pop);
+    addEventListener("hashchange", sync);
+    return () => {
+      removeEventListener("popstate", pop);
+      removeEventListener("hashchange", sync);
+    };
+  }, [sync]);
   const back = () => {
     if (moved.current && history.length > 1) history.back();
-    else location.hash = "";
+    else {
+      history.pushState(null, "", location.pathname + location.search);
+      sync();
+    }
   };
-  return { hash, back };
+  return { hash, back, homeYRef };
 }
 
 export default function App() {
   const [override, setOverride] = useState<Override>(INITIAL_OVERRIDE);
   const { now, isWeekend, computed, live, vehicles, etas } = useBuses(override);
-  const { hash, back } = useHash();
+  const { hash, back, homeYRef } = useHash();
   const wide = useWide();
   const [infoMode, setInfoMode] = useState<Mode | null>(null);
   const [guide, setGuide] = useState(SHOW_ONBOARDING);
   const closeGuide = (geo?: "on" | "off") => {
     markOnboardingSeen();
     if (geo) setGeoPref(geo);
-    setGuide(false);
+    homeYRef.current = 0;
+    leaveGuide(() => flushSync(() => setGuide(false)));
     // 看完就把 ?onboarding 測試參數拿掉，重新整理不會再出現
     const u = new URL(location.href);
     if (u.searchParams.has("onboarding")) {
@@ -81,11 +109,32 @@ export default function App() {
   const routeNo = /^route-(\d+)/.exec(hash)?.[1];
   const validRoute = routeNo && ROUTE_NOS.includes(routeNo) ? routeNo : undefined;
   const page: RailPage = validRoute ? `route-${validRoute}` : hash === "info" || hash === "ride" ? "info" : "home";
-  // 換畫面時回到頂端
+  // 換畫面時回到頂端；回首頁則回到離開時的位置
   const screenKey = `${page}|${guide}`;
   useLayoutEffect(() => {
-    scrollTo(0, 0);
+    scrollTo(0, page === "home" && !guide ? homeYRef.current : 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screenKey]);
+  // 進場只在打開網站、而且先看到首頁時播一次
+  useLayoutEffect(() => {
+    if (page === "home" && !guide) intro();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // 按下去的回饋：全站的按鈕、連結共用一組監聽
+  useEffect(() => {
+    const down = (e: PointerEvent) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>(PRESSABLE);
+      if (el) pressDown(el);
+    };
+    addEventListener("pointerdown", down);
+    addEventListener("pointerup", pressUp);
+    addEventListener("pointercancel", pressUp);
+    return () => {
+      removeEventListener("pointerdown", down);
+      removeEventListener("pointerup", pressUp);
+      removeEventListener("pointercancel", pressUp);
+    };
+  }, []);
 
   const testSlot = TEST_MODE || override.on ? (
     <div className="px-4 pt-4">

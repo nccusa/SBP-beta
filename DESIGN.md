@@ -86,6 +86,10 @@ Figma 有、本版不做：我的動線（個人課表卡）、鬧鐘提醒、�
 - 隨時能被打斷，從當下接著走，不鎖操作。
 - 時間與曲線只在 `motion.ts` 定義。各事件的動畫見 [docs/bus-position-logic.md](docs/bus-position-logic.md) 第 8 節。
 
+## 操作過渡
+
+換頁、切換、展開等 9 項過渡都在 `src/components/bus/transitions.ts`，參數集中在 `MOTION`。系統開啟「減少動態效果」時一律直接切換；不支援 View Transitions 的瀏覽器，換頁與平日假日直接切換。
+
 ## 環線路線圖（測試中，`loop.html`）
 
 一條路線畫成一圈，去程、返程同時看得到。只有環線本身（`LoopMap.tsx`、計算在 `loop.ts`）是新的，其餘都用既有元件：

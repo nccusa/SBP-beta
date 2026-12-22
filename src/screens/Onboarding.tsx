@@ -8,6 +8,7 @@ import { StopGlow } from "@/components/bus/BusMarker";
 import { StationRouteMatrix } from "@/components/bus/StationRouteMatrix";
 import { buildVehicles } from "@/components/bus/vehicles";
 import { FADE, TRAVEL } from "@/components/bus/motion";
+import { guideStep } from "@/components/bus/transitions";
 import { BUS_DATA } from "@/data";
 import { DOWN_STOPS } from "@/geo";
 import type { Computed } from "@/logic";
@@ -84,7 +85,7 @@ export function Onboarding({ onDone }: Props) {
     >
       <div className="flex h-10 shrink-0 justify-end">
         {!last && (
-          <button type="button" className="cursor-pointer px-2 text-sm font-medium text-text-secondary" onClick={() => setStep(cards.length - 1)}>
+          <button type="button" className="cursor-pointer px-2 text-sm font-medium text-text-secondary" onClick={() => guideStep(() => setStep(cards.length - 1))}>
             略過
           </button>
         )}
@@ -117,7 +118,7 @@ export function Onboarding({ onDone }: Props) {
             </button>
           </>
         ) : (
-          <button type="button" className={primary} onClick={() => setStep(step + 1)}>
+          <button type="button" className={primary} onClick={() => guideStep(() => setStep(step + 1))}>
             下一步
           </button>
         )}

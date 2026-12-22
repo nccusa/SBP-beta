@@ -12,6 +12,7 @@ import { BusRouteInfo } from "@/components/bus/BusRouteInfo";
 import { RouteBadge } from "@/components/bus/RouteBadge";
 import { RoutePages } from "@/components/bus/RoutePages";
 import { StationListWithProgress, listHeight } from "@/components/bus/StationListWithProgress";
+import { countTo, switchDir } from "@/components/bus/transitions";
 import { routeOn, routeStatus } from "@/components/bus/model";
 import { dirLabel, routeTitle, stopsOf } from "@/components/bus/realtime";
 import { busyDirs, type RouteVehicles } from "@/components/bus/vehicles";
@@ -121,7 +122,7 @@ function useTaipeiSec(testMins?: number) {
   const [sec, setSec] = useState(taipeiSec);
   useEffect(() => {
     if (testMins !== undefined) return;
-    const sync = () => setSec(taipeiSec());
+    const sync = () => countTo(() => setSec(taipeiSec()));
     const id = setInterval(sync, 5_000);
     document.addEventListener("visibilitychange", sync);
     return () => {
@@ -172,7 +173,7 @@ function Live({ today: { r, c }, now, v, etas, testMins, status }: { today: { r:
       <RoutePages
         slides={[slide("up"), slide("down")]}
         value={dir}
-        onChange={(d) => setPicked({ dir: d as Dir, auto: false })}
+        onChange={(d) => switchDir(() => setPicked({ dir: d as Dir, auto: false }), d === "down")}
         busyText="這個方向有車"
         instant={!picked || picked.auto}
         flush
