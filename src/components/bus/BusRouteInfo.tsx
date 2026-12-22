@@ -56,7 +56,8 @@ function StopsMap({ r }: { r: Info }) {
               const hi = Math.max(...idx);
               return (
                 <span key={n} className="relative" style={{ height: H }}>
-                  {i >= lo && i < hi && <span className="absolute left-1/2 top-1/2 w-1 -translate-x-1/2 rounded-full bg-surface shadow-dimple" style={{ height: H }} />}
+                  {/* 軌道從頭到尾只畫一條：逐站分段畫的話，不停的站沒有圓點蓋住，會露出兩段的圓頭 */}
+                  {i === lo && <span className="absolute left-1/2 top-1/2 w-1 -translate-x-1/2 rounded-full bg-surface shadow-dimple" style={{ height: (hi - lo) * H }} />}
                   {list.includes(s) && <span className="absolute left-1/2 top-1/2 z-[1] size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-surface shadow-dimple" />}
                 </span>
               );
