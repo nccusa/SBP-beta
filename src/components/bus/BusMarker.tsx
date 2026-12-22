@@ -104,14 +104,12 @@ type CarsProps = {
   known: boolean;
   /** 掛在車旁的標籤（路線頁的公車圖示，Figma busTypeIndicator），n 是同一位置的台數；不給就用右上角的數字 */
   tag?: (n: number) => ReactNode;
-  /** 照 Figma realtimeBusState 畫：停靠是穿過站點的藍短條、行駛是路段中間的藍膠囊（路線頁用）；不給就是描線 */
-  bar?: boolean;
   /** 停靠藍點的直徑（路線頁照 Figma 是 20，首頁路線圖 16） */
   dot?: number;
 };
 
 /** 一條路線軸上所有的車 */
-export function Cars({ spots, ys, known, tag, bar, dot = GLOW }: CarsProps) {
+export function Cars({ spots, ys, known, tag, dot = GLOW }: CarsProps) {
   const cars = useCars(spots, ys.length - 1, known);
   const seen = new Set<number>();
   return cars.map((c) => {
@@ -119,7 +117,7 @@ export function Cars({ spots, ys, known, tag, bar, dot = GLOW }: CarsProps) {
     const p = progressOf(c);
     const n = c.exit || seen.has(p) ? 0 : cars.filter((o) => !o.exit && progressOf(o) === p).length;
     if (!c.exit) seen.add(p);
-    return <RailCar key={c.key} car={c} ys={ys} bar={bar} clip={bar ? clipOf(trimOf(c, cars, ys), c.at, ys.length - 1) : undefined} size={dot} badge={n > 1 && !tag ? n : 0} tag={n > 0 ? tag?.(n) : null} />;
+    return <RailCar key={c.key} car={c} ys={ys} trim={trimOf(c, cars, ys)} size={dot} badge={n > 1 && !tag ? n : 0} tag={n > 0 ? tag?.(n) : null} />;
   });
 }
 
@@ -127,19 +125,13 @@ export function Cars({ spots, ys, known, tag, bar, dot = GLOW }: CarsProps) {
 type Trim = { up: boolean; down: boolean };
 
 /**
- * 首頁站距只有 52px，停靠短條（半截 18）和隔壁路段的行駛膠囊（17）會疊住，交界處看得到接縫。
- * 這時只留膠囊；站距夠大（路線頁）就不用收。
+ * 首頁站距只有 52px，停靠短條的半截（17）和隔壁路段行駛中的藍條會疊住，交界處看得到接縫。
+ * 這時只留行駛中的；站距夠大（路線頁）就不用收。
  */
 function trimOf(c: Car, cars: Car[], ys: number[]): Trim {
   if (c.exit || !c.onStop) return { up: false, down: false };
-  const busy = (from: number) => from >= 0 && from + 1 < ys.length && (ys[from + 1] - ys[from] - CAPSULE) / 2 < STUB / 2 && cars.some((o) => !o.exit && !o.onStop && o.at === from);
+  const busy = (from: number) => from >= 0 && from + 1 < ys.length && ys[from + 1] - ys[from] < BAR * 2 && cars.some((o) => !o.exit && !o.onStop && o.at === from);
   return { up: busy(c.at - 1), down: busy(c.at) };
-}
-
-/** 起站、終點的短條本來就只有半截，那一側要收就整段收；中間站收一半 */
-function clipOf({ up, down }: Trim, at: number, last: number) {
-  const cut = (on: boolean, whole: boolean) => (on ? (whole ? "100%" : "50%") : "-8px"); // -8px：不切到陰影
-  return `inset(${cut(up, at === last)} -8px ${cut(down, at === 0)} -8px)`;
 }
 
 type Pose<K extends string> = Record<K, number>;
@@ -216,11 +208,15 @@ export function useMotion<K extends string>({ origin, to, leg, speed, paint, set
 const isHidden = (el: Element | null) => !el || !!el.closest("[hidden]");
 
 /** 直線軸上的一台車：事件驅動的時間線（timeline.ts），離站、行駛、到站都是固定時長，不照資料間隔或 GPS 進度 */
-/** Figma realtimeBusState：停靠的藍短條 36、行駛的藍膠囊 34（px） */
-const STUB = 36;
-const CAPSULE = 34;
+/** 藍條長度（px）。Figma 的行駛是 34、停靠是 36；差 2px 看不出來，但途中改長度線會抖，所以一律 34 */
+const BAR = 34;
 
-function RailCar({ car, ys, badge, tag, bar, size, clip }: { car: Car; ys: number[]; badge: number; tag: ReactNode; bar?: boolean; size: number; clip?: string }) {
+const snapPx = (y: number) => {
+  const d = devicePixelRatio || 1;
+  return Math.round(y * d) / d;
+};
+
+function RailCar({ car, ys, badge, tag, size, trim }: { car: Car; ys: number[]; badge: number; tag: ReactNode; size: number; trim: Trim }) {
   const wrap = useRef<HTMLSpanElement>(null);
   const line = useRef<HTMLSpanElement>(null);
   const dot = useRef<HTMLSpanElement>(null);
@@ -235,25 +231,28 @@ function RailCar({ car, ys, badge, tag, bar, size, clip }: { car: Car; ys: numbe
   const yRef = useRef(ys);
   yRef.current = ys;
   const seen = useRef(0);
+  // 藍條看得到的範圍：起站到終點；要收掉一側時改從那一站的站心開始（切口藏在站點底下）。
+  // 上半截收起來的車開走時，那一側繼續遮著，不會先長出來再縮回去
+  const cut = useRef({ at: car.at, up: trim.up });
+  if (car.onStop || cut.current.at !== car.at) cut.current = { at: car.at, up: trim.up };
+  const from = cut.current.up ? ys[car.at] - ys[0] : 0;
+  const to = trim.down ? ys[ys.length - 1] - ys[car.at] : 0;
 
   const paint = useCallback((p: LegPose) => {
     if (line.current) {
-      line.current.style.transform = `translate(-50%, ${Math.min(p.tail, p.head)}px)`;
-      // 長度取整數：行駛中只差 2px，不為了小數每一格都重排
-      const h = `${Math.round(Math.max(0, p.head - p.tail))}px`;
-      if (line.current.style.height !== h) line.current.style.height = h;
-      line.current.style.opacity = String(p.line);
+      // 只移動，不改長度；位置對齊螢幕像素，兩端才不會一格清楚、一格模糊
+      line.current.style.transform = `translate(-50%, ${snapPx(p.center - BAR / 2 - yRef.current[0])}px)`;
     }
     if (dot.current) {
       dot.current.style.transform = `translate(-50%, -50%) translateY(${p.dotAt}px) scale(${p.dot})`;
       dot.current.style.opacity = p.dot > 0 ? "1" : "0";
     }
-    const dock = bar ? (p.dot > 0 ? 1 : 0) : p.dot > 0 && p.line === 0 ? 1 : 0;
+    const dock = p.dot > 0 ? 1 : 0;
     if (ring.current) ring.current.style.opacity = String(dock);
     if (tagEl.current) {
       // Figma busStatusBar：停靠時標籤從藍點右緣伸出（軸心 +7），行駛時小圓點壓在膠囊上（軸心 −3.75），跟著藍條走
       const k = Math.min(1, p.dot);
-      const y = bar ? (p.tail + p.head) / 2 : p.dotAt;
+      const y = snapPx((p.tail + p.head) / 2);
       tagEl.current.style.transform = `translate(${-3.75 + (TAG_DOCK + 3.75) * k}px, ${y}px) translateY(-50%)`;
     }
     if (badgeEl.current) badgeEl.current.style.transform = `translateY(${p.dotAt}px)`;
@@ -262,10 +261,10 @@ function RailCar({ car, ys, badge, tag, bar, size, clip }: { car: Car; ys: numbe
       seen.current = p.seq;
       if (dot.current && p.seq > 0 && !isHidden(wrap.current)) spread(dot.current, TUNING.growDelay + TUNING.grow * 0.4, size * 1.64);
     }
-  }, [bar, size]);
+  }, [size]);
 
   const pos = useCallback((i: number) => yRef.current[Math.min(i, yRef.current.length - 1)], []);
-  const player = useLegPlayer(pos(car.at), paint, bar ? { stub: STUB, capsule: CAPSULE, bounds: [ys[0], ys[ys.length - 1]] } : undefined, () => isHidden(wrap.current));
+  const player = useLegPlayer(pos(car.at), paint, { len: BAR, bounds: [ys[0], ys[ys.length - 1]] }, () => isHidden(wrap.current));
   useLegEvents(player, car, pos);
 
   useLayoutEffect(() => {
@@ -277,8 +276,13 @@ function RailCar({ car, ys, badge, tag, bar, size, clip }: { car: Car; ys: numbe
 
   return (
     <span ref={wrap} data-swap="car" className="absolute inset-0">
-      {/* 藍線：實色（和示範頁一樣），畫在站點底下（z-0，站點是 z-[1]），兩端藏在灰點下面 */}
-      <span ref={line} className="bus-line absolute left-1/2 top-0 z-0 rounded-full transition-[clip-path] ease-out will-change-transform motion-reduce:transition-none" style={{ width: TUNING.lineWidth, height: 0, opacity: 0, clipPath: clip, transitionDuration: `${FADE}ms` }} />
+      {/* 藍線：畫在站點底下（z-0，站點是 z-[1]）。外層固定不動、負責遮住起訖站外面；裡面那一截長度固定，只有位置在動 */}
+      <span
+        className="absolute left-0 z-0 block w-full transition-[clip-path] ease-out motion-reduce:transition-none"
+        style={{ top: ys[0], height: ys[ys.length - 1] - ys[0], clipPath: `inset(${from}px -8px ${to}px)`, transitionDuration: `${FADE}ms` }}
+      >
+        <span ref={line} className="bus-line absolute left-1/2 top-0 rounded-full will-change-transform" style={{ width: TUNING.lineWidth, height: BAR }} />
+      </span>
       <span ref={dot} className="absolute left-1/2 top-0 z-[2] block will-change-transform" style={{ opacity: 0 }}>
         <StopGlow ring={ring} size={size} />
       </span>

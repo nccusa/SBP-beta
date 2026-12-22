@@ -81,7 +81,7 @@
 
 元件在 `src/components/bus/`，檔名對應 Figma 元件：BusNavigationHeader、BusRouteList（realtimeBusRow）、BusInfoTags、DirectionSegmentedControl、StationListWithProgress（含 busStatusBar、realtimeBusState、busRouteProgressWithState）、BusTypeIndicator、ArrivalStatus、BusRouteInfo、DepartureSchedule。路線軸上的車一律用 `BusMarker.tsx` 的 `Cars`，首頁、路線頁、介紹頁的動畫相同。
 
-停靠藍點（`BusMarker.tsx` 的 `StopGlow`）照 Figma realtimeBusState「Location=station, Status=in」畫（藍點用 CSS 陰影，不用 SVG 濾鏡，手機放大才不會有鋸齒）：`--vehicle` 藍點帶新擬態陰影，外圈是兩層白→藍的半透明柔光（不是實線外框）；到站擴散（`Ripple.ts`）也用同樣的柔光。首頁站距小，停靠中的車旁邊那段若有行駛中的車，停靠短條那一側不畫，避免兩段疊出接縫。
+停靠藍點（`BusMarker.tsx` 的 `StopGlow`）照 Figma realtimeBusState「Location=station, Status=in」畫（藍點用 CSS 陰影，不用 SVG 濾鏡，手機放大才不會有鋸齒）：`--vehicle` 藍點帶新擬態陰影，外圈是兩層白→藍的半透明柔光（不是實線外框）；到站擴散（`Ripple.ts`）也用同樣的柔光。首頁站距小，停靠中的車旁邊那段若有行駛中的車，停靠短條那一側不畫，避免兩段疊出接縫。藍條整趟是同一截：長度固定 34px（Figma 停靠是 36）、只往前移動，不在途中改長短；位置對齊螢幕像素。
 
 車的標示和站名的間距只有一個值：`BusTypeIndicator.tsx` 的 `TAG_GAP`（10px）。站名的起點以最寬的標籤（3 台以上「×N」）計算，每一列對齊，台數改變時站名不動；路線頁（手機、寬版）與環線共用。
 
