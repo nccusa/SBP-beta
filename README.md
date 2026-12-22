@@ -49,6 +49,7 @@ npm run build    # 產生 dist/
 - `src/data.ts`：班表、路線、國定假日
 - `src/logic.ts`：下一班、尖離峰、排隊位置、臺北時間、抓取時段
 - `src/live.ts`：抓取與篩選公開資料
+- `src/analytics.ts`：流量統計（GA4），評估 ID 填在 `GA_ID`，留空就不載入
 - `src/geo.ts`：站牌座標、最近的站、定位偏好
 - `src/components/bus/vehicles.ts`：車輛模型，所有畫面共用
 - `src/components/bus/`、`src/screens/`：元件與頁面
