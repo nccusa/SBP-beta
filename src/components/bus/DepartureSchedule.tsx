@@ -3,7 +3,8 @@
 //            現在之前的小時收起來。
 //   1 路（機動發車）：沒有固定時刻，放大「目前約幾分一班」，下面列出接下來的尖峰／離峰時段。
 // 藍色只用在「下一班／目前時段」，尖峰離峰用文字與粗細區分。
-import type { MouseEvent } from "react";
+import type { MouseEvent, ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { demandPeriods, fmt, headway, isPast, nextIndex, pad, periodIndex, toMins, type Period } from "@/logic";
 import { Digits } from "./Digits";
@@ -13,6 +14,22 @@ import { toggleFold } from "./transitions";
 const fold = (e: MouseEvent<HTMLElement>) => {
   if (toggleFold(e.currentTarget)) e.preventDefault();
 };
+
+/** 收合列：文字和上下內容靠左對齊，箭頭跟在文字後面，朝下＝可展開、朝上＝可收起 */
+function FoldSummary({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <summary
+      onClick={fold}
+      className={cn(
+        "flex w-fit cursor-pointer select-none list-none items-center gap-1 rounded-lg py-2 text-xs font-medium text-text-secondary outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden",
+        className,
+      )}
+    >
+      <span>{children}</span>
+      <ChevronDown aria-hidden="true" className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+    </summary>
+  );
+}
 
 type Props = {
   /** 有班表的路線 */
@@ -102,15 +119,10 @@ function Times({ times, now, live }: Props & { times: string[] }) {
         </ol>
       )}
       <div className="grid gap-2">
-        <span className="px-1 text-xs font-bold text-text-secondary">全日 {times.length} 班</span>
+        <span className="text-xs font-bold text-text-secondary">全日 {times.length} 班</span>
         {early.length > 0 && (
           <details className="group">
-            <summary onClick={fold} className="flex cursor-pointer list-none items-center gap-1 px-1 pb-2 text-xs font-medium text-text-secondary [&::-webkit-details-marker]:hidden">
-              <span className="transition-transform group-open:rotate-90" aria-hidden="true">
-                ›
-              </span>
-              更早的 {early.length} 個小時
-            </summary>
+            <FoldSummary>更早的 {early.length} 個小時</FoldSummary>
             {grid(early)}
           </details>
         )}
@@ -180,12 +192,7 @@ function Periods({ hours, peaks, freq, now, live }: Props) {
       )}
       {more.length > 0 && (
         <details className="group">
-          <summary onClick={fold} className="flex cursor-pointer list-none items-center gap-1 px-1 text-xs font-medium text-text-secondary [&::-webkit-details-marker]:hidden">
-            <span className="transition-transform group-open:rotate-90" aria-hidden="true">
-              ›
-            </span>
-            之後的 {more.length} 個時段
-          </summary>
+          <FoldSummary className="px-1">之後的 {more.length} 個時段</FoldSummary>
           <ol role="list" className="mt-1 grid">
             {more.map((g, k) => row(g, k === 0))}
           </ol>
