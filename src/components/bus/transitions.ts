@@ -1,528 +1,243 @@
-// 換頁、切換、展開這些「操作後的過渡」（2026-12-22 Sami 在試驗台看過後選定的 9 項，參數見 MOTION）。
-// 公車本身的三態動畫不在這裡（timeline.ts、tuning.ts）。
+// 換頁、切換、展開這些「操作後的過渡」。公車本身的三態動畫不在這裡（timeline.ts、tuning.ts）。
 //
-// 共同規則
-//   第一格＝原本的樣子，最後一格＝靜止時的樣子，播完把自己加的東西拿乾淨。
-//   隨時可以打斷：換目標時從頭接手，不鎖住操作。
-//   系統開了「減少動態效果」：全部直接切換，不播。
+// 元素之間的關係決定怎麼動：
+//   前後都在的     從舊位置移到新位置（只用 transform），不淡出淡入
+//   只在新畫面的   淡入
+//   只在舊畫面的   直接離開；不複製殘影，也不會有兩份畫面疊在一起
+//
+// 效能規則
+//   只動 transform 與 opacity，交給合成器，不逐格重排、重繪。版面只在切換的那一刻算一次。
+//   只處理畫面上看得到的元素。播完不留圖層、監聽或計時器。
+//   播到一半可以再換：從目前的位置接手。
+//   系統開了「減少動態效果」：全部直接切換。
 import { flushSync } from "react-dom";
 import { prefersReducedMotion } from "./motion";
 
 const IOS = "cubic-bezier(.32,.72,0,1)";
-const IN_OUT = "cubic-bezier(.45,0,.55,1)";
 const SPRING = "cubic-bezier(.34,1.35,.64,1)";
-/** 透明度不用會超過 1 的曲線 */
-const FADE_EASE = "cubic-bezier(.3,0,.4,1)";
 
 /** 時間是 ms，距離是 px */
 export const MOTION = {
-  /** 進出路線頁：標題從列表移到頁首，內容位移 dist */
-  nav: { dur: 420, dist: 20, ease: IOS },
+  /** 進路線頁：標題從列表移到頁首，走過之後（wait）新頁內容才淡入、上移 rise。返回：首頁原樣出現，剛才那一列從 scale 放開 */
+  nav: { dur: 380, wait: 70, fade: 180, rise: 12, scale: 0.97 },
   /** 按下去：縮小到 scale，放開彈回；路線列的箭頭前移 nudge */
-  press: { scale: 0.95, down: 90, up: 320, nudge: 4, ease: SPRING },
-  /** 倒數數字：變動的那一位滾動，dist 是字高的倍數 */
-  count: { dur: 380, dist: 0.7, ease: IOS },
-  /** 展開更早的班次：stagger 是每列間隔 */
-  fold: { dur: 340, stagger: 28, ease: IOS },
+  press: { scale: 0.95, down: 90, up: 320, nudge: 4 },
+  /** 展開更早的班次 */
+  fold: { dur: 300, stagger: 24, fade: 160 },
   /** 切換平日、假日 */
-  day: { dur: 420, ease: IOS },
-  /** 切換去程、返程：dist 不能超過卡片內距 16，否則膠囊會滑出卡片 */
-  dir: { dur: 340, dist: 12, ease: IOS },
-  /** 打開網站的進場：每站間隔 stagger、每條路線間隔 routes，全部約 0.7 秒 */
-  intro: { dur: 320, stagger: 24, routes: 40, ease: IOS },
+  day: { dur: 340, fade: 200, rise: 12 },
+  /** 切換去程、返程：站名與車換掉，圓牌、路線軸不動 */
+  dir: { dur: 300, fade: 180, shift: 10 },
+  /** 打開網站：站點本來就在，路線由上往下連起來；每條路線間隔 routes */
+  intro: { dur: 460, routes: 60 },
   /** 介紹頁換卡 */
-  guide: { dur: 420, dist: 48, ease: IOS },
+  guide: { dur: 320, fade: 200, shift: 28 },
   /** 標出離你最近的站：箭頭落下 drop */
-  here: { dur: 460, drop: 14, ease: SPRING },
+  here: { dur: 420, drop: 14 },
 };
 
 const shown = (el: Element) => el.getClientRects().length > 0;
-const all = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => [...root.querySelectorAll<T>(sel)].filter(shown);
+const all = (sel: string, root: ParentNode = document) => [...root.querySelectorAll<HTMLElement>(sel)].filter(shown);
+const onScreen = (r: DOMRect) => r.bottom > 0 && r.top < innerHeight && r.height > 0;
 
-// ── View Transitions ──
+/** 每個元素同時只有一個位移動畫；換新的之前先收掉舊的 */
+const moving = new WeakMap<Element, Animation>();
+const stop = (el: Element) => moving.get(el)?.cancel();
+function move(el: HTMLElement, from: string, dur: number, easing = IOS) {
+  stop(el);
+  moving.set(el, el.animate({ transform: [from, "none"] }, { duration: dur, easing }));
+}
+/** from：接在別的內容後面換上來的從 SOFT 開始，畫面不會有一瞬間是空的；原本沒有東西的地方才從 0 開始 */
+const SOFT = 0.35;
+function appear(el: Element, dur: number, { delay = 0, from = 0 } = {}) {
+  // 只給起點，終點用元素自己的樣式（正在離開的車本來就是透明的）
+  el.animate([{ opacity: from, offset: 0 }], { duration: dur, delay, easing: "ease-out", fill: "backwards" });
+}
 
-type VT = { finished: Promise<void>; skipTransition: () => void };
-const startVT = (cb: () => void): VT | null => {
-  const d = document as Document & { startViewTransition?: (cb: () => void) => VT & { ready: Promise<void> } };
-  if (!d.startViewTransition) {
-    cb();
-    return null;
+/**
+ * 切換畫面，並依「前後都在／只在新畫面」處理 list 裡看得到的元素。
+ * key：同一個東西前後的名字；預設是元素本身（沒有被換掉的 DOM）。enter：只在新畫面的怎麼出現。
+ */
+function relate(change: () => void, list: () => HTMLElement[], dur: number, key: (el: HTMLElement) => unknown = (el) => el, enter?: (el: HTMLElement) => void) {
+  const before = new Map<unknown, DOMRect>();
+  for (const el of list()) {
+    const r = el.getBoundingClientRect(); // 播到一半時就是目前看到的位置
+    if (onScreen(r)) before.set(key(el), r);
   }
-  const t = d.startViewTransition(cb);
-  // 被下一次切換打斷時會 reject，不是錯誤
-  t.ready.catch(() => {});
-  return t;
-};
-const vtStyle = document.createElement("style");
-function vtCss(css: string) {
-  if (!vtStyle.isConnected) document.head.append(vtStyle);
-  // 底色墊在最下面，位移時不會露出白底；播放中照樣可以點
-  vtStyle.textContent = `::view-transition{background:var(--background);pointer-events:none}${css}`;
-}
-let vtSeq = 0;
-/** 播一次；clean 在播完、而且沒有被更新的一次取代時才清 */
-function runVT(css: string, before: () => void, change: () => void, clean: () => void) {
-  const me = ++vtSeq;
-  vtCss(css);
-  before();
-  const t = startVT(change);
-  if (!t) return clean();
-  t.finished.catch(() => {}).then(() => {
-    if (me !== vtSeq) return;
-    clean();
-    vtStyle.textContent = "";
-  });
-}
-
-const named: HTMLElement[] = [];
-function name(el: HTMLElement | null | undefined, n: string) {
-  if (!el) return;
-  el.style.setProperty("view-transition-name", n);
-  named.push(el);
-}
-function unname() {
-  for (const el of named.splice(0)) el.style.removeProperty("view-transition-name");
+  list().forEach(stop);
+  flushSync(change);
+  // 先全部量完再開始動，只重排一次
+  const after = list().map((el) => ({ el, r: el.getBoundingClientRect() }));
+  for (const { el, r } of after) {
+    const b = before.get(key(el));
+    if (b) {
+      if (Math.abs(b.top - r.top) > 0.5 && Math.abs(b.left - r.left) < 1) move(el, `translateY(${b.top - r.top}px)`, dur);
+    } else if (onScreen(r)) enter?.(el);
+  }
 }
 
 // ── 進出路線頁 ──
 
-const rowTitle = (hash: string) => all(`ul.numo-card a[href="#${hash}"] span.text-xl`)[0];
-const inView = (el?: HTMLElement) => {
-  if (!el) return false;
-  const r = el.getBoundingClientRect();
-  return r.bottom > 0 && r.top < innerHeight;
-};
-
 /** 最後按下的元素 */
 let pressed: HTMLElement | null = null;
-export function navigate(from: string, to: string, change: () => void) {
-  if (prefersReducedMotion()) return flushSync(change);
-  const back = to === "";
-  const d = MOTION.nav.dur;
-  const e = MOTION.nav.ease;
-  const dist = MOTION.nav.dist * (back ? -1 : 1);
-  const css = `@keyframes vt-out{to{opacity:0}}@keyframes vt-in{from{opacity:0}}@keyframes vt-up{from{transform:translateY(${dist}px)}}
-::view-transition-old(root){animation:vt-out ${d * 0.6}ms ${FADE_EASE} both}
-::view-transition-new(root){animation:vt-in ${d * 0.75}ms ${d * 0.1}ms ${FADE_EASE} both,vt-up ${d}ms ${e} both}
-::view-transition-group(page-title){animation-duration:${d}ms;animation-timing-function:${e};z-index:2}
-::view-transition-old(page-title),::view-transition-new(page-title){height:100%;width:100%;animation-duration:${d * 0.6}ms}`;
-  // 標題的外框要剛好包住字，才不會在縮放時被拉寬
-  const h1 = () => all("header h1")[0];
-  const hug = (el?: HTMLElement) => el && ((el.style.flex = "none"), (el.style.width = "fit-content"), (el.style.marginInlineEnd = "auto"));
-  let head: HTMLElement | undefined;
-  runVT(
-    css,
-    () => {
-      unname();
-      if (back) {
-        head = h1();
-        hug(head);
-        name(head, "page-title");
-      } else {
-        const t = rowTitle(to);
-        // 只有按的就是那一列時標題才移過去；從圓牌、側邊欄進來只淡入
-        if (inView(t) && pressed?.contains(t)) name(t, "page-title");
-      }
-    },
-    () => {
-      const morph = named.length > 0;
-      unname();
-      flushSync(change);
-      if (!morph) return;
-      if (back) {
-        const t = rowTitle(from);
-        if (inView(t)) name(t, "page-title");
-      } else {
-        head = h1();
-        hug(head);
-        name(head, "page-title");
-      }
-    },
-    () => {
-      unname();
-      if (head) {
-        head.style.flex = "";
-        head.style.width = "";
-        head.style.marginInlineEnd = "";
-      }
-    },
-  );
+const rowTitle = (hash: string) => all(`ul.numo-card a[href="#${hash}"] span.text-xl`)[0];
+/** 文字本身的外框（標題元素會撐滿整列） */
+function textBox(el: HTMLElement) {
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  return r.getBoundingClientRect();
 }
 
-/** 介紹頁結束、進首頁 */
-export function leaveGuide(change: () => void) {
+export function navigate(from: string, to: string, change: () => void) {
   if (prefersReducedMotion()) return flushSync(change);
-  const d = MOTION.guide.dur;
-  runVT(
-    `@keyframes vt-out{to{opacity:0}}@keyframes vt-in{from{opacity:0}}::view-transition-old(root){animation:vt-out ${d * 0.6}ms ${FADE_EASE} both}::view-transition-new(root){animation:vt-in ${d}ms ${d * 0.2}ms ${FADE_EASE} both}`,
-    unname,
-    () => flushSync(change),
-    unname,
-  );
+  if (to === "") {
+    // 返回：首頁一直都在，不必再演一次；只讓剛才進去的那一列回彈，看得出自己從哪裡回來
+    flushSync(change);
+    const row = rowTitle(from)?.closest<HTMLElement>("a");
+    if (row && onScreen(row.getBoundingClientRect())) move(row, `scale(${MOTION.nav.scale})`, MOTION.press.up, SPRING);
+    return;
+  }
+  // 按的就是那一列時，標題才移過去；從圓牌、側邊欄進來沒有對應的標題
+  const row = rowTitle(to);
+  const a = row && pressed?.contains(row) ? textBox(row) : undefined;
+  flushSync(change);
+  const main = all("main")[0];
+  const title = all("header h1")[0];
+  const b = a && title && textBox(title);
+  if (main) {
+    const { dur, wait, fade, rise } = MOTION.nav;
+    appear(main, fade, { delay: b ? wait : 0 });
+    move(main, `translateY(${rise}px)`, dur);
+  }
+  if (!a || !b) return;
+  title.style.cssText += ";position:relative;z-index:10;transform-origin:0 0";
+  move(title, `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.height / b.height})`, MOTION.nav.dur);
 }
 
 // ── 平日、假日 ──
 
+/** 路線卡平日與假日是不同的元素，用標題認 */
+const cardKey = (c: HTMLElement) => c.querySelector("h2,h3")?.textContent ?? "days";
 export function switchDay(change: () => void) {
   if (prefersReducedMotion()) return flushSync(change);
-  const d = MOTION.day.dur;
-  const e = MOTION.day.ease;
-  // 同一張卡片前後用同一個名字（路線卡用標題文字認，平日與假日的 id 不同）
-  const tag = () => {
-    unname();
-    all("main .numo-card").forEach((c, i) => {
-      const t = c.querySelector("h2,h3")?.textContent?.trim() ?? `x${i}`;
-      const key = [...t].map((ch) => ch.codePointAt(0)!.toString(36)).join("");
-      name(c, `vt-${key}`);
-    });
-  };
-  runVT(
-    `:root{view-transition-name:none}::view-transition{background:none}
-@keyframes vt-gone{to{opacity:0;transform:scale(.97)}}@keyframes vt-come{from{opacity:0;transform:scale(.97)}}
-::view-transition-group(*){animation-duration:${d}ms;animation-timing-function:${e}}
-::view-transition-old(*),::view-transition-new(*){animation-duration:${d * 0.45}ms;animation-timing-function:${FADE_EASE}}
-::view-transition-old(*):only-child{animation:vt-gone ${d * 0.5}ms ${FADE_EASE} both}
-::view-transition-new(*):only-child{animation:vt-come ${d * 0.6}ms ${d * 0.4}ms ${FADE_EASE} both}`,
-    tag,
-    () => {
-      flushSync(change);
-      tag();
-    },
-    unname,
-  );
+  relate(change, () => all("main .numo-card"), MOTION.day.dur, cardKey, (el) => {
+    appear(el, MOTION.day.fade, { from: SOFT });
+    move(el, `translateY(${MOTION.day.rise}px)`, MOTION.day.dur);
+  });
 }
 
 // ── 按下去的回饋 ──
 
 export const PRESSABLE = 'a[href],button,[role="radio"],summary';
-const held = new Map<HTMLElement, Animation[]>();
-const spec = (el: HTMLElement) => {
-  const s = MOTION.press.scale;
-  // 整列寬的元素縮放幅度減半，不然兩端會移動太多
-  return el.offsetWidth > 200 ? 1 - (1 - s) / 2 : s;
-};
+const held = new Map<HTMLElement, Animation>();
 export function pressDown(el: HTMLElement) {
   pressed = el;
   if (prefersReducedMotion() || held.has(el)) return;
-  // 切換器只縮字，選取塊不動
+  // 整列寬的元素縮放幅度減半，不然兩端會移動太多
+  const s = el.offsetWidth > 200 ? (1 + MOTION.press.scale) / 2 : MOTION.press.scale;
   const o = { duration: MOTION.press.down, easing: "ease-out", fill: "forwards" as const };
-  const list = [el.animate({ transform: `scale(${spec(el)})` }, o)];
+  held.set(el, el.animate({ transform: `scale(${s})` }, o));
   const arrow = el.querySelector<HTMLElement>(":scope > img:last-child");
-  if (arrow) list.push(arrow.animate({ transform: `translateX(${MOTION.press.nudge}px)` }, o));
-  held.set(el, list);
+  if (arrow) held.set(arrow, arrow.animate({ transform: `translateX(${MOTION.press.nudge}px)` }, o));
 }
 export function pressUp() {
-  for (const [el, list] of held) {
-    held.delete(el);
-    for (const a of list) {
-      const t = (a.effect as KeyframeEffect).target as HTMLElement;
-      const from = getComputedStyle(t).transform;
-      a.cancel();
-      t.animate([{ transform: from }, { transform: "none" }], { duration: MOTION.press.up, easing: MOTION.press.ease });
-    }
+  for (const [el, a] of held) {
+    const from = getComputedStyle(el).transform;
+    a.cancel();
+    if (el.isConnected) el.animate({ transform: [from, "none"] }, { duration: MOTION.press.up, easing: SPRING });
   }
-}
-
-// ── 倒數數字 ──
-
-type Glyph = { ch: string; x: number; y: number; w: number; h: number; css: string };
-function glyphs(el: HTMLElement): Glyph[] {
-  const out: Glyph[] = [];
-  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  const r = document.createRange();
-  for (let n = w.nextNode() as Text | null; n; n = w.nextNode() as Text | null) {
-    const s = getComputedStyle(n.parentElement!);
-    const css = `font:${s.font};color:${s.color};letter-spacing:${s.letterSpacing};font-variant-numeric:${s.fontVariantNumeric}`;
-    for (let i = 0; i < n.data.length; i++) {
-      r.setStart(n, i);
-      r.setEnd(n, i + 1);
-      const b = r.getBoundingClientRect();
-      if (b.width) out.push({ ch: n.data[i], x: b.left + scrollX, y: b.top + scrollY, w: b.width, h: b.height, css });
-    }
-  }
-  return out;
-}
-const counters = () => all(".tnum").filter((el) => !el.closest(".sr-only,.swap-out,li .flex-wrap") && !el.querySelector(".tnum") && /\d/.test(el.textContent ?? "") && inView(el));
-
-/** 正在滾動的：下一次更新前先收掉，否則會量到透明的字 */
-const rolling = new Set<() => void>();
-/** 時間往前走時的數字：只滾有變的那幾位 */
-export function countTo(change: () => void) {
-  if (prefersReducedMotion()) return flushSync(change);
-  for (const stop of rolling) stop();
-  const old = new Map(counters().map((el) => [el, { text: el.textContent, g: glyphs(el) }]));
-  flushSync(change);
-  const d = MOTION.count.dur;
-  const e = MOTION.count.ease;
-  for (const [el, o] of old) {
-    if (!el.isConnected || el.textContent === o.text || !shown(el)) continue;
-    const g = glyphs(el);
-    const layer = document.createElement("div");
-    layer.setAttribute("aria-hidden", "true");
-    layer.style.cssText = "position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:30";
-    const put = (x: Glyph) => {
-      const s = document.createElement("span");
-      s.textContent = x.ch;
-      s.style.cssText = `${x.css};position:absolute;white-space:pre;left:${x.x}px;top:${x.y}px;line-height:${x.h}px;height:${x.h}px`;
-      layer.append(s);
-      return s;
-    };
-    // 從右邊對齊：10 → 9 時個位對個位；單位字不參與比對位置
-    const digits = (a: Glyph[]) => a.filter((x) => /\d/.test(x.ch));
-    const [od, nd] = [digits(o.g), digits(g)];
-    const rest = (a: Glyph[]) => a.filter((x) => !/\d/.test(x.ch));
-    const [or, nr] = [rest(o.g), rest(g)];
-    // 說法整句換掉（「1 分後」→「即將發車」）就只交叉淡化
-    const sameUnit = or.map((x) => x.ch).join("") === nr.map((x) => x.ch).join("");
-    const opt = { duration: d, easing: e, fill: "both" as const };
-    const fadeOpt = { duration: d * 0.6, easing: FADE_EASE, fill: "both" as const };
-    const outs = (x: Glyph) => {
-      const s = put(x);
-      if (sameUnit) s.animate({ transform: ["none", `translateY(${-x.h * MOTION.count.dist}px)`] }, opt);
-      s.animate({ opacity: [1, 0] }, fadeOpt);
-    };
-    const ins = (x: Glyph) => {
-      const s = put(x);
-      if (sameUnit) s.animate({ transform: [`translateY(${x.h * MOTION.count.dist}px)`, "none"] }, opt);
-      s.animate({ opacity: [0, 1] }, { ...fadeOpt, delay: d * 0.15 });
-    };
-    const keep = (a: Glyph, b: Glyph) => {
-      const s = put(b);
-      if (Math.abs(a.x - b.x) > 0.3) s.animate({ transform: [`translateX(${a.x - b.x}px)`, "none"] }, opt);
-    };
-    if (sameUnit) {
-      nr.forEach((x, i) => keep(or[i], x));
-      const n = Math.max(od.length, nd.length);
-      for (let i = 1; i <= n; i++) {
-        const [a, b] = [od[od.length - i], nd[nd.length - i]];
-        if (a && b && a.ch === b.ch) keep(a, b);
-        else {
-          if (a) outs(a);
-          if (b) ins(b);
-        }
-      }
-    } else {
-      o.g.forEach(outs);
-      g.forEach(ins);
-    }
-    document.body.append(layer);
-    // 播放期間原本的字先透明，位置和疊上去的完全相同，播完直接交還
-    const hide = el.animate({ color: ["transparent", "transparent"] }, { duration: d * 1.02 });
-    const kids = [...el.querySelectorAll<HTMLElement>("*")].map((k) => k.animate({ color: ["transparent", "transparent"] }, { duration: d * 1.02 }));
-    const done = () => {
-      rolling.delete(done);
-      layer.remove();
-      hide.cancel();
-      kids.forEach((k) => k.cancel());
-    };
-    rolling.add(done);
-    hide.onfinish = done;
-  }
+  held.clear();
 }
 
 // ── 展開更早的班次 ──
 
-const folding = new WeakMap<HTMLDetailsElement, { open: boolean; a: Animation }>();
 /** 回傳 true 表示已經接手，瀏覽器不要自己開合 */
 export function toggleFold(summary: HTMLElement): boolean {
   const box = summary.closest("details");
-  const body = summary.nextElementSibling as HTMLElement | null;
+  const body = summary.nextElementSibling;
   if (!box || !body || prefersReducedMotion()) return false;
-  const run = folding.get(box);
-  const opening = run ? !run.open : !box.open;
-  const d = MOTION.fold.dur;
-  const e = MOTION.fold.ease;
-  // 播到一半再按：從目前的高度往回走
-  const from = run ? body.getBoundingClientRect().height : opening ? 0 : body.offsetHeight;
-  const fromM = run ? getComputedStyle(body).marginTop : opening ? "0px" : getComputedStyle(body).marginTop;
-  run?.a.cancel();
-  if (opening) box.open = true;
-  const full = body.offsetHeight;
-  const m = getComputedStyle(body).marginTop;
-  // 只切上下，左右留空間給膠囊的陰影
-  body.style.clipPath = "inset(-4px -24px 0 -24px)";
-  // 列距固定在自然高度，壓縮的是外框，內容不會被擠扁
-  body.style.alignContent = "start";
-  const a = body.animate(
-    [
-      { height: `${from}px`, marginTop: fromM },
-      { height: `${opening ? full : 0}px`, marginTop: opening ? m : "0px" },
-    ],
-    { duration: d, easing: e, fill: "both" },
-  );
-  folding.set(box, { open: opening, a });
-  if (opening && !run) {
-    [...body.children].forEach((c, i) =>
-      c.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: d * 0.8, delay: i * MOTION.fold.stagger, easing: "ease-out", fill: "backwards" }),
-    );
-  }
-  a.onfinish = () => {
-    if (!opening) box.open = false;
-    a.cancel();
-    body.style.clipPath = "";
-    body.style.alignContent = "";
-    folding.delete(box);
+  const card = box.closest(".numo-card");
+  // 會被推開的：同一張卡裡接在後面的，以及後面的卡片。清單本身是新出現的，等讓出位置才淡入
+  const below = () => {
+    const out: HTMLElement[] = [];
+    for (let n = box.nextElementSibling; n; n = n.nextElementSibling) out.push(n as HTMLElement);
+    return [...out, ...all("main .numo-card").filter((c) => card && card.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)];
   };
+  relate(() => (box.open = !box.open), below, MOTION.fold.dur);
+  if (box.open) [...body.children].forEach((c, i) => appear(c as HTMLElement, MOTION.fold.fade, { delay: 60 + i * MOTION.fold.stagger }));
   return true;
 }
 
 // ── 去程、返程 ──
 
-/** 複製一份當作離場的舊畫面；SVG 的 id 要換掉，不然會指到隱藏的那一份 */
-let ghostSeq = 0;
-function ghost(el: HTMLElement): HTMLElement {
-  const g = el.cloneNode(true) as HTMLElement;
-  const suf = `g${++ghostSeq}`;
-  const ids = [...g.querySelectorAll("[id]")].map((x) => x.id);
-  for (const x of g.querySelectorAll("*")) {
-    if (x.id) x.id += suf;
-    for (const at of x.attributes) {
-      const m = /^url\(["']?#([^"')]+)["']?\)$/.exec(at.value);
-      if (m && ids.includes(m[1])) x.setAttribute(at.name, `url(#${m[1]}${suf})`);
+const chart = () => all('main [role="group"] > .numo-card')[0];
+/** 路線圖下面的區塊：站數不同時跟著讓位 */
+const under = () => {
+  const card = chart();
+  return all("main section, main ul.numo-card, main #route-info, footer").filter(
+    (x) => card && !x.contains(card) && card.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING && !x.parentElement?.closest("section,#route-info"),
+  );
+};
+export function switchDir(change: () => void, forward: boolean) {
+  const old = chart();
+  if (!old || prefersReducedMotion()) return flushSync(change);
+  const h = old.offsetHeight;
+  relate(change, under, MOTION.dir.dur);
+  const card = chart();
+  if (!card || card === old) return;
+  const { fade, dur, shift } = MOTION.dir;
+  const edge = card.getBoundingClientRect().top + h;
+  // 圓牌、路線軸、站點兩個方向都有，原地不動；換掉的只有站名、狀態與車
+  const swap = all("[data-swap]", card).map((el) => ({ el, r: el.getBoundingClientRect() }));
+  for (const { el, r } of swap) {
+    if (!onScreen(r)) continue;
+    // 多出來的站等下面的卡片讓開才出現
+    const how = r.bottom > edge ? { delay: dur * 0.4 } : { from: SOFT };
+    // 車的綠線在站點下面、綠點在站點上面：要逐件淡入，整台一起淡入會改變前後順序，綠點被站點蓋住
+    if (el.dataset.swap === "car") {
+      for (const part of el.children) appear(part, fade);
+      continue;
     }
+    appear(el, fade, how);
+    move(el, `translateX(${forward ? shift : -shift}px)`, dur);
   }
-  g.setAttribute("aria-hidden", "true");
-  g.inert = true;
-  return g;
 }
 
-const page = () => all('main [role="group"] > .numo-card')[0];
-export function switchDir(change: () => void, forward: boolean) {
-  const card = page();
-  if (prefersReducedMotion() || !card) return flushSync(change);
-  const h0 = card.offsetHeight;
-  const olds = [...card.children].filter((c) => !c.hasAttribute("data-ghost")).map((c) => {
-    const el = c as HTMLElement;
-    const g = ghost(el);
-    g.dataset.ghost = "";
-    g.style.position = "absolute";
-    g.style.left = `${el.getBoundingClientRect().left - card.getBoundingClientRect().left}px`;
-    g.style.width = `${el.offsetWidth}px`;
-    g.style.top = `${el.getBoundingClientRect().top - card.getBoundingClientRect().top}px`;
-    g.style.margin = "0";
-    return g;
-  });
-  card.querySelectorAll(":scope > [data-ghost]").forEach((x) => x.remove());
-  flushSync(change);
-  const next = page();
-  if (!next || next === card) return;
-  const d = MOTION.dir.dur;
-  const e = MOTION.dir.ease;
-  const dist = MOTION.dir.dist * (forward ? 1 : -1);
-  const h1 = next.offsetHeight;
-  const news = [...next.children] as HTMLElement[];
-  const pos = next.style.position;
-  next.style.position = "relative";
-  for (const n of news) {
-    n.animate({ transform: [`translateX(${dist}px)`, "none"] }, { duration: d, easing: e });
-    n.animate({ opacity: [0, 1] }, { duration: d * 0.65, delay: d * 0.12, easing: FADE_EASE, fill: "backwards" });
-  }
-  for (const g of olds) {
-    next.append(g);
-    g.animate({ transform: ["none", `translateX(${-dist}px)`] }, { duration: d, easing: e, fill: "both" });
-    g.animate({ opacity: [1, 0] }, { duration: d * 0.5, easing: FADE_EASE, fill: "both" });
-  }
-  // 站數不同：卡片高度跟著變，多出來的內容只在卡片裡面出現
-  const tall = Math.max(h0, h1);
-  const box = next.animate({ height: [`${h0}px`, `${h1}px`] }, { duration: d, easing: e });
-  if (h0 !== h1) {
-    const cut = [...news, ...olds];
-    for (const c of cut) {
-      const top = c.getBoundingClientRect().top - next.getBoundingClientRect().top;
-      const h = c.offsetHeight;
-      const at = (H: number) => `inset(-20px -20px ${Math.max(top + h - H, -20)}px -20px)`;
-      if (top + h <= Math.min(h0, h1)) continue;
-      c.animate({ clipPath: [at(Math.min(h0, tall)), at(Math.min(h1, tall))] }, { duration: d, easing: e, fill: "backwards" });
-    }
-  }
-  const done = () => {
-    olds.forEach((g) => g.remove());
-    next.style.position = pos;
-  };
-  box.onfinish = done;
-  box.oncancel = done;
+/** 定位決定方向的那一刻：站數可能和預留的位置不同，下面的區塊用移的，不跳動 */
+export function settleDir(change: () => void) {
+  if (prefersReducedMotion()) return flushSync(change);
+  relate(change, under, MOTION.dir.dur);
 }
 
 // ── 打開網站的進場 ──
 
 export function intro() {
   if (prefersReducedMotion()) return;
-  const d = MOTION.intro.dur;
-  const e = MOTION.intro.ease;
-  const gap = MOTION.intro.stagger;
-  const card = page();
-  if (!card) return;
-  const chart = card.lastElementChild as HTMLElement;
-  // 站名
-  all("ol > li > span:first-child > span", chart).forEach((el, i) =>
-    el.animate([{ opacity: 0, transform: "translateX(-8px)" }, { opacity: 1, transform: "none" }], { duration: d, delay: i * gap, easing: e, fill: "backwards" }),
-  );
-  // 圓牌與倒數
-  [...(card.firstElementChild?.children ?? [])].slice(1).forEach((el, k) =>
-    el.animate([{ opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "none" }], { duration: d, delay: k * MOTION.intro.routes, easing: e, fill: "backwards" }),
-  );
-  [...chart.querySelectorAll<HTMLElement>(":scope > div[aria-hidden]")].forEach((col, k) => {
-    const rail = col.firstElementChild as HTMLElement;
-    const base = (k + 1) * MOTION.intro.routes;
-    const [track, ...rest] = [...rail.children] as HTMLElement[];
-    const dots = rest.filter((x) => x.hasAttribute("data-dot"));
-    const cars = rest.filter((x) => !x.hasAttribute("data-dot"));
-    const span = d + (dots.length - 1) * gap;
-    track.style.transformOrigin = "top";
-    const t = track.animate({ transform: ["scaleY(0)", "none"] }, { duration: span, delay: base, easing: IN_OUT, fill: "backwards" });
-    t.onfinish = () => (track.style.transformOrigin = "");
-    dots.forEach((dot, i) =>
-      dot.animate([{ opacity: 0, transform: "scale(0)" }, { opacity: 1, offset: 0.4 }, { opacity: 1, transform: "none" }], { duration: d * 0.7, delay: base + i * gap + d * 0.2, easing: e, fill: "backwards" }),
-    );
-    cars.forEach((c) => c.animate({ opacity: [0, 1] }, { duration: d * 0.7, delay: base + span * 0.75, easing: FADE_EASE, fill: "backwards" }));
+  all("[data-track]").forEach((t, k) => {
+    t.style.transformOrigin = "top";
+    t.animate({ transform: ["scaleY(0)", "none"] }, { duration: MOTION.intro.dur, delay: k * MOTION.intro.routes, easing: IOS, fill: "backwards" });
   });
 }
 
 // ── 介紹頁換卡 ──
 
-const guideCard = () => document.querySelector<HTMLElement>('main[aria-labelledby="ob-title"] > div:nth-child(2)');
 export function guideStep(change: () => void) {
-  const old = guideCard();
-  if (prefersReducedMotion() || !old) return flushSync(change);
-  const r = old.getBoundingClientRect();
-  const g = ghost(old);
   flushSync(change);
-  const next = guideCard();
-  if (!next || next === old) return;
-  // 正式頁自己的淡入先停掉，換成這裡的
-  next.getAnimations().forEach((a) => a.cancel());
-  g.style.cssText += `;position:absolute;left:${r.left + scrollX}px;top:${r.top + scrollY}px;width:${r.width}px;height:${r.height}px;animation:none;pointer-events:none`;
-  g.querySelectorAll<HTMLElement>("*").forEach((x) => (x.style.animation = "none"));
-  document.body.append(g);
-  const d = MOTION.guide.dur;
-  const dist = MOTION.guide.dist;
-  const o = { duration: d, easing: MOTION.guide.ease, fill: "both" as const };
-  g.animate({ transform: ["none", `translateX(${-dist}px)`] }, o).onfinish = () => g.remove();
-  g.animate({ opacity: [1, 0] }, { duration: d * 0.35, easing: FADE_EASE, fill: "both" });
-  next.animate({ transform: [`translateX(${dist}px)`, "none"] }, { ...o, fill: "none" });
-  next.animate({ opacity: [0, 1] }, { duration: d * 0.65, delay: d * 0.2, easing: FADE_EASE, fill: "backwards" });
+  const card = document.querySelector<HTMLElement>("[data-guide-card]");
+  if (!card || prefersReducedMotion()) return;
+  appear(card, MOTION.guide.fade);
+  move(card, `translateX(${MOTION.guide.shift}px)`, MOTION.guide.dur);
 }
 
 // ── 離你最近的站 ──
 
+/** 定位比畫面晚到時才播；和畫面一起出現的不用 */
 export function markHere() {
   if (prefersReducedMotion()) return;
-  const d = MOTION.here.dur;
-  for (const pill of all("main ol li span.bg-primary-pale[aria-hidden]")) {
-    const arrow = pill.nextElementSibling as Element | null;
-    const w = pill.offsetWidth;
-    const h = pill.offsetHeight;
-    // 用寬度展開，兩端一直是正圓，陰影也完整
-    pill.style.insetInlineEnd = "auto";
-    const a = pill.animate({ width: [`${h}px`, `${w}px`] }, { duration: d, delay: d * 0.25, easing: MOTION.here.ease, fill: "both" });
-    pill.animate({ opacity: [0, 1] }, { duration: d * 0.35, easing: FADE_EASE, fill: "both" });
-    a.onfinish = () => {
-      pill.style.insetInlineEnd = "";
-      a.cancel();
-    };
-    arrow?.animate({ transform: [`translateY(${-MOTION.here.drop}px)`, "none"] }, { duration: d * 0.8, easing: MOTION.here.ease });
-    arrow?.animate({ opacity: [0, 1] }, { duration: d * 0.3, easing: "ease-out" });
+  for (const pill of all("[data-here]")) {
+    pill.style.transformOrigin = "left";
+    appear(pill, MOTION.here.dur * 0.5);
+    move(pill, "scale(.85)", MOTION.here.dur, SPRING);
+    pill.nextElementSibling?.animate({ transform: [`translateY(${-MOTION.here.drop}px)`, "none"] }, { duration: MOTION.here.dur, easing: SPRING });
   }
 }
-
-

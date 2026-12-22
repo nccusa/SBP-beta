@@ -24,8 +24,6 @@ export function SideRail({ page, computed, vehicles, now }: Props) {
   return (
     <nav
       aria-label="主要頁面"
-      // 換頁時自成一層，不跟著內容淡出淡入
-      style={{ viewTransitionName: "side-rail" }}
       className="sticky top-0 flex h-dvh w-[84px] shrink-0 flex-col items-center gap-2.5 bg-surface pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[calc(env(safe-area-inset-top)+22px)] shadow-[inset_-1px_0_0_var(--figma-edge),1px_0_0_#0000000d]"
     >
       <RailLink href="#" label="站點路線圖" on={page === "home"}>

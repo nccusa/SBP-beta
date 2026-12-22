@@ -5,7 +5,8 @@
 //   arrive()          車到站：綠線補完（最多 FINISH 毫秒）→ 綠點長出（grow＋overshoot，growDelay 之後）→ 外圈擴散一次（ripple）→ 綠線收回（retract）
 // 行駛的快慢不看資料間隔、也不看 GPS 進度：時間只由參數決定。
 // 位置用一個數字（沿路線的長度或 y 座標），由呼叫的人決定意義。
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
+import { frameTime, onFrame } from "./motion";
 import { TUNING, type Curve, type Params } from "./tuning";
 
 /** 收到到站事件時，綠線還沒畫完的話，用這段時間補完（毫秒） */
@@ -85,6 +86,9 @@ export class LegPlayer {
   private landed = 0; // 到站後經過的 ms
   private stopAt = 0;
 
+  /** 有新事件時叫醒畫面的迴圈（useLegPlayer） */
+  wake: (() => void) | null = null;
+
   constructor(at: number, bar?: BarOpts) {
     this.from = this.to = this.head = this.tail = this.tail0 = this.dotAt = at;
     this.stopAt = at;
@@ -104,12 +108,19 @@ export class LegPlayer {
     return this.stage === "road" || this.stage === "arrive";
   }
 
+  /** 這個階段已經演完，之後每一格都一樣，不必再畫 */
+  settled(P: Params = TUNING) {
+    if (this.stage === "road") return this.t >= Math.max(P.drawDelay + P.drive * 1000, P.shrink, P.paleDelay + P.paleFade);
+    return this.stage === "stop" && this.landed >= Math.max(P.growDelay + P.grow, P.retract);
+  }
+
   depart(from: number, to: number) {
     this.stage = "road";
     this.c = this.c0 = from;
     this.from = this.head = this.tail = this.dotAt = from;
     this.to = to;
     this.t = 0;
+    this.wake?.();
   }
 
   arrive() {
@@ -118,6 +129,7 @@ export class LegPlayer {
     this.tail0 = this.tail;
     this.c0 = this.c;
     this.t = 0;
+    this.wake?.();
   }
 
   /** 第一次看到就已經在路上（剛打開頁面、資料跳站）：直接畫成行駛中、線已畫滿，不演離站 */
@@ -127,6 +139,7 @@ export class LegPlayer {
     this.to = this.head = to;
     this.t = 1e9;
     this.c = this.c0 = (from + to) / 2;
+    this.wake?.();
   }
 
   /** 沒有行駛過程（資料跳站、剛出現）：直接停在這一站 */
@@ -136,6 +149,7 @@ export class LegPlayer {
     this.t = 0;
     this.landed = 1e9;
     this.c = this.c0 = at;
+    this.wake?.();
   }
 
   /** 推進 dt 毫秒，回傳這一格的畫面 */
@@ -227,23 +241,42 @@ export class LegPlayer {
   }
 }
 
-/** 每一格推進時間線，把畫面交給 paint（直接寫 DOM，不經過 React）。回傳的 player 由呼叫的人下 depart／arrive */
-export function useLegPlayer(at: number, paint: (p: Pose) => void, bar?: BarOpts): LegPlayer {
+/**
+ * 把時間線畫出來（paint 直接寫 DOM，不經過 React）。回傳的 player 由呼叫的人下 depart／arrive。
+ * 只在有事件時才跑影格，演完就停；車停著或在路上等下一筆資料時完全不耗電。
+ * hidden：這台車現在看不到（沒選中的方向、別的頁面）就不演，直接畫成最後的樣子。
+ */
+export function useLegPlayer(at: number, paint: (p: Pose) => void, bar?: BarOpts, hidden?: () => boolean): LegPlayer {
   const player = useRef<LegPlayer | null>(null);
   if (!player.current) player.current = new LegPlayer(at, bar);
   const p = player.current;
-  useEffect(() => {
-    let raf = 0;
-    let last = performance.now();
-    const frame = (now: number) => {
-      const dt = Math.min(now - last, 100);
-      last = now;
-      paint(p.step(dt));
-      raf = requestAnimationFrame(frame);
+  useLayoutEffect(() => {
+    let off: (() => void) | null = null;
+    const wake = () => {
+      if (hidden?.()) {
+        // 到站要先收尾、再長出，最多三步就會停在最後的樣子
+        for (let i = 0; i < 3 && !p.settled(); i++) p.step(1e6);
+        paint(p.step(0));
+        return;
+      }
+      paint(p.step(0));
+      if (off) return;
+      let last = performance.now();
+      off = onFrame((now) => {
+        const dt = frameTime(now - last) * 1000;
+        last = Math.max(last, now);
+        paint(p.step(dt));
+        if (!p.settled()) return true;
+        off = null;
+        return false;
+      });
     };
-    paint(p.step(0));
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    p.wake = wake;
+    wake();
+    return () => {
+      p.wake = null;
+      off?.();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p]);
   return p;

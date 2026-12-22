@@ -1,5 +1,4 @@
 // 正式頁（App.tsx）與環線版測試頁（loop/LoopPage.tsx）共用的後台：現在時間 → 班表狀態 → 即時資料 → 車輛位置。
-import { countTo } from "./components/bus/transitions";
 import { useEffect, useMemo, useState } from "react";
 import { BUS_DATA, type Route } from "./data";
 import { compute, liveWindow, taipeiClock } from "./logic";
@@ -15,16 +14,13 @@ function useNow(override: Override) {
   // 對齊整分更新（「幾分後」和手機時鐘同一刻換），回到前景時立刻對時
   useEffect(() => {
     let id: ReturnType<typeof setTimeout>;
-    const next = () => {
-      clearTimeout(id);
-      id = setTimeout(sync, 60_000 - (Date.now() % 60_000) + 20);
-    };
     const sync = () => {
-      countTo(() => setTick(Date.now()));
-      next();
+      clearTimeout(id);
+      const t = Date.now();
+      setTick(t);
+      id = setTimeout(sync, 60_000 - (t % 60_000) + 20);
     };
-    setTick(Date.now());
-    next();
+    sync();
     document.addEventListener("visibilitychange", sync);
     return () => {
       clearTimeout(id);

@@ -5,9 +5,10 @@
 //   進站：點滑進下一站，線收進車裡，脈動開始
 //   出現與消失的位置見 track.ts（起站開進來、終點開出去、訊號中斷原地淡出）
 // 畫面完全由 head（車）、tail（線尾）、a（在不在）三個值決定，每一格都能從當下接到新目標。
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { cn } from "@/lib/utils";
 import { useDark } from "@/theme";
+import { ensureGlowDefs } from "./glowDefs";
 import { TUNING } from "./tuning";
 import { spread } from "./Ripple";
 import { useLegEvents, useLegPlayer, type Pose as LegPose } from "./timeline";
@@ -25,7 +26,7 @@ const GLOW = 16; // 綠點直徑，蓋滿 14px 的站點
  */
 const VIEW = 28; // 半邊的可視範圍（Figma 單位）：柔光加陰影最遠約 26，留一點不讓陰影被切掉
 export function StopGlow({ className, ring, size = GLOW, children }: { className?: string; ring?: Ref<SVGGElement>; size?: number; children?: ReactNode }) {
-  const id = useId().replace(/:/g, "");
+  useLayoutEffect(ensureGlowDefs, []);
   // 深色：淺色版的濾鏡靠左上的大片白光做凸起感，在深色底上會變成一團灰霧；改用深色底稿的做法（只有內陰影＋深色落影）
   const dark = useDark();
   const box = (size / 20) * VIEW * 2;
@@ -39,118 +40,14 @@ export function StopGlow({ className, ring, size = GLOW, children }: { className
         viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`}
         fill="none"
       >
-        <defs>
-          <filter id={`${id}h`} x="-40" y="-40" width="80" height="80" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
-            <feFlood floodOpacity="0" result="bg" />
-            <feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a" />
-            <feMorphology radius="15.8345" operator="erode" in="SourceAlpha" result="e1" />
-            <feOffset in="e1" dx="6.78621" dy="6.78621" />
-            <feGaussianBlur stdDeviation="10.1793" />
-            <feComposite in2="a" operator="out" />
-            <feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" />
-            <feBlend in2="bg" result="s1" />
-            <feOffset in="SourceAlpha" dx="-5.65517" dy="-5.65517" />
-            <feGaussianBlur stdDeviation="8.48276" />
-            <feComposite in2="a" operator="out" />
-            <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0" />
-            <feBlend in2="s1" result="s2" />
-            <feMorphology radius="6.78621" operator="erode" in="SourceAlpha" result="e3" />
-            <feOffset in="e3" dx="-7.91724" dy="-6.78621" />
-            <feGaussianBlur stdDeviation="3.95862" />
-            <feComposite in2="a" operator="out" />
-            <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0" />
-            <feBlend in2="s2" result="s3" />
-            <feMorphology radius="2.26207" operator="erode" in="SourceAlpha" result="e4" />
-            <feOffset in="e4" dx="3.3931" dy="4.52414" />
-            <feGaussianBlur stdDeviation="4.52414" />
-            <feComposite in2="a" operator="out" />
-            <feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.26 0" />
-            <feBlend in2="s3" result="s4" />
-            <feBlend in="SourceGraphic" in2="s4" result="shape" />
-            <feGaussianBlur stdDeviation="1.6" />
-          </filter>
-          <filter id={`${id}c`} x="-30" y="-30" width="60" height="60" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
-            <feFlood floodOpacity="0" result="bg" />
-            <feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a" />
-            <feMorphology radius="9.65517" operator="erode" in="SourceAlpha" result="e1" />
-            <feOffset in="e1" dx="4.13793" dy="4.13793" />
-            <feGaussianBlur stdDeviation="6.2069" />
-            <feComposite in2="a" operator="out" />
-            <feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" />
-            <feBlend in2="bg" result="s1" />
-            <feOffset in="SourceAlpha" dx="-3.44828" dy="-3.44828" />
-            <feGaussianBlur stdDeviation="5.17241" />
-            <feComposite in2="a" operator="out" />
-            <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0" />
-            <feBlend in2="s1" result="s2" />
-            <feMorphology radius="4.13793" operator="erode" in="SourceAlpha" result="e3" />
-            <feOffset in="e3" dx="-4.82759" dy="-4.13793" />
-            <feGaussianBlur stdDeviation="2.41379" />
-            <feComposite in2="a" operator="out" />
-            <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0" />
-            <feBlend in2="s2" result="s3" />
-            <feMorphology radius="1.37931" operator="erode" in="SourceAlpha" result="e4" />
-            <feOffset in="e4" dx="2.06897" dy="2.75862" />
-            <feGaussianBlur stdDeviation="2.75862" />
-            <feComposite in2="a" operator="out" />
-            <feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.26 0" />
-            <feBlend in2="s3" result="s4" />
-            <feBlend in="SourceGraphic" in2="s4" result="shape" />
-            <feOffset in="SourceAlpha" dx="1.6" dy="2.4" />
-            <feGaussianBlur stdDeviation="2.52" />
-            <feComposite in2="a" operator="arithmetic" k2="-1" k3="1" />
-            <feColorMatrix values="0 0 0 0 0.679688 0 0 0 0 1 0 0 0 0 0.845775 0 0 0 1 0" />
-            <feBlend in2="shape" result="i1" />
-            <feOffset in="SourceAlpha" dx="0.8" dy="0.8" />
-            <feGaussianBlur stdDeviation="1.32" />
-            <feComposite in2="a" operator="arithmetic" k2="-1" k3="1" />
-            <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.8 0" />
-            <feBlend in2="i1" result="i2" />
-            <feOffset in="SourceAlpha" dx="-0.8" dy="-0.8" />
-            <feGaussianBlur stdDeviation="1.08" />
-            <feComposite in2="a" operator="arithmetic" k2="-1" k3="1" />
-            <feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.19 0" />
-            <feBlend in2="i2" result="i3" />
-            <feOffset in="SourceAlpha" dx="-1.6" dy="-1.6" />
-            <feGaussianBlur stdDeviation="1.56" />
-            <feComposite in2="a" operator="arithmetic" k2="-1" k3="1" />
-            <feColorMatrix values="0 0 0 0 0.459894 0 0 0 0 0.818491 0 0 0 0 0.647896 0 0 0 1 0" />
-            <feBlend in2="i3" />
-          </filter>
-          <filter id={`${id}d`} x="-30" y="-30" width="60" height="60" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
-            <feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a" />
-            <feOffset in="SourceAlpha" dy="1.5" />
-            <feGaussianBlur stdDeviation="2.5" />
-            <feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.6 0" />
-            <feBlend in="SourceGraphic" result="shape" />
-            <feOffset in="SourceAlpha" dx="-1.2" dy="-1.2" />
-            <feGaussianBlur stdDeviation="2.7" />
-            <feComposite in2="a" operator="arithmetic" k2="-1" k3="1" />
-            <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.4 0" />
-            <feBlend in2="shape" result="i1" />
-            <feOffset in="SourceAlpha" dx="2.4" dy="2.4" />
-            <feGaussianBlur stdDeviation="2.5" />
-            <feComposite in2="a" operator="arithmetic" k2="-1" k3="1" />
-            <feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.4 0" />
-            <feBlend in2="i1" />
-          </filter>
-          <radialGradient id={`${id}g1`} cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(-0.42 -0.42) scale(15.1385)">
-            <stop style={{ stopColor: dark ? "var(--figma-primary-light)" : "#fff", stopOpacity: dark ? 0.5 : 1 }} />
-            <stop offset="1" style={{ stopColor: "var(--figma-primary-light)" }} />
-          </radialGradient>
-          <radialGradient id={`${id}g2`} cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(-0.34 -0.34) scale(12.1846)">
-            <stop offset="0.8" style={{ stopColor: dark ? "var(--figma-primary-light)" : "#fff", stopOpacity: dark ? 0.2 : 1 }} />
-            <stop offset="1" style={{ stopColor: "var(--figma-primary-light)", stopOpacity: 0.53 }} />
-          </radialGradient>
-        </defs>
         {/* 柔光（外圈）：停靠時才亮。Figma 在柔光底下還墊了一顆不帶陰影的綠點（往下 0.4），讓柔光中心透出綠色 */}
         <g ref={ring} style={TUNING.keepRing ? undefined : { display: "none" }}>
           <circle cy="0.4" r="10" style={{ fill: "var(--figma-primary-light)" }} />
           {/* 深色：柔光改成綠色、不帶白色外光，像底稿裡綠色元件旁的淡淡綠暈 */}
-          <circle r="16.4" fill={`url(#${id}g1)`} fillOpacity={dark ? 0.16 : 0.3} filter={dark ? undefined : `url(#${id}h)`} />
-          <circle r="13.2" fill={`url(#${id}g2)`} fillOpacity={dark ? 0.18 : 0.3} />
+          <circle r="16.4" fill={`url(#glow-g1${dark ? "-dark" : ""})`} fillOpacity={dark ? 0.16 : 0.3} filter={dark ? undefined : "url(#glow-h)"} />
+          <circle r="13.2" fill={`url(#glow-g2${dark ? "-dark" : ""})`} fillOpacity={dark ? 0.18 : 0.3} />
         </g>
-        <circle r="10" style={{ fill: "var(--figma-primary-light)" }} filter={`url(#${id}${dark ? "d" : "c"})`} />
+        <circle r="10" style={{ fill: "var(--figma-primary-light)" }} filter={`url(#glow-${dark ? "d" : "c"})`} />
       </svg>
       {children && <span className="absolute inset-0 grid place-items-center">{children}</span>}
     </span>
@@ -295,6 +192,9 @@ export function useMotion<K extends string>({ origin, to, leg, speed, paint, set
   useLayoutEffect(draw);
 }
 
+/** 在沒選中的頁面裡（RoutePages、App 用 hidden 藏起來）。只看屬性，不問版面，免得每台車都逼瀏覽器重排一次 */
+const isHidden = (el: Element | null) => !el || !!el.closest("[hidden]");
+
 /** 直線軸上的一台車：事件驅動的時間線（timeline.ts），離站、行駛、到站都是固定時長，不照資料間隔或 GPS 進度 */
 /** Figma realtimeBusState：停靠的綠短條 36、行駛的綠膠囊 34（px） */
 const STUB = 36;
@@ -319,7 +219,9 @@ function RailCar({ car, ys, badge, tag, bar, size }: { car: Car; ys: number[]; b
   const paint = useCallback((p: LegPose) => {
     if (line.current) {
       line.current.style.transform = `translate(-50%, ${Math.min(p.tail, p.head)}px)`;
-      line.current.style.height = `${Math.max(0, p.head - p.tail)}px`;
+      // 長度取整數：行駛中只差 2px，不為了小數每一格都重排
+      const h = `${Math.round(Math.max(0, p.head - p.tail))}px`;
+      if (line.current.style.height !== h) line.current.style.height = h;
       line.current.style.opacity = String(p.line);
     }
     if (dot.current) {
@@ -338,26 +240,26 @@ function RailCar({ car, ys, badge, tag, bar, size }: { car: Car; ys: number[]; b
     // 到站完成：外圈擴散一次（延遲 = 長出延遲 + 長出時間的 40%，和示範頁一致）
     if (p.seq !== seen.current) {
       seen.current = p.seq;
-      if (dot.current && p.seq > 0) spread(dot.current, TUNING.growDelay + TUNING.grow * 0.4, size * 1.64);
+      if (dot.current && p.seq > 0 && !isHidden(wrap.current)) spread(dot.current, TUNING.growDelay + TUNING.grow * 0.4, size * 1.64);
     }
   }, [bar, size]);
 
   const pos = useCallback((i: number) => yRef.current[Math.min(i, yRef.current.length - 1)], []);
-  const player = useLegPlayer(pos(car.at), paint, bar ? { stub: STUB, capsule: CAPSULE, bounds: [ys[0], ys[ys.length - 1]] } : undefined);
+  const player = useLegPlayer(pos(car.at), paint, bar ? { stub: STUB, capsule: CAPSULE, bounds: [ys[0], ys[ys.length - 1]] } : undefined, () => isHidden(wrap.current));
   useLegEvents(player, car, pos);
 
   useLayoutEffect(() => {
-    if (wrap.current) {
-      wrap.current.style.transitionDuration = `${FADE}ms`;
-      wrap.current.style.opacity = car.exit ? "0" : "1";
-    }
+    if (!car.exit || !wrap.current) return;
+    // 離開時逐件淡出：整台一起淡出會自成一層，綠點會突然跑到站點下面
+    const out = [...wrap.current.children].map((c) => c.animate([{ opacity: 0, offset: 1 }], { duration: prefersReducedMotion() ? 0 : FADE, easing: "ease-out", fill: "forwards" }));
+    return () => out.forEach((x) => x.cancel());
   }, [car.exit]);
 
   return (
-    <span ref={wrap} className="absolute inset-0 transition-opacity motion-reduce:transition-none">
+    <span ref={wrap} data-swap="car" className="absolute inset-0">
       {/* 綠線：實色（和示範頁一樣），畫在站點底下（z-0，站點是 z-[1]），兩端藏在灰點下面 */}
-      <span ref={line} className="bus-line absolute left-1/2 top-0 z-0 rounded-full" style={{ width: TUNING.lineWidth, height: 0, opacity: 0 }} />
-      <span ref={dot} className="absolute left-1/2 top-0 z-[2] block" style={{ opacity: 0 }}>
+      <span ref={line} className="bus-line absolute left-1/2 top-0 z-0 rounded-full will-change-transform" style={{ width: TUNING.lineWidth, height: 0, opacity: 0 }} />
+      <span ref={dot} className="absolute left-1/2 top-0 z-[2] block will-change-transform" style={{ opacity: 0 }}>
         <StopGlow ring={ring} size={size} />
       </span>
       {lastTag.current && (

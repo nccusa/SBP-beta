@@ -4,7 +4,7 @@
 //
 // 版面：CSS grid 只用來定位（每列等高 ROW）；每條路線的軸線與標示畫在一個絕對定位的覆蓋層，
 // 用 gridColumn／gridRow 對齊到那條軸。旁白讀的是站點清單，每站列出各路線狀態（sr-only），覆蓋層對旁白隱藏。
-import { useLayoutEffect, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import type { Dir, Route } from "@/data";
 import type { Computed } from "@/logic";
 import type { Vehicles } from "./vehicles";
@@ -14,6 +14,7 @@ import { routeHref, routeStatus } from "./model";
 import { RouteBadge } from "./RouteBadge";
 import { Cars } from "./BusMarker";
 import { RoutePages } from "./RoutePages";
+import { Digits } from "./Digits";
 import { markHere } from "./transitions";
 import { EXIT_MS } from "./motion";
 import { TUNING } from "./tuning";
@@ -39,14 +40,18 @@ type Props = {
   here?: string | null;
   /** 方向被滑動換掉時回報（去程、返程的切換器在外面，由它決定） */
   onDir?: (d: Dir) => void;
+  /** 還在等定位決定方向：先留好位置，不畫站名與車（免得先畫去程再換成返程） */
+  pending?: boolean;
 };
 
-export function StationRouteMatrix({ routes, stations, dir, vehicles, known, now, here, onDir }: Props) {
+export function StationRouteMatrix({ routes, stations, dir, vehicles, known, now, here, onDir, pending }: Props) {
   const grid: CSSProperties = { gridTemplateColumns: `minmax(0,1fr) repeat(${routes.length}, ${COL}px)` };
-  // 定位比畫面晚到，標示出現時才看得出是剛找到的
+  // 定位比畫面晚到時，標示出現要看得出是剛找到的；和畫面一起出現就不用
+  const drawn = useRef(false);
   useLayoutEffect(() => {
-    if (here) markHere();
-  }, [here]);
+    if (here && drawn.current) markHere();
+    drawn.current = !pending;
+  }, [here, pending]);
   // 路線圓牌：放在各自軸線的頂端，點了看該路線詳細。兩個方向共用同一組，每一張卡都有一份
   const badges = (d: Dir) => (
     <div className="grid px-3 pb-2" style={grid}>
@@ -60,7 +65,7 @@ export function StationRouteMatrix({ routes, stations, dir, vehicles, known, now
               <span className="sr-only">{r.no} 路，{head.sr}，看詳細</span>
             </a>
             <span aria-hidden="true" className="text-sm font-bold leading-none text-text-secondary tnum">
-              {head.short}
+              <Digits>{head.short}</Digits>
             </span>
           </span>
         );
@@ -75,7 +80,9 @@ export function StationRouteMatrix({ routes, stations, dir, vehicles, known, now
     node: (
       <div className="numo-card pt-4">
         {badges(d)}
+        <div className={pending ? "invisible" : undefined}>
         <Chart routes={routes} stations={stations[d]} dir={d} vehicles={vehicles} known={known} here={here} grid={grid} />
+        </div>
       </div>
     ),
   });
@@ -84,7 +91,7 @@ export function StationRouteMatrix({ routes, stations, dir, vehicles, known, now
 }
 
 /** 一個方向的站點與各路線軸 */
-function Chart({ routes, stations, dir, vehicles, known, here, grid }: Omit<Props, "stations" | "now"> & { stations: string[]; grid: CSSProperties }) {
+function Chart({ routes, stations, dir, vehicles, known, here, grid }: Omit<Props, "stations" | "now" | "pending"> & { stations: string[]; grid: CSSProperties }) {
   const cols = routes.map(({ r, c }) => {
     const list = stopsOf(r, dir);
     const rows = list.map((s) => stations.indexOf(s));
@@ -106,12 +113,13 @@ function Chart({ routes, stations, dir, vehicles, known, here, grid }: Omit<Prop
           <li key={s} className="contents">
             <span className="flex items-center ps-1 pe-2 text-sm font-bold leading-tight text-text-primary" style={{ gridRow: i + 1, gridColumn: 1, height: ROW }}>
               {/* 每一站左邊都預留定位圖示的位置（ICON），所以有沒有標示，站名的起點都一樣 */}
-              <span className="relative flex min-w-0 items-center" style={{ paddingInlineStart: ICON }}>
+              <span data-swap="name" className="relative flex min-w-0 items-center" style={{ paddingInlineStart: ICON }}>
                 {s === here && (
                   <>
                     {/* 綠底是墊在後面的一層，不佔位置，不會推動站名 */}
                     <span
                       aria-hidden="true"
+                      data-here
                       className="absolute -inset-y-1 -start-1 -end-2 rounded-full border border-edge bg-primary-pale shadow-tag"
                     />
                     <LocationArrow className="absolute start-[3px] size-3.5 text-text-primary" />
@@ -164,7 +172,7 @@ function RouteRail({ rows, state, spots, known, closed }: { rows: number[]; stat
   return (
     <div className={cn("absolute inset-0 transition-opacity", faded && (closed ? "opacity-35" : "opacity-60"))} style={{ transitionDuration: `${EXIT_MS}ms` }}>
       {/* 軌道：起訖站之間，沒停的站只有線穿過 */}
-      <span className="absolute left-1/2 w-1 -translate-x-1/2 rounded-full bg-surface shadow-dimple" style={{ top: ys[0], height: ys[ys.length - 1] - ys[0] }} />
+      <span data-track className="absolute left-1/2 w-1 -translate-x-1/2 rounded-full bg-surface shadow-dimple" style={{ top: ys[0], height: ys[ys.length - 1] - ys[0] }} />
       {/* 站點；車正開往的下一站是淡綠（將進站） */}
       {rows.map((row) => (
         <StationDot key={row} top={yOf(row)} mark={state.get(row)} />
@@ -178,7 +186,7 @@ function StationDot({ top, mark }: { top: number; mark?: Mark }) {
   // 和路線頁、示範頁同一種畫法：不透明灰點＋不透明淡綠圓整顆淡入淡出；灰點蓋住綠線端點
   const pale = mark === "soon";
   return (
-    <span data-dot className="absolute left-1/2 z-[1]" style={{ top: top - DOT / 2, width: DOT, height: DOT, marginLeft: -DOT / 2 }}>
+    <span className="absolute left-1/2 z-[1]" style={{ top: top - DOT / 2, width: DOT, height: DOT, marginLeft: -DOT / 2 }}>
       <span className="absolute inset-0 rounded-full bg-surface shadow-dimple" />
       <span
         className="absolute inset-0 rounded-full stop-pale transition-opacity motion-reduce:transition-none"

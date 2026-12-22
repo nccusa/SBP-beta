@@ -1,6 +1,7 @@
 // Figma arrivalStatus（1:953）：站名右側的 115×45 膠囊
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { Digits } from "./Digits";
 import { FADE, SWAP_OUT } from "./motion";
 import { TUNING } from "./tuning";
 
@@ -56,7 +57,7 @@ function SwapText({ value }: { value: Arrival }) {
       className={cn("col-start-1 row-start-1", cls, v.small ? "text-[20px] font-medium tnum" : TEXT[v.tone])}
       style={cls === "swap-out" ? SWAP_OUT : { animationDuration: `${FADE}ms` }}
     >
-      {v.big}
+      <Digits>{v.big}</Digits>
       {v.small && <span className="ms-1 text-xs font-medium">{v.small}</span>}
     </span>
   );
@@ -94,7 +95,7 @@ export function ArrivalSlot({ value }: { value: Arrival | null }) {
           aria-hidden="true"
           className={cn(
             "grid h-[45px] w-[115px] origin-left place-items-center whitespace-nowrap rounded-[40px] border leading-[1.5]",
-            "transition-[opacity,transform,background-color,border-color,box-shadow] ease-out starting:scale-90 starting:opacity-0 motion-reduce:transition-none",
+            "transition-[opacity,transform,background-color] ease-out starting:scale-90 starting:opacity-0 motion-reduce:transition-none",
             TONE[v.tone],
             !shown && "scale-90 opacity-0",
           )}

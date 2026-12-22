@@ -66,14 +66,17 @@ export function dirForStop(stop: string | null): Dir {
   return stop && DOWN_STOPS.includes(stop) ? "down" : "up";
 }
 
-/** 開頁時取一次位置（最多等 5 秒）。拒絕、不支援、逾時都回傳 null */
-export function locateOnce(): Promise<[number, number] | null> {
+/**
+ * 取一次位置（最多等 5 秒）。拒絕、不支援、逾時都回傳 null。
+ * rough：用基地台／Wi-Fi 的位置，通常一秒內就有，用來先決定方向；誤差比站距還大時不可靠，當作沒有
+ */
+export function locateOnce(rough = false): Promise<[number, number] | null> {
   return new Promise((resolve) => {
     if (!("geolocation" in navigator)) return resolve(null);
     navigator.geolocation.getCurrentPosition(
-      (p) => resolve([p.coords.latitude, p.coords.longitude]),
+      (p) => resolve(rough && p.coords.accuracy > NEAR_METERS ? null : [p.coords.latitude, p.coords.longitude]),
       () => resolve(null),
-      { enableHighAccuracy: true, timeout: 5000, maximumAge: 60000 },
+      { enableHighAccuracy: !rough, timeout: 5000, maximumAge: rough ? 120000 : 60000 },
     );
   });
 }
@@ -82,6 +85,8 @@ export function locateOnce(): Promise<[number, number] | null> {
 // on：同意用定位，打開首頁時查一次；off：不用定位；null：還沒問過
 export type GeoPref = "on" | "off" | null;
 const GEO_KEY = "sbp.geo";
+/** 上次看的方向（只有 up／down，不含位置）：定位來不及時先用它，多半就是對的 */
+const DIR_KEY = "sbp.dir";
 const SEEN_KEY = "sbp.onboarded";
 
 export const getGeoPref = (): GeoPref => {
@@ -89,5 +94,7 @@ export const getGeoPref = (): GeoPref => {
   return v === "on" || v === "off" ? v : null;
 };
 export const setGeoPref = (v: "on" | "off") => writeStore("localStorage", GEO_KEY, v);
+export const getLastDir = (): Dir => (readStore("localStorage", DIR_KEY) === "down" ? "down" : "up");
+export const setLastDir = (d: Dir) => writeStore("localStorage", DIR_KEY, d);
 export const hasSeenOnboarding = () => readStore("localStorage", SEEN_KEY) === "1";
 export const markOnboardingSeen = () => writeStore("localStorage", SEEN_KEY, "1");

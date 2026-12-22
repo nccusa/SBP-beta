@@ -7,7 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { flushSync } from "react-dom";
 import { fmt } from "./logic";
 import { ROUTE_NOS } from "./components/bus/model";
-import { PRESSABLE, intro, leaveGuide, navigate, pressDown, pressUp } from "./components/bus/transitions";
+import { PRESSABLE, navigate, pressDown, pressUp } from "./components/bus/transitions";
 import { SideRail, type RailPage } from "./components/bus/SideRail";
 import { NO_VEHICLES } from "./components/bus/vehicles";
 import { TestPanel } from "./TestPanel";
@@ -91,11 +91,13 @@ export default function App() {
   const wide = useWide();
   const [infoMode, setInfoMode] = useState<Mode | null>(null);
   const [guide, setGuide] = useState(SHOW_ONBOARDING);
+  const [justAllowed, setJustAllowed] = useState(false);
   const closeGuide = (geo?: "on" | "off") => {
     markOnboardingSeen();
     if (geo) setGeoPref(geo);
+    setJustAllowed(geo === "on");
     homeYRef.current = 0;
-    leaveGuide(() => flushSync(() => setGuide(false)));
+    setGuide(false);
     // 看完就把 ?onboarding 測試參數拿掉，重新整理不會再出現
     const u = new URL(location.href);
     if (u.searchParams.has("onboarding")) {
@@ -115,11 +117,6 @@ export default function App() {
     scrollTo(0, page === "home" && !guide ? homeYRef.current : 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screenKey]);
-  // 進場只在打開網站、而且先看到首頁時播一次
-  useLayoutEffect(() => {
-    if (page === "home" && !guide) intro();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   // 按下去的回饋：全站的按鈕、連結共用一組監聽
   useEffect(() => {
     const down = (e: PointerEvent) => {
@@ -148,6 +145,12 @@ export default function App() {
       )}
     </div>
   ) : null;
+
+  // 首頁看過之後一直留著（藏起來）：返回時方向、位置、車都還是原本的樣子，不必重新定位、重畫
+  const atHome = page === "home" && !guide;
+  const homeSeen = useRef(false);
+  if (atHome) homeSeen.current = true;
+  if (guide) homeSeen.current = false;
 
   let screen;
   if (guide) {
@@ -182,10 +185,6 @@ export default function App() {
         testSlot={testSlot}
       />
     );
-  } else {
-    screen = (
-      <StationsOverview computed={computed} isWeekend={isWeekend} now={now} vehicles={vehicles} liveStatus={live.status} testSlot={testSlot} />
-    );
   }
 
   // 自動適應：手機（360～430px）滿版，版面不變。
@@ -200,6 +199,11 @@ export default function App() {
   const column = (
     // 寬螢幕的內容貼齊左側側邊欄（不整塊置中，大螢幕上才不會和側邊欄隔一大段）
     <div className={`min-h-dvh w-full ${width} pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] ${wide && !guide ? "lg:px-4" : "mx-auto pl-[env(safe-area-inset-left)]"}`}>
+      {homeSeen.current && (
+        <div hidden={!atHome}>
+          <StationsOverview computed={computed} isWeekend={isWeekend} now={now} vehicles={vehicles} liveStatus={live.status} testSlot={atHome && testSlot} justAllowed={justAllowed} />
+        </div>
+      )}
       {screen}
     </div>
   );

@@ -1,6 +1,6 @@
 // 首頁：「現在」——各站的車在哪、該搭哪個方向、各路線幾分後發車。
 // 上半是站點路線圖；下半是三條路線的一行摘要（點進路線頁）與「班表與規定」入口。
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { LocateFixed } from "lucide-react";
 import { BusNavigationHeader } from "@/components/bus/BusNavigationHeader";
 import { NO_VEHICLES, busyDirs, type Vehicles } from "@/components/bus/vehicles";
@@ -11,13 +11,13 @@ import { BusRouteList, SectionTitle, type BusRouteListItem } from "@/components/
 import { LiveNotice } from "@/components/bus/LiveNotice";
 import { Footer } from "@/components/bus/Footer";
 import { RouteBadge } from "@/components/bus/RouteBadge";
-import { switchDir } from "@/components/bus/transitions";
+import { intro, settleDir, switchDir } from "@/components/bus/transitions";
 import { ROUTE_NOS, routeHref, routeStatus } from "@/components/bus/model";
 import { mergedStops, routeTitle } from "@/components/bus/realtime";
 import type { Dir, Route } from "@/data";
 import type { Live } from "@/live";
 import type { Computed } from "@/logic";
-import { MARK_METERS, STOP_COORDS, dirForStop, getGeoPref, locateOnce, nearestStop } from "@/geo";
+import { MARK_METERS, STOP_COORDS, dirForStop, getGeoPref, getLastDir, setLastDir, locateOnce, nearestStop } from "@/geo";
 
 const params = new URLSearchParams(location.search);
 // ?dir=up／down 指定方向，優先於定位（截圖、討論用）
@@ -35,54 +35,78 @@ type Props = {
   vehicles: Vehicles;
   liveStatus: Live["status"];
   testSlot?: ReactNode;
+  /** 剛在介紹頁同意定位 */
+  justAllowed?: boolean;
 };
 
-export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatus, testSlot }: Props) {
-  const [dir, setDir] = useState<Dir>(DIR_PARAM ?? "up");
-  // 依位置自動選了方向時記下站名，在切換器上顯示小定位圖示
-  const [autoStop, setAutoStop] = useState<string | null>(null);
+/** 等定位決定方向的時間上限 */
+const WAIT_MS = 900;
+
+export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatus, testSlot, justAllowed }: Props) {
+  // 有開定位：先等位置決定方向再畫（最多 WAIT_MS），第一眼就是對的方向，不會先畫去程再換成返程。
+  // 等不到就用上次看的方向；之後位置才到，也不在使用者眼前換，只在切換器上標出建議的方向
+  const locating = !DIR_PARAM && (AT_PARAM || POS_PARAM ? false : getGeoPref() === "on");
+  const [first] = useState(() => {
+    const pos = AT_PARAM ? (STOP_COORDS[AT_PARAM] ?? null) : POS_PARAM ? ([Number(POS_PARAM[1]), Number(POS_PARAM[2])] as [number, number]) : null;
+    const stop = pos && nearestStop(pos);
+    return { here: pos && nearestStop(pos, MARK_METERS), stop: DIR_PARAM ? null : stop, dir: DIR_PARAM ?? (pos ? dirForStop(stop) : locating ? getLastDir() : "up") };
+  });
+  const [dir, setDir] = useState<Dir>(first.dir);
+  const [pending, setPending] = useState(locating);
+  // 依位置判斷的站：它的方向在切換器上標小定位圖示
+  const [autoStop, setAutoStop] = useState<string | null>(first.stop);
   // 離你最近的站（300 公尺內），在路線圖上標出來；位置只在這支手機上算，不上傳也不儲存
-  const [here, setHere] = useState<string | null>(null);
-  const manual = useRef(false);
+  const [here, setHere] = useState<string | null>(first.here);
   useEffect(() => {
+    if (AT_PARAM || POS_PARAM || getGeoPref() !== "on") return;
     let alive = true;
-    // first：開頁那一次才自動選方向；之後回到畫面只更新「最近的站」，不在使用者眼前換方向
-    const apply = (pos: [number, number] | null, first: boolean) => {
+    let decided = !!DIR_PARAM;
+    const decide = (pos: [number, number] | null) => {
+      if (!alive || decided) return;
+      decided = true;
+      settleDir(() => {
+        if (pos) setDir(dirForStop(nearestStop(pos)));
+        setPending(false);
+      });
+    };
+    // 剛在介紹頁按下「允許定位」：瀏覽器正在詢問，等答案的時間由使用者決定，多等一下
+    const t = setTimeout(() => decide(null), justAllowed ? 6000 : WAIT_MS);
+    const mark = (pos: [number, number] | null) => {
       if (!alive) return;
       setHere(pos && nearestStop(pos, MARK_METERS));
-      const stop = pos && nearestStop(pos);
-      if (first && stop && !DIR_PARAM && !manual.current) {
-        setDir(dirForStop(stop));
-        setAutoStop(stop);
-      }
+      if (pos && !DIR_PARAM) setAutoStop(nearestStop(pos));
     };
-    if (AT_PARAM) {
-      const pos = STOP_COORDS[AT_PARAM] ?? null;
-      apply(pos, true);
-      return;
-    }
-    if (POS_PARAM) {
-      apply([Number(POS_PARAM[1]), Number(POS_PARAM[2])], true);
-      return;
-    }
-    // 只有在介紹頁（或班表與規定頁）同意過定位才查位置；拒絕、不支援、逾時都只是不標示
-    if (getGeoPref() !== "on") return;
-    locateOnce().then((pos) => apply(pos, true));
+    // 粗略位置先到就先用；它失敗時還有精確的那一次可以等
+    void locateOnce(true).then((pos) => {
+      if (!pos || !alive) return;
+      if (!DIR_PARAM) setAutoStop((s) => s ?? nearestStop(pos));
+      decide(pos);
+    });
+    void locateOnce().then((pos) => {
+      mark(pos);
+      decide(pos);
+    });
     const onShow = () => {
-      if (!document.hidden && getGeoPref() === "on") locateOnce().then((pos) => apply(pos, false));
+      if (!document.hidden && getGeoPref() === "on") void locateOnce().then(mark);
     };
     document.addEventListener("visibilitychange", onShow);
     return () => {
       alive = false;
+      clearTimeout(t);
       document.removeEventListener("visibilitychange", onShow);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    if (!pending) setLastDir(dir);
+  }, [dir, pending]);
+  // 進場：方向決定、畫面第一次畫出來的那一刻播一次
+  useLayoutEffect(() => {
+    if (!pending) intro();
+  }, [pending]);
   const choose = (d: Dir) => {
-    manual.current = true;
-    switchDir(() => {
-      setAutoStop(null);
-      setDir(d);
-    }, d === "down");
+    if (pending) return;
+    switchDir(() => setDir(d), d === "down");
   };
 
   const routes = computed.map(({ r }) => r);
@@ -135,14 +159,16 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
           label="行駛方向"
           value={dir}
           onChange={choose}
+          pending={pending}
           options={[
             { value: "up", label: "去程・上山" },
             { value: "down", label: "返程・下山" },
           ]}
           // 另一個方向有車時在它的標籤旁亮小綠點
           busy={busyDirs(Object.values(vehicles))}
+          markerOn={autoStop ? dirForStop(autoStop) : undefined}
           marker={
-            autoStop ? (
+            autoStop && !pending ? (
               <>
                 <LocateFixed aria-hidden="true" className="size-3.5 shrink-0 text-primary" strokeWidth={2.5} />
                 <span className="sr-only">（依你的位置：{autoStop}）</span>
@@ -151,7 +177,7 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
           }
         />
         <LiveNotice status={liveStatus} className="lg:hidden" />
-        <StationRouteMatrix routes={computed} stations={stations} dir={dir} vehicles={vehicles} known={liveStatus === "ok"} now={now} here={here} onDir={choose} />
+        <StationRouteMatrix routes={computed} stations={stations} dir={dir} vehicles={vehicles} known={liveStatus === "ok"} now={now} here={here} onDir={choose} pending={pending} />
         </div>
 
         <div className="flex flex-col gap-4">

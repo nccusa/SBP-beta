@@ -91,7 +91,7 @@ export function Onboarding({ onDone }: Props) {
         )}
       </div>
 
-      <div key={step} className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 text-center motion-safe:animate-[ob-in_.35s_ease-out]">
+      <div key={step} data-guide-card className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 text-center">
         <div className="grid min-h-0 place-items-center" aria-hidden="true">
           {card.art}
         </div>
