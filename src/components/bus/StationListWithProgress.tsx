@@ -90,7 +90,7 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
               <StopDot mark={mark} className="absolute z-[1]" style={{ left: RAIL_X - 8, top: CENTER - 10 }} />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-1 py-1 ps-2" style={{ height: ROW }}>
+              <div data-swap="row" className="flex items-center justify-between gap-1 py-1 ps-2" style={{ height: ROW }}>
                 <span className="grid min-w-0 leading-[1.5]">
                   <span className="truncate text-base font-bold text-text-primary">{name}</span>
                   {i === turnIndex && <span className="sr-only">（折返站）</span>}

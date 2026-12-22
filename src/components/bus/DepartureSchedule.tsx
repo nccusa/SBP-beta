@@ -6,6 +6,7 @@
 import type { MouseEvent } from "react";
 import { cn } from "@/lib/utils";
 import { demandPeriods, fmt, headway, isPast, nextIndex, pad, periodIndex, toMins, type Period } from "@/logic";
+import { Digits } from "./Digits";
 import { toggleFold } from "./transitions";
 
 /** 展開、收起由動畫接手；減少動態效果時交還瀏覽器 */
@@ -35,7 +36,7 @@ function Hero({ label, big, sub }: { label: string; big: string; sub?: string })
       <span className="text-xs text-text-secondary">{label}</span>
       <span className="flex flex-wrap items-baseline gap-x-2">
         <span className="text-[30px] font-bold leading-tight text-text-primary tnum">{big}</span>
-        {sub && <span className="text-sm font-medium text-text-secondary tnum">{sub}</span>}
+        {sub && <span className="text-sm font-medium text-text-secondary tnum"><Digits>{sub}</Digits></span>}
       </span>
     </div>
   );
@@ -95,7 +96,7 @@ function Times({ times, now, live }: Props & { times: string[] }) {
           {after.map((t, k) => (
             <li key={t} className={cn("flex items-center justify-between px-1 py-2", k > 0 && "border-t border-edge")}>
               <span className="text-base font-bold text-text-primary tnum">{t}</span>
-              <span className="text-sm text-text-secondary tnum">{inMin(toMins(t) - now)}</span>
+              <span className="text-sm text-text-secondary tnum"><Digits>{inMin(toMins(t) - now)}</Digits></span>
             </li>
           ))}
         </ol>

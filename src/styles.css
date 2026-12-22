@@ -279,14 +279,6 @@
 }
 
 
-/* Onboarding 換卡時的淡入 */
-@keyframes ob-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
 /* Onboarding logo 進場：放大彈出 */
 @keyframes ob-pop {
   from {

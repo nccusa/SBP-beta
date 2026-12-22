@@ -15,20 +15,26 @@ export function DirectionSegmentedControl<T extends string>({
   onChange,
   label,
   marker,
+  markerOn,
   busy,
   busyText = "這個方向有車",
   instant,
+  pending,
 }: {
   options: Option<T>[];
   value: T;
   onChange: (v: T) => void;
   label: string;
-  /** 放在選中項目文字前面的小標記（例如定位圖示） */
+  /** 放在某一項文字前面的小標記（例如定位圖示） */
   marker?: ReactNode;
+  /** 標記放在哪一項；不給就跟著選中的 */
+  markerOn?: T;
   /** 各方向有沒有車：沒選中的方向有車時，在標籤旁亮綠 1 小點 */
   busy?: Partial<Record<T, boolean>>;
   /** 不是使用者換的：選取塊直接到位 */
   instant?: boolean;
+  /** 還沒決定選哪一個：選取塊先不出現，決定後直接在那一格亮起，不從別格滑過來 */
+  pending?: boolean;
   /** 小綠點的旁白說法 */
   busyText?: string;
 }) {
@@ -44,16 +50,18 @@ export function DirectionSegmentedControl<T extends string>({
   return (
     <div role="radiogroup" aria-label={label} onKeyDown={onKeyDown} className="relative flex h-9 items-center rounded-full bg-surface px-2 py-1 shadow-segment-track">
       {/* 選取塊只有一個，換選項時滑過去（寬度 = 一格＋左右各 4px） */}
-      <span
-        aria-hidden="true"
-        className="absolute inset-y-1 left-1 rounded-full border border-edge bg-surface shadow-segment transition-transform motion-reduce:transition-none"
-        style={{
-          width: `calc((100% - 16px) / ${options.length} + 8px)`,
-          transform: thumbAt(options.findIndex((o) => o.value === value)),
-          transitionDuration: `${instant ? 0 : SLIDE}ms`,
-          transitionTimingFunction: SLIDE_EASE,
-        }}
-      />
+      {!pending && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-1 left-1 rounded-full border border-edge bg-surface shadow-segment transition-transform motion-reduce:transition-none"
+          style={{
+            width: `calc((100% - 16px) / ${options.length} + 8px)`,
+            transform: thumbAt(options.findIndex((o) => o.value === value)),
+            transitionDuration: `${instant ? 0 : SLIDE}ms`,
+            transitionTimingFunction: SLIDE_EASE,
+          }}
+        />
+      )}
       {options.map((o) => {
         const on = o.value === value;
         const dot = !on && !!busy?.[o.value];
@@ -67,11 +75,11 @@ export function DirectionSegmentedControl<T extends string>({
             onClick={() => onChange(o.value)}
             className={cn(
               "relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full px-2.5 text-sm font-medium tracking-[0.04em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-text-primary motion-reduce:transition-none",
-              on ? "text-primary" : "text-neutral-02",
+              on && !pending ? "text-primary" : "text-neutral-02",
             )}
           >
             <span className="relative flex min-w-0 items-center gap-1">
-              {on && marker}
+              {(markerOn ? o.value === markerOn : on) && marker}
               <span className="truncate leading-[1.5]">{o.label}</span>
               {/* 小綠點的位置一直都在（沒車時透明），所以亮起來時標籤不會位移；選中的項目兩側也一樣寬 */}
               <span
