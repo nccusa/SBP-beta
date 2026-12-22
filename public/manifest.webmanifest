@@ -1,7 +1,7 @@
 {
   "name": "校車在哪裡？",
   "short_name": "校車在哪裡",
-  "description": "政大校園公車 1、2、3 路即時位置、下一班發車與排隊位置，一張圖看完。Design by Open NCCU",
+  "description": "政大校園公車 1、2、3 路現在開到哪一站、下一班幾點發車，打開就知道。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -18,6 +18,12 @@
       "src": "./icon-512.png?v=2",
       "sizes": "512x512",
       "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png?v=2",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "./favicon.svg?v=2",
