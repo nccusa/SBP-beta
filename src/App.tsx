@@ -5,6 +5,7 @@
 // 第一次打開先顯示介紹（Onboarding）。
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { trackPage } from "./analytics";
 import { fmt } from "./logic";
 import { ROUTE_NOS } from "./components/bus/model";
 import { PRESSABLE, navigate, pressDown, pressUp } from "./components/bus/transitions";
@@ -117,6 +118,7 @@ export default function App() {
     scrollTo(0, page === "home" && !guide ? homeYRef.current : 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screenKey]);
+  useEffect(() => trackPage(guide ? "guide" : page), [guide, page]);
   // 按下去的回饋：全站的按鈕、連結共用一組監聽
   useEffect(() => {
     const down = (e: PointerEvent) => {
