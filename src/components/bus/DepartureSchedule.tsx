@@ -3,8 +3,15 @@
 //            現在之前的小時收起來。
 //   1 路（機動發車）：沒有固定時刻，放大「目前約幾分一班」，下面列出接下來的尖峰／離峰時段。
 // 綠色只用在「下一班／目前時段」，尖峰離峰用文字與粗細區分。
+import type { MouseEvent } from "react";
 import { cn } from "@/lib/utils";
 import { demandPeriods, fmt, headway, isPast, nextIndex, pad, periodIndex, toMins, type Period } from "@/logic";
+import { toggleFold } from "./transitions";
+
+/** 展開、收起由動畫接手；減少動態效果時交還瀏覽器 */
+const fold = (e: MouseEvent<HTMLElement>) => {
+  if (toggleFold(e.currentTarget)) e.preventDefault();
+};
 
 type Props = {
   /** 有班表的路線 */
@@ -97,7 +104,7 @@ function Times({ times, now, live }: Props & { times: string[] }) {
         <span className="px-1 text-xs font-bold text-text-secondary">全日 {times.length} 班</span>
         {early.length > 0 && (
           <details className="group">
-            <summary className="flex cursor-pointer list-none items-center gap-1 px-1 pb-2 text-xs font-medium text-text-secondary [&::-webkit-details-marker]:hidden">
+            <summary onClick={fold} className="flex cursor-pointer list-none items-center gap-1 px-1 pb-2 text-xs font-medium text-text-secondary [&::-webkit-details-marker]:hidden">
               <span className="transition-transform group-open:rotate-90" aria-hidden="true">
                 ›
               </span>
@@ -172,7 +179,7 @@ function Periods({ hours, peaks, freq, now, live }: Props) {
       )}
       {more.length > 0 && (
         <details className="group">
-          <summary className="flex cursor-pointer list-none items-center gap-1 px-1 text-xs font-medium text-text-secondary [&::-webkit-details-marker]:hidden">
+          <summary onClick={fold} className="flex cursor-pointer list-none items-center gap-1 px-1 text-xs font-medium text-text-secondary [&::-webkit-details-marker]:hidden">
             <span className="transition-transform group-open:rotate-90" aria-hidden="true">
               ›
             </span>

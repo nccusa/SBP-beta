@@ -11,6 +11,7 @@ import { BusRouteList, SectionTitle, type BusRouteListItem } from "@/components/
 import { LiveNotice } from "@/components/bus/LiveNotice";
 import { Footer } from "@/components/bus/Footer";
 import { RouteBadge } from "@/components/bus/RouteBadge";
+import { switchDir } from "@/components/bus/transitions";
 import { ROUTE_NOS, routeHref, routeStatus } from "@/components/bus/model";
 import { mergedStops, routeTitle } from "@/components/bus/realtime";
 import type { Dir, Route } from "@/data";
@@ -78,8 +79,10 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
   }, []);
   const choose = (d: Dir) => {
     manual.current = true;
-    setAutoStop(null);
-    setDir(d);
+    switchDir(() => {
+      setAutoStop(null);
+      setDir(d);
+    }, d === "down");
   };
 
   const routes = computed.map(({ r }) => r);

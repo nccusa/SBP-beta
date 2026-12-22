@@ -252,6 +252,7 @@
     @apply border-border outline-ring/50;
   }
   html {
+    overflow-x: clip; /* 換方向、換卡滑動時不會多出橫向捲動 */
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
   }

@@ -8,6 +8,7 @@ import { BusNavigationHeader } from "@/components/bus/BusNavigationHeader";
 import { BusRouteInfo } from "@/components/bus/BusRouteInfo";
 import { DirectionSegmentedControl } from "@/components/bus/DirectionSegmentedControl";
 import { Phr } from "@/components/bus/Phr";
+import { switchDay } from "@/components/bus/transitions";
 import { RideRules, Sources } from "@/components/bus/RideRules";
 import { HOLI, INFO, INFO_WK, MODE_NOTE, WEEKDAYS } from "@/data";
 import { DOWN_STOPS, MARK_METERS, getGeoPref, locateOnce, setGeoPref, type GeoPref } from "@/geo";
@@ -46,7 +47,7 @@ export function ScheduleInfo({ mode, today, onMode, now, focus, onGuide, onBack,
         <DirectionSegmentedControl
           label="班表"
           value={mode}
-          onChange={onMode}
+          onChange={(m) => switchDay(() => onMode(m))}
           options={[
             { value: "weekday", label: "平日" },
             { value: "weekend", label: "假日" },
