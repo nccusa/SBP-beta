@@ -1,10 +1,10 @@
-// 到站外圈擴散：一片和停靠柔光（StopGlow）同樣的白→綠放射漸層，微模糊，從綠點往外擴大並淡出（參數見 tuning.ts）。
+// 到站外圈擴散：一片和停靠柔光（StopGlow）同樣的白→藍放射漸層，微模糊，從藍點往外擴大並淡出（參數見 tuning.ts）。
 // 不用實線外框：Figma 的在站外圈是柔光，不是描邊。
 // 用 WAAPI 直接在 DOM 上跑，播完就移除；不經過 React，每格的時間線也不會因此重畫。
 import { TUNING, type Params } from "./tuning";
 
 /**
- * 在 host（綠點的元素）裡放一圈，delay 毫秒後開始擴散。
+ * 在 host（藍點的元素）裡放一圈，delay 毫秒後開始擴散。
  * once：擴散一次；double：兩圈先後；pulse：每隔 rippleGap 一圈，直到元素被移除。
  */
 export function spread(host: HTMLElement, delay: number, size: number, P: Params = TUNING) {
@@ -17,7 +17,7 @@ export function spread(host: HTMLElement, delay: number, size: number, P: Params
     const el = document.createElement("span");
     el.setAttribute("aria-hidden", "true");
     el.className = "pointer-events-none absolute left-1/2 top-1/2 block rounded-full";
-    el.style.cssText = `width:${size}px;height:${size}px;background:radial-gradient(circle closest-side, #ffffff00 55%, var(--figma-primary-light));filter:blur(1px);opacity:0`;
+    el.style.cssText = `width:${size}px;height:${size}px;background:radial-gradient(circle closest-side, #ffffff00 55%, var(--vehicle));filter:blur(1px);opacity:0`;
     host.appendChild(el);
     const d = P.ripple === "pulse" ? Math.max(P.rippleGap, dur) : dur;
     const offset = P.ripple === "pulse" ? dur / d : 1;

@@ -116,11 +116,11 @@ function Chart({ routes, stations, dir, vehicles, known, here, grid }: Omit<Prop
               <span data-swap="name" className="relative flex min-w-0 items-center" style={{ paddingInlineStart: ICON }}>
                 {s === here && (
                   <>
-                    {/* 綠底是墊在後面的一層，不佔位置，不會推動站名 */}
+                    {/* 藍底是墊在後面的一層，不佔位置，不會推動站名 */}
                     <span
                       aria-hidden="true"
                       data-here
-                      className="absolute -inset-y-1 -start-1 -end-2 rounded-full border border-edge bg-primary-pale shadow-tag"
+                      className="absolute -inset-y-1 -start-1 -end-2 rounded-full border border-edge bg-next shadow-tag"
                     />
                     <LocationArrow className="absolute start-[3px] size-3.5 text-text-primary" />
                   </>
@@ -173,7 +173,7 @@ function RouteRail({ rows, state, spots, known, closed }: { rows: number[]; stat
     <div className={cn("absolute inset-0 transition-opacity", faded && (closed ? "opacity-35" : "opacity-60"))} style={{ transitionDuration: `${EXIT_MS}ms` }}>
       {/* 軌道：起訖站之間，沒停的站只有線穿過 */}
       <span data-track className="absolute left-1/2 w-1 -translate-x-1/2 rounded-full bg-surface shadow-dimple" style={{ top: ys[0], height: ys[ys.length - 1] - ys[0] }} />
-      {/* 站點；車正開往的下一站是淡綠（將進站） */}
+      {/* 站點；車正開往的下一站是淡藍（將進站） */}
       {rows.map((row) => (
         <StationDot key={row} top={yOf(row)} mark={state.get(row)} />
       ))}
@@ -183,7 +183,7 @@ function RouteRail({ rows, state, spots, known, closed }: { rows: number[]; stat
 }
 
 function StationDot({ top, mark }: { top: number; mark?: Mark }) {
-  // 和路線頁、示範頁同一種畫法：不透明灰點＋不透明淡綠圓整顆淡入淡出；灰點蓋住綠線端點
+  // 和路線頁、示範頁同一種畫法：不透明灰點＋不透明淡藍圓整顆淡入淡出；灰點蓋住藍線端點
   const pale = mark === "soon";
   return (
     <span className="absolute left-1/2 z-[1]" style={{ top: top - DOT / 2, width: DOT, height: DOT, marginLeft: -DOT / 2 }}>
@@ -196,7 +196,7 @@ function StationDot({ top, mark }: { top: number; mark?: Mark }) {
   );
 }
 
-/** 離你最近的站：iOS location.fill 風格的圓角定位箭頭，深灰（不用綠色，避免和車的綠點混淆） */
+/** 離你最近的站：iOS location.fill 風格的圓角定位箭頭，深灰（不用藍色，避免和車的藍點混淆） */
 function LocationArrow({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true" className={className}>

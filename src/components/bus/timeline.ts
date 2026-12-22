@@ -1,31 +1,31 @@
 // 車輛的動畫時間線：事件驅動、固定時長。示範頁與正式頁共用這一份，同樣的事件、同樣的參數，畫出來的每一格都一樣。
 //
 // 事件只有兩種：
-//   depart(from, to)  車離開一站：綠點縮回（shrink）→ 綠線從這站畫到下一站（drive，依 curve；drawDelay 之後才開始）→ 下一站淡綠（paleDelay、paleFade）
-//   arrive()          車到站：綠線補完（最多 FINISH 毫秒）→ 綠點長出（grow＋overshoot，growDelay 之後）→ 外圈擴散一次（ripple）→ 綠線收回（retract）
+//   depart(from, to)  車離開一站：藍點縮回（shrink）→ 藍線從這站畫到下一站（drive，依 curve；drawDelay 之後才開始）→ 下一站淡藍（paleDelay、paleFade）
+//   arrive()          車到站：藍線補完（最多 FINISH 毫秒）→ 藍點長出（grow＋overshoot，growDelay 之後）→ 外圈擴散一次（ripple）→ 藍線收回（retract）
 // 行駛的快慢不看資料間隔、也不看 GPS 進度：時間只由參數決定。
 // 位置用一個數字（沿路線的長度或 y 座標），由呼叫的人決定意義。
 import { useLayoutEffect, useRef } from "react";
 import { frameTime, onFrame } from "./motion";
 import { TUNING, type Curve, type Params } from "./tuning";
 
-/** 收到到站事件時，綠線還沒畫完的話，用這段時間補完（毫秒） */
+/** 收到到站事件時，藍線還沒畫完的話，用這段時間補完（毫秒） */
 const FINISH = 250;
-/** 收到到站後，綠點長出來之前的小停頓不用：長出從線到站那一刻開始 */
+/** 收到到站後，藍點長出來之前的小停頓不用：長出從線到站那一刻開始 */
 /** 位置差小於這個值就算到位 */
 const EPS = 0.5;
 
 export type Pose = {
-  /** 綠點所在的位置（離站時是出發的站，到站後是到的站） */
+  /** 藍點所在的位置（離站時是出發的站，到站後是到的站） */
   dotAt: number;
-  /** 綠點的大小倍率：0 是縮進站裡，1 是停靠，回彈時會略大於 1 */
+  /** 藍點的大小倍率：0 是縮進站裡，1 是停靠，回彈時會略大於 1 */
   dot: number;
-  /** 綠線的尾端與頭端 */
+  /** 藍線的尾端與頭端 */
   tail: number;
   head: number;
-  /** 綠線的不透明度（沒有線時是 0） */
+  /** 藍線的不透明度（沒有線時是 0） */
   line: number;
-  /** 下一站淡綠的不透明度（只在行駛中） */
+  /** 下一站淡藍的不透明度（只在行駛中） */
   pale: number;
   /** 到站次數：每次到站完成時加一，用來觸發外圈擴散 */
   seq: number;
@@ -64,15 +64,15 @@ const growEase = (o: number) => bezier(0.34, 1 + o * 1.2, 0.64, 1);
 
 /**
  * Figma realtimeBusState 的畫法（bar 模式，直線路線軸用）：
- *   停靠：站上一截 4×36 的綠短條穿過綠點（起站只有下半、終點只有上半，由 bounds 切掉）
- *   行駛：一截 4×34 的綠膠囊停在兩站正中間（資料只有「離站」「到站」，不假裝知道車開到哪）
- *   離站：綠點縮回，綠條從站上滑到路段中間（drive、curve）；到站：膠囊滑進下一站（retract 的時間），綠點長出＋擴散
+ *   停靠：站上一截 4×36 的藍短條穿過藍點（起站只有下半、終點只有上半，由 bounds 切掉）
+ *   行駛：一截 4×34 的藍膠囊停在兩站正中間（資料只有「離站」「到站」，不假裝知道車開到哪）
+ *   離站：藍點縮回，藍條從站上滑到路段中間（drive、curve）；到站：膠囊滑進下一站（retract 的時間），藍點長出＋擴散
  */
 export type BarOpts = { stub: number; capsule: number; bounds: [number, number] };
 
 export class LegPlayer {
   private bar: BarOpts | null = null;
-  private c = 0; // bar 模式：綠條中心
+  private c = 0; // bar 模式：藍條中心
   private c0 = 0;
   private stage: "stop" | "road" | "arrive" = "stop";
   private from = 0;
@@ -166,7 +166,7 @@ export class LegPlayer {
       return this.pose({ dot: shrink, line: this.t >= P.drawDelay ? 1 : 0, pale: clamp01((this.t - P.paleDelay) / P.paleFade) });
     }
     if (this.stage === "arrive") {
-      // 資料先說到站：綠線很快補完，不讓它停在半路
+      // 資料先說到站：藍線很快補完，不讓它停在半路
       const k = 1 - Math.exp(-dt / (FINISH / 4));
       this.head = Math.min(this.to, this.head + (this.to - this.head) * k + Math.abs(span) * dt / FINISH * 0.2);
       this.tail = this.tail0;
@@ -181,7 +181,7 @@ export class LegPlayer {
       }
       return this.pose({ dot: 0, line: 1, pale: 0 });
     }
-    // 停靠：綠點長出來（若剛到站）、綠線收回
+    // 停靠：藍點長出來（若剛到站）、藍線收回
     this.landed += dt;
     const g = clamp01((this.landed - P.growDelay) / P.grow);
     const dot = this.landed < P.growDelay ? 0 : growEase(P.overshoot)(g);

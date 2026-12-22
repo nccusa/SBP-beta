@@ -1,17 +1,17 @@
 // 三態動畫示範頁（anim-demo.html）：只看公車在環線上的三種狀態和它們之間的銜接，不接即時資料。
 //
 // 三種狀態
-//   在站     車停在某一站：沿用現行的停靠綠點（綠 1 光暈＋外框），不放公車圖示
-//   在路上   車在兩站之間：只把這一段路線標成綠 1，不另外畫車
-//   預計抵達 車接下來要到的站：站點亮成現行的淡綠（綠 2，同「進站中」的站點）
+//   在站     車停在某一站：沿用現行的停靠藍點（藍 1 光暈＋外框），不放公車圖示
+//   在路上   車在兩站之間：只把這一段路線標成藍 1，不另外畫車
+//   預計抵達 車接下來要到的站：站點亮成現行的淡藍（藍 2，同「進站中」的站點）
 //
 // 銜接
-//   收到抵達訊號 → 綠點從抵達站「長出來」，外圈依選的方案擴散；身後那段綠線同時收進站裡
-//   有了下一站   → 下一站的淡綠簡單淡入（上一個預計抵達站的淡綠在綠點下面淡出）
-//   在路上       → 綠點縮回站裡，綠線從剛離開的站描出去，線頭就是車的位置
+//   收到抵達訊號 → 藍點從抵達站「長出來」，外圈依選的方案擴散；身後那段藍線同時收進站裡
+//   有了下一站   → 下一站的淡藍簡單淡入（上一個預計抵達站的淡藍在藍點下面淡出）
+//   在路上       → 藍點縮回站裡，藍線從剛離開的站描出去，線頭就是車的位置
 //
 // 時間與幅度都可在頁面下方調（params.ts）。
-// React 狀態（停在哪站、在不在路上）負責綠點與淡綠；requestAnimationFrame 每格畫綠線（線頭 head、線尾 tail，沿環線的長度）。
+// React 狀態（停在哪站、在不在路上）負責藍點與淡藍；requestAnimationFrame 每格畫藍線（線頭 head、線尾 tail，沿環線的長度）。
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BUS_DATA, type Route } from "@/data";
 import { cn } from "@/lib/utils";
@@ -290,7 +290,7 @@ function Demo({ r, mode, speed, p, onReady, onPhase }: { r: Route; mode: Mode; s
   // 第 i 站的位置；繞回起站時長度接在一圈之後
   const pos = useCallback((i: number) => (i <= N ? loop.stops[i] : loop.total + loop.stops[i - N]), [loop, N]);
 
-  // 畫面狀態：目前在哪一站、下一站、要不要標示。位置與綠線每格直接寫 DOM
+  // 畫面狀態：目前在哪一站、下一站、要不要標示。位置與藍線每格直接寫 DOM
   const [view, setView] = useState({ k: 0, phase: "stop" as Phase, seq: 0 });
   const liveP = useRef({ speed, p, mode });
   useLayoutEffect(() => {
@@ -399,7 +399,7 @@ function Demo({ r, mode, speed, p, onReady, onPhase }: { r: Route; mode: Mode; s
               <path d={loop.d} className="stroke-white" transform="translate(1 1)" />
               <path d={loop.d} className="stroke-placeholder" transform="translate(-.5 -.5)" />
               <path d={loop.d} className="stroke-track" />
-              <path ref={line} d={loop.d} className="stroke-primary-light" style={{ opacity: 0 }} />
+              <path ref={line} d={loop.d} className="stroke-vehicle" style={{ opacity: 0 }} />
             </svg>
             {loop.nodes.map(([x, y], i) => (
               <span key={i} className="absolute z-[1]" style={{ left: x - DOT / 2, top: y - DOT / 2, width: DOT, height: DOT }}>
@@ -452,9 +452,9 @@ function Legend({ phase }: { phase: Phase }) {
   );
   return (
     <ul className="grid gap-2.5" aria-label="圖例">
-      {item(phase === "stop", "stop-core mx-1 block size-4 rounded-full", "在站", "停靠綠點；抵達時從站點長出")}
-      {item(phase === "road", "bus-line mx-0 block h-1 w-6 rounded-full", "在路上", "這一段標綠，像描線一樣畫出去")}
-      {item(true, "mx-1 block size-4 rounded-full stop-pale", "預計抵達", "淡綠，有下一站時淡入")}
+      {item(phase === "stop", "stop-core mx-1 block size-4 rounded-full", "在站", "停靠藍點；抵達時從站點長出")}
+      {item(phase === "road", "bus-line mx-0 block h-1 w-6 rounded-full", "在路上", "這一段標藍，像描線一樣畫出去")}
+      {item(true, "mx-1 block size-4 rounded-full stop-pale", "預計抵達", "淡藍，有下一站時淡入")}
     </ul>
   );
 }

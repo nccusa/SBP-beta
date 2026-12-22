@@ -1,5 +1,5 @@
 // Figma directionSegmentedControl（1:1702）：內凹軌道上浮起一顆選中的按鈕；
-// 文字照 Open NCCU Web 的 Segmented control：選中綠色、沒選中淡灰，同為 14px Medium
+// 文字照 Open NCCU Web 的 Segmented control，同為 14px Medium：選中用 accent-text，沒選中用次要文字色（Figma 的 #AEAEB2 對比不足）
 import type { KeyboardEvent, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { EXIT_MS, FADE, SLIDE, SLIDE_EASE } from "./motion";
@@ -29,13 +29,13 @@ export function DirectionSegmentedControl<T extends string>({
   marker?: ReactNode;
   /** 標記放在哪一項；不給就跟著選中的 */
   markerOn?: T;
-  /** 各方向有沒有車：沒選中的方向有車時，在標籤旁亮綠 1 小點 */
+  /** 各方向有沒有車：沒選中的方向有車時，在標籤旁亮藍 1 小點 */
   busy?: Partial<Record<T, boolean>>;
   /** 不是使用者換的：選取塊直接到位 */
   instant?: boolean;
   /** 還沒決定選哪一個：選取塊先不出現，決定後直接在那一格亮起，不從別格滑過來 */
   pending?: boolean;
-  /** 小綠點的旁白說法 */
+  /** 小藍點的旁白說法 */
   busyText?: string;
 }) {
   // 單選群組的鍵盤操作：Tab 只停在選中的那一個，方向鍵換選項（選取跟著焦點走）
@@ -75,13 +75,13 @@ export function DirectionSegmentedControl<T extends string>({
             onClick={() => onChange(o.value)}
             className={cn(
               "relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full px-2.5 text-sm font-medium tracking-[0.04em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-text-primary motion-reduce:transition-none",
-              on && !pending ? "text-primary" : "text-neutral-02",
+              on && !pending ? "text-accent-text" : "text-text-secondary",
             )}
           >
             <span className="relative flex min-w-0 items-center gap-1">
               {(markerOn ? o.value === markerOn : on) && marker}
               <span className="truncate leading-[1.5]">{o.label}</span>
-              {/* 小綠點的位置一直都在（沒車時透明），所以亮起來時標籤不會位移；選中的項目兩側也一樣寬 */}
+              {/* 小藍點的位置一直都在（沒車時透明），所以亮起來時標籤不會位移；選中的項目兩側也一樣寬 */}
               <span
                 aria-hidden="true"
                 className="stop-core size-1.5 shrink-0 rounded-full transition-[opacity,transform] motion-reduce:transition-none"

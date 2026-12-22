@@ -55,7 +55,7 @@ export function Onboarding({ onDone }: Props) {
     {
       art: (
         <span className="grid size-28 place-items-center rounded-full bg-surface shadow-crater">
-          <LocateFixed className="size-12 text-primary" strokeWidth={2} aria-hidden="true" />
+          <LocateFixed className="size-12 text-accent-text" strokeWidth={2} aria-hidden="true" />
         </span>
       ),
       title: "用位置幫你選方向",
@@ -185,7 +185,8 @@ function Demo() {
   const { step, round, fading } = useScript();
   // 圖例和車、站點同一刻換
   const shown = step.bus.onStop ? "stop" : "move";
-  const row = (on: boolean) => cn("flex items-center gap-3 text-start transition-opacity duration-300", on ? "opacity-100" : "opacity-35");
+  // 沒輪到的說明只淡到 75%：再淡文字對比就低於 4.5:1
+  const row = (on: boolean) => cn("flex items-center gap-3 text-start transition-opacity duration-300", on ? "opacity-100" : "opacity-75");
   return (
     <div className="flex items-center gap-4">
       <div className="w-[164px] transition-opacity" style={{ opacity: fading ? 0 : 1, transitionDuration: `${FADE}ms` }}>

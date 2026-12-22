@@ -10,14 +10,14 @@ export type ArrivalTone = "idle" | "pale" | "arriving" | "active" | "off";
 export type Arrival = { tone: ArrivalTone; big: string; small?: string; sr?: string; delay?: number };
 
 // 對照 Figma arrivalStatus（1:953）的四種狀態與標註：
-//   Current/Arriving（綠 1 實心、#F0F0F0 粗體 16）：車停在這站，或行駛中的車最近的下一站
-//   Next（綠 3）：上面那一站的下一站；Default（灰）：其他站、未發車；No Service（灰框、無陰影）：末班已過、今日停駛
+//   Current/Arriving（藍 1 實心、#F0F0F0 粗體 16）：車停在這站，或行駛中的車最近的下一站
+//   Next（藍 3）：上面那一站的下一站；Default（灰）：其他站、未發車；No Service（灰框、無陰影）：末班已過、今日停駛
 const TONE: Record<ArrivalTone, string> = {
   idle: "border-stroke bg-surface text-text-primary shadow-pill",
-  pale: "border-[#a2d4bc2b] bg-primary-pale text-text-primary shadow-pill-pale",
+  pale: "border-next-edge bg-next text-text-primary shadow-pill-pale",
   // 進站中（一分鐘內）和停靠中同一種：Figma 的 Current/Arriving
-  arriving: "border-[#30705b29] bg-primary text-on-primary shadow-pill-active",
-  active: "border-[#30705b29] bg-primary text-on-primary shadow-pill-active",
+  arriving: "border-primary-edge bg-primary text-on-primary shadow-pill-active",
+  active: "border-primary-edge bg-primary text-on-primary shadow-pill-active",
   off: "border-neutral-02 bg-surface text-text-tertiary",
 };
 const TEXT: Record<ArrivalTone, string> = { idle: "text-base font-medium", pale: "text-base font-medium", arriving: "text-base font-bold", active: "text-base font-bold", off: "text-base font-medium" };
@@ -74,7 +74,7 @@ function SwapText({ value }: { value: Arrival }) {
  * 沒有狀態時往靠路線軸的左側收起來，有狀態時從同一側長出來。
  */
 export function ArrivalSlot({ value }: { value: Arrival | null }) {
-  // 淡綠（將進站）晚一點才亮，淡入時間也用 tuning 的值
+  // 淡藍（將進站）晚一點才亮，淡入時間也用 tuning 的值
   const shown = useDelayed(value?.tone === "pale" ? { ...value, delay: TUNING.paleDelay } : value);
   // 收起來的過程中保留最後的內容
   const last = useRef(shown);

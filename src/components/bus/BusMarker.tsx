@@ -1,6 +1,6 @@
-// 路線軸上的車。一台車＝一顆從頭到尾同一個元素的綠點，首頁路線圖、路線頁、介紹頁共用。
-//   停靠：綠點在站上，有脈動
-//   離站：同一顆點離開那一站往前走，身後的綠線連回剛離開的站
+// 路線軸上的車。一台車＝一顆從頭到尾同一個元素的藍點，首頁路線圖、路線頁、介紹頁共用。
+//   停靠：藍點在站上，有脈動
+//   離站：同一顆點離開那一站往前走，身後的藍線連回剛離開的站
 //   行駛：點依 GPS 往前滑，線跟著變長
 //   進站：點滑進下一站，線收進車裡，脈動開始
 //   出現與消失的位置見 track.ts（起站開進來、終點開出去、訊號中斷原地淡出）
@@ -16,12 +16,12 @@ import { EXIT_MS, FADE, GLIDE_FIRST, GLIDE_MAX, GLIDE_MIN, GLIDE_SLACK, atRest, 
 import type { BusSpot } from "./realtime";
 import { progressOf, trackCars, type Car } from "./track";
 
-const GLOW = 16; // 綠點直徑，蓋滿 14px 的站點
+const GLOW = 16; // 藍點直徑，蓋滿 14px 的站點
 
 /**
- * 停靠綠點：照 Figma realtimeBusState（Location=station, Status=in）的 SVG 畫。
- * 綠點 Primary01 #81EDB9，帶新擬態的凸起陰影與內陰影；外面兩圈半透明的柔光（白→綠的放射漸層、30% 不透明、微模糊），
- * 取代原本的實線外框。座標照 Figma：綠點半徑 10，柔光半徑 13.2、16.4；整張圖依 size 等比縮放。
+ * 停靠藍點：照 Figma realtimeBusState（Location=station, Status=in）的 SVG 畫。
+ * 顏色用 --vehicle（Figma 原稿是綠 #81EDB9），帶新擬態的凸起陰影與內陰影；外面兩圈半透明的柔光（白→藍的放射漸層、30% 不透明、微模糊），
+ * 取代原本的實線外框。座標照 Figma：藍點半徑 10，柔光半徑 13.2、16.4；整張圖依 size 等比縮放。
  * ring 只包柔光：停靠時亮、行駛時熄（不透明度由時間線控制）。
  */
 const VIEW = 28; // 半邊的可視範圍（Figma 單位）：柔光加陰影最遠約 26，留一點不讓陰影被切掉
@@ -40,14 +40,14 @@ export function StopGlow({ className, ring, size = GLOW, children }: { className
         viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`}
         fill="none"
       >
-        {/* 柔光（外圈）：停靠時才亮。Figma 在柔光底下還墊了一顆不帶陰影的綠點（往下 0.4），讓柔光中心透出綠色 */}
+        {/* 柔光（外圈）：停靠時才亮。Figma 在柔光底下還墊了一顆不帶陰影的藍點（往下 0.4），讓柔光中心透出藍色 */}
         <g ref={ring} style={TUNING.keepRing ? undefined : { display: "none" }}>
-          <circle cy="0.4" r="10" style={{ fill: "var(--figma-primary-light)" }} />
-          {/* 深色：柔光改成綠色、不帶白色外光，像底稿裡綠色元件旁的淡淡綠暈 */}
+          <circle cy="0.4" r="10" style={{ fill: "var(--vehicle)" }} />
+          {/* 深色：柔光改成藍色、不帶白色外光，像底稿裡藍色元件旁的淡淡藍暈 */}
           <circle r="16.4" fill={`url(#glow-g1${dark ? "-dark" : ""})`} fillOpacity={dark ? 0.16 : 0.3} filter={dark ? undefined : "url(#glow-h)"} />
           <circle r="13.2" fill={`url(#glow-g2${dark ? "-dark" : ""})`} fillOpacity={dark ? 0.18 : 0.3} />
         </g>
-        <circle r="10" style={{ fill: "var(--figma-primary-light)" }} filter={`url(#glow-${dark ? "d" : "c"})`} />
+        <circle r="10" style={{ fill: "var(--vehicle)" }} filter={`url(#glow-${dark ? "d" : "c"})`} />
       </svg>
       {children && <span className="absolute inset-0 grid place-items-center">{children}</span>}
     </span>
@@ -103,9 +103,9 @@ type CarsProps = {
   known: boolean;
   /** 掛在車旁的標籤（路線頁的公車圖示，Figma busTypeIndicator），n 是同一位置的台數；不給就用右上角的數字 */
   tag?: (n: number) => ReactNode;
-  /** 照 Figma realtimeBusState 畫：停靠是穿過站點的綠短條、行駛是路段中間的綠膠囊（路線頁用）；不給就是描線 */
+  /** 照 Figma realtimeBusState 畫：停靠是穿過站點的藍短條、行駛是路段中間的藍膠囊（路線頁用）；不給就是描線 */
   bar?: boolean;
-  /** 停靠綠點的直徑（路線頁照 Figma 是 20，首頁路線圖 16） */
+  /** 停靠藍點的直徑（路線頁照 Figma 是 20，首頁路線圖 16） */
   dot?: number;
 };
 
@@ -196,7 +196,7 @@ export function useMotion<K extends string>({ origin, to, leg, speed, paint, set
 const isHidden = (el: Element | null) => !el || !!el.closest("[hidden]");
 
 /** 直線軸上的一台車：事件驅動的時間線（timeline.ts），離站、行駛、到站都是固定時長，不照資料間隔或 GPS 進度 */
-/** Figma realtimeBusState：停靠的綠短條 36、行駛的綠膠囊 34（px） */
+/** Figma realtimeBusState：停靠的藍短條 36、行駛的藍膠囊 34（px） */
 const STUB = 36;
 const CAPSULE = 34;
 
@@ -231,7 +231,7 @@ function RailCar({ car, ys, badge, tag, bar, size }: { car: Car; ys: number[]; b
     const dock = bar ? (p.dot > 0 ? 1 : 0) : p.dot > 0 && p.line === 0 ? 1 : 0;
     if (ring.current) ring.current.style.opacity = String(dock);
     if (tagEl.current) {
-      // Figma busStatusBar：停靠時標籤從綠點右緣伸出（軸心 +7），行駛時小圓點壓在膠囊上（軸心 −3.75），跟著綠條走
+      // Figma busStatusBar：停靠時標籤從藍點右緣伸出（軸心 +7），行駛時小圓點壓在膠囊上（軸心 −3.75），跟著藍條走
       const k = Math.min(1, p.dot);
       const y = bar ? (p.tail + p.head) / 2 : p.dotAt;
       tagEl.current.style.transform = `translate(${-3.75 + 10.75 * k}px, ${y}px) translateY(-50%)`;
@@ -250,14 +250,14 @@ function RailCar({ car, ys, badge, tag, bar, size }: { car: Car; ys: number[]; b
 
   useLayoutEffect(() => {
     if (!car.exit || !wrap.current) return;
-    // 離開時逐件淡出：整台一起淡出會自成一層，綠點會突然跑到站點下面
+    // 離開時逐件淡出：整台一起淡出會自成一層，藍點會突然跑到站點下面
     const out = [...wrap.current.children].map((c) => c.animate([{ opacity: 0, offset: 1 }], { duration: prefersReducedMotion() ? 0 : FADE, easing: "ease-out", fill: "forwards" }));
     return () => out.forEach((x) => x.cancel());
   }, [car.exit]);
 
   return (
     <span ref={wrap} data-swap="car" className="absolute inset-0">
-      {/* 綠線：實色（和示範頁一樣），畫在站點底下（z-0，站點是 z-[1]），兩端藏在灰點下面 */}
+      {/* 藍線：實色（和示範頁一樣），畫在站點底下（z-0，站點是 z-[1]），兩端藏在灰點下面 */}
       <span ref={line} className="bus-line absolute left-1/2 top-0 z-0 rounded-full will-change-transform" style={{ width: TUNING.lineWidth, height: 0, opacity: 0 }} />
       <span ref={dot} className="absolute left-1/2 top-0 z-[2] block will-change-transform" style={{ opacity: 0 }}>
         <StopGlow ring={ring} size={size} />

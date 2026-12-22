@@ -4,44 +4,61 @@
 
 /*
   Figma「Open NCCU iOS」設計 token
-  原始色票以 --figma-* 命名，下面的語意變數（--primary…）只引用它們；
+  灰階色票以 --figma-* 命名；識別色（藍）以用途命名，不照 Figma iOS 稿的綠色；
   元件只用 @theme 產生的工具類，頁面不寫死色碼。
-  Figma 沒有定義深色模式：theme.ts 暫時不加 .dark，整站固定用這組淺色值。
+  深色的值在下面的 .dark，跟隨系統設定（theme.ts）。
 */
 :root {
   /* 色票 */
-  --figma-primary: #59cc95;
-  --figma-primary-light: #81edb9;
-  --figma-secondary-surface: #b0dbc7;
   --figma-surface: #f0f0f0;
   --figma-white: #fff;
   --figma-text-primary: #3e3e3e;
   --figma-text-secondary: #686868;
-  --figma-text-tertiary: #aeaeae;
+  --figma-text-tertiary: #6b6b6b; /* Figma 是 #AEAEAE（對比 1.9:1），加深到 4.7:1 */
   --figma-placeholder: #ccc;
   --figma-neutral-01: #616161;
   --figma-neutral-02: #aeaeb2;
   --figma-error: #d76264;
   /* 元件層級色（出現在 busComponents 元件內、未列入 Figma 樣式表） */
-  --figma-primary-pale: #d4f9e7; /* arrivalStatus：Next（即將進站） */
-  /*
-    綠色只有三階，每階一種意思（對照 Figma「Open NCCU iOS」Design System 與 busComponents）：
-      綠 1 #59cc95（Brand Primary）      「停靠中」膠囊、選取中的控制項、下一班（arrivalStatus Current、CTA）
-      綠 2 #81edb9（Primary01）           路線圖上的車：停靠綠點、行駛中綠線（realtimeBusState）
-      綠 3 #d4f9e7（arrivalStatus Next）  預計抵達的下一站、提示底色：有車的路線圓牌、幾分後發車、離你最近的站
-    不再用透明度調出別的綠；灰綠（Brand Secondary #b0dbc7）目前沒有用到。
-  */
   --figma-stroke: #e3e3e3; /* arrivalStatus：一般框線 */
   --figma-track: #e2e2e2; /* 時刻表軸線 */
   --figma-edge: #fff; /* 卡片、膠囊的 1px 亮邊 */
-  --figma-on-primary: #f0f0f0; /* 綠 1 實心底上的字（Figma arrivalStatus Current、CTA 都是 iOS White） */
+
+  /*
+    識別色：以用途命名，換色只改這一組（深色的值在 .dark）。元件、陰影、濾鏡都引用這些變數，不寫死色碼。
+    取自 Figma「Open NCCU Web」色彩系統（6529:417）：#2663EC、#4889EB、#8FCBF5。
+      primary  「停靠中」膠囊、下一班、主按鈕（實心底色）
+      vehicle  路線圖上的車：停靠點、行駛中的線
+      next     預計抵達的下一站、有車的路線圓牌、離你最近的站
+      accent-text 放在頁面底色上的強調字與圖示（選中的方向、定位）
+  */
+  --primary: #2663ec;
+  --on-primary: #f0f0f0; /* 實心底上的字 */
+  --accent-text: #2663ec;
+  --primary-edge: #1b3f8f29; /* 實心膠囊的框線 */
+  --primary-glow: #4889eb5e; /* 實心膠囊的外光 */
+  --primary-inner: #8fcbf566; /* 實心膠囊右下的內光 */
+  --vehicle: #4889eb;
+  --vehicle-hi: #a9ccff; /* 停靠點左上的內亮 */
+  --vehicle-lo: #3a74cf; /* 停靠點右下的內暗 */
+  --vehicle-line-end: #3a78d8; /* 行駛線右緣 */
+  --vehicle-line-lo: #3a74cf; /* 行駛線右下的內暗 */
+  --vehicle-fade: #4889eb4d; /* 圖例線的淡出端 */
+  --next: #8fcbf5;
+  --next-edge: #4889eb2b;
+  --next-inner: #e6f3ffd4;
+  --next-glow: #8fcbf566;
+  --tag-frequency: #8fcbf540; /* 幾分鐘一班、幾台行駛中 */
+  --tag-eta: #8fcbf580; /* 幾分後發車 */
+  --card-inner: #00183926; /* 卡片右下的內暗 */
+  --button-glow: #4889eb26; /* 圓形圖示按鈕的微光 */
+  --button-glow-far: #4889eb12;
 
   /* 語意對應：全站底色、文字、主色、框線、焦點框 */
   --background: var(--figma-surface);
   --foreground: var(--figma-text-primary);
-  --primary: var(--figma-primary);
   --border: var(--figma-placeholder);
-  --ring: var(--figma-primary);
+  --ring: var(--accent-text);
 
   --radius: 0.5rem;
 
@@ -59,34 +76,26 @@
   --sh-segment-track: inset -1px -1px 4px #ffffffcc, inset 2px 2px 5px -2px #00000040;
   --sh-divider: 2px 2px 4px #ffffff99, inset 0.4px 0.4px 0.6px 0.4px #0000001a;
   --sh-pill: -5.66px -5.66px 16.98px #ffffff9e, 6.792px 6.792px 20.376px -15.508px #000, inset -3px -3px 9px 1px #ffffff73;
-  --sh-pill-pale: -5.66px -5.66px 16.98px #fff, 6.792px 6.792px 20.376px -15.508px #000, inset -3px -3px 9px 1px #eafff5d4;
-  --sh-pill-active: 0 2px 15.4px 2px #47e3b05e, -5.66px -5.66px 16.98px #fff, 6.792px 6.792px 20.376px -15.508px #000, inset -3px -3px 9px 1px #81edb9a3;
+  --sh-pill-pale: -5.66px -5.66px 16.98px #fff, 6.792px 6.792px 20.376px -15.508px #000, inset -3px -3px 9px 1px var(--next-inner);
+  --sh-pill-active: 0 2px 15.4px 2px var(--primary-glow), -5.66px -5.66px 16.98px #fff, 6.792px 6.792px 20.376px -15.508px #000, inset -3px -3px 9px 1px var(--primary-inner);
   --sh-dimple: inset -2px -2px 5.2px #ffffffcf, inset 0.5px 2px 3.9px #00000040;
   --sh-rail: -1px 0 4px 1px #ffffff9e, 0 1px 4px #00000040;
   --sh-bus-tag: 0 1.25px 15.5px #00000033;
   --sh-bus-dot: 0 1.25px 7.5px #00000040;
   --sh-card-soft: 0 2px 15px -2px #00000033;
   /* Open NCCU Web「Container」（SlotCard）：很淡的外圍落影＋左上亮、右下暗的內緣，卡片像微微鼓起的軟墊 */
-  --sh-card: 0 0 10.5px #c5c5c552, 8px 8px 19.9px #9090900a, inset 4px 4px 4px #ffffffa8, inset -2px -2px 4px #00391126;
-  /* Open NCCU Web「Exchage/Button/Secondary」：圓形圖示按鈕的綠色微光＋內緣 */
-  --sh-icon-button: 0 0 5.226px #41a58426, 0 0 10px #41a58412, inset 2px 2px 4px #ffffff80, inset -1px -1.307px 4px #d1d1d199;
+  --sh-card: 0 0 10.5px #c5c5c552, 8px 8px 19.9px #9090900a, inset 4px 4px 4px #ffffffa8, inset -2px -2px 4px var(--card-inner);
+  /* Open NCCU Web「Exchage/Button/Secondary」：圓形圖示按鈕的藍色微光＋內緣 */
+  --sh-icon-button: 0 0 5.226px var(--button-glow), 0 0 10px var(--button-glow-far), inset 2px 2px 4px #ffffff80, inset -1px -1.307px 4px #d1d1d199;
 
   /* 英數 Outfit、中文 Noto Sans TC；標題與內文同一組字體 */
   --font-sans: "Outfit", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
   --font-mono: "Outfit", ui-monospace, monospace;
 }
-/* Figma 匯出的 Primary01 是 Display P3 色（color(display-p3 0.5059 0.9294 0.7255)），比 sRGB 的 #81EDB9 飽和。
-   支援 P3 的瀏覽器（iPhone、Mac 的 Safari／Chrome）用 P3 值，畫面和 Figma 一致；其他維持 #81EDB9 */
-@supports (color: color(display-p3 0 0 0)) {
-  :root {
-    --figma-primary-light: color(display-p3 0.5059 0.9294 0.7255);
-  }
-}
-
 /*
-  深色模式：照 Figma 深色底稿（PropertyDefault, Color=Dark）——卡片 #303030、字 #F0F0F0、綠 #59CC95，
+  深色模式：照 Figma 深色底稿（PropertyDefault, Color=Dark）——卡片 #303030、字 #F0F0F0，
   不用淺色新擬態那種左上白色亮光（在深色底上會變成一團灰霧），立體感只靠深色落影和很淡的內側亮邊。
-  綠色元件照底稿的內陰影：左上暗 40%、右下亮 40%。
+  藍色元件照底稿的內陰影：左上暗 40%、右下亮 40%。
 */
 :root {
   color-scheme: light;
@@ -96,11 +105,17 @@
   --figma-surface: #303030;
   --figma-text-primary: #f0f0f0;
   --figma-text-secondary: #b4b4b4;
-  --figma-text-tertiary: #7c7c7c;
+  --figma-text-tertiary: #9a9a9a;
   --figma-placeholder: #4a4a4a;
   --figma-neutral-01: #a5a5a5;
   --figma-neutral-02: #6c6c70;
-  --figma-primary-pale: #2f5443; /* 綠 3 的深色版：看得出是綠、但比停靠綠點暗很多 */
+  --accent-text: #8fcbf5; /* 深色底上 #2663EC 當文字太暗（2.6:1），改用淺藍 */
+  --primary-glow: #4889eb40;
+  --next: #2f5596; /* 比停靠點暗很多，但仍看得出顏色 */
+  --next-glow: #8fcbf526;
+  --tag-frequency: #8fcbf526;
+  --tag-eta: #8fcbf540;
+  --button-glow: #4889eb1f;
   --figma-stroke: #3c3c3c;
   --figma-track: #262626;
   --figma-edge: #ffffff12;
@@ -121,14 +136,14 @@
   --sh-divider: 0 1px 0 #ffffff0d, inset 0 1px 1px #00000066;
   --sh-pill: 0 6px 16px -8px #000000cc, inset 1px 1px 1px #ffffff0f, inset -2px -2px 6px #00000033;
   --sh-pill-pale: 0 6px 16px -8px #000000cc, inset 1px 1px 1px #ffffff14, inset -2px -2px 6px #00000033;
-  --sh-pill-active: 0 2px 14px #59cc9540, 0 6px 16px -8px #000000cc, inset -1px -1px 5px #ffffff66, inset 2px 2px 5px #00000066;
+  --sh-pill-active: 0 2px 14px var(--primary-glow), 0 6px 16px -8px #000000cc, inset -1px -1px 5px #ffffff66, inset 2px 2px 5px #00000066;
   --sh-dimple: inset 1px 2px 4px #000000b3, inset -1px -1px 2px #ffffff12;
   --sh-rail: 0 1px 4px #00000099;
   --sh-bus-tag: 0 1.25px 12px #00000080;
   --sh-bus-dot: 0 1.25px 6px #00000099;
   --sh-card-soft: 0 2px 15px -2px #00000080;
   --sh-card: 0 4px 24px #00000066, inset 1px 1px 0 #ffffff0a;
-  --sh-icon-button: 0 0 8px #59cc951f, 0 3px 10px -2px #00000099, inset 1px 1px 2px #ffffff14, inset -1px -1px 3px #00000059;
+  --sh-icon-button: 0 0 8px var(--button-glow), 0 3px 10px -2px #00000099, inset 1px 1px 2px #ffffff14, inset -1px -1px 3px #00000059;
 }
 
 @theme inline {
@@ -138,9 +153,14 @@
   --color-border: var(--border);
   --color-ring: var(--ring);
 
-  /* Figma 色票直接可用：bg-surface、text-text-secondary、bg-primary-light… */
-  --color-primary-light: var(--figma-primary-light);
-  --color-secondary-surface: var(--figma-secondary-surface);
+  /* Figma 色票直接可用：bg-surface、text-text-secondary、bg-vehicle… */
+  --color-accent-text: var(--accent-text);
+  --color-primary-edge: var(--primary-edge);
+  --color-vehicle: var(--vehicle);
+  --color-next: var(--next);
+  --color-next-edge: var(--next-edge);
+  --color-tag-frequency: var(--tag-frequency);
+  --color-tag-eta: var(--tag-eta);
   --color-surface: var(--figma-surface);
   --color-text-primary: var(--figma-text-primary);
   --color-text-secondary: var(--figma-text-secondary);
@@ -149,11 +169,10 @@
   --color-neutral-01: var(--figma-neutral-01);
   --color-neutral-02: var(--figma-neutral-02);
   --color-error: var(--figma-error);
-  --color-primary-pale: var(--figma-primary-pale);
   --color-stroke: var(--figma-stroke);
   --color-track: var(--figma-track);
   --color-edge: var(--figma-edge);
-  --color-on-primary: var(--figma-on-primary);
+  --color-on-primary: var(--on-primary);
 
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
@@ -214,7 +233,7 @@
      Figma 的卡片底是半透明玻璃（#F0F0F0 70%），但放在同色的頁面底上看起來一樣，這裡維持不透明，避免多一層半透明 */
   box-shadow: var(--sh-card);
 }
-/* Open NCCU Web「Icon Button」：40px 圓形、底色同頁面、綠色微光；點擊範圍往外多 2px 到 44px */
+/* Open NCCU Web「Icon Button」：40px 圓形、底色同頁面、藍色微光；點擊範圍往外多 2px 到 44px */
 @utility glass-button {
   position: relative;
   display: grid;
@@ -287,28 +306,28 @@
   }
 }
 
-/* ── 車的狀態色：Figma realtimeBusState 用 Primary01（#81EDB9）──
-   停靠的綠點本身是 BusMarker.tsx 的 StopGlow（照 Figma 的 SVG 畫）；下面是圖例小點、行駛中的綠線、預計抵達的淡綠 */
-/* 圖例用的小綠點：和 StopGlow 同色、同方向的內陰影（凸起），不帶外圈 */
+/* ── 車的狀態色（--vehicle）──
+   停靠的藍點本身是 BusMarker.tsx 的 StopGlow（照 Figma 的 SVG 畫）；下面是圖例小點、行駛中的藍線、預計抵達的淡藍 */
+/* 圖例用的小藍點：和 StopGlow 同色、同方向的內陰影（凸起），不帶外圈 */
 .stop-core {
-  background: var(--figma-primary-light);
+  background: var(--vehicle);
   box-shadow:
     -2px -2px 4px #ffffff,
     1.5px 2px 3px #00000038,
-    inset 1.6px 2.4px 2.5px #adffd8,
-    inset -1.6px -1.6px 1.6px #75d1a5;
+    inset 1.6px 2.4px 2.5px var(--vehicle-hi),
+    inset -1.6px -1.6px 1.6px var(--vehicle-lo);
 }
-/* 行駛中的綠線：照 Figma realtimeBusState 的 4px 圓管——左半實綠、右緣漸深（往 #498769 走到約 22%），
-   落影＋左側白光，內側左上白光、右下綠影 */
+/* 行駛中的藍線：照 Figma realtimeBusState 的 4px 圓管——左半實藍、右緣漸深，
+   落影＋左側白光，內側左上白光、右下藍影 */
 .bus-line {
-  background: linear-gradient(to right, var(--figma-primary-light) 52%, #74d6a7);
+  background: linear-gradient(to right, var(--vehicle) 52%, var(--vehicle-line-end));
   box-shadow:
     0 1px 4px #00000040,
     -1px 0 4px 1px #ffffff9e,
     inset 1px 0.5px 3.2px #ffffff,
-    inset -0.5px -0.5px 4px #6bc499;
+    inset -0.5px -0.5px 4px var(--vehicle-line-lo);
 }
-/* 深色：照深色底稿的綠色長條——不要外側白光，內陰影左上暗、右下亮 */
+/* 深色：照深色底稿的藍色長條——不要外側白光，內陰影左上暗、右下亮 */
 .dark .stop-core {
   box-shadow:
     0 1px 3px #00000099,
@@ -316,7 +335,7 @@
     inset 2px 2px 2.5px #00000066;
 }
 .dark .bus-line {
-  background: var(--figma-primary-light);
+  background: var(--vehicle);
   box-shadow:
     0 1px 4px #00000080,
     inset -1px -1px 2.7px #ffffff66,
@@ -324,15 +343,15 @@
 }
 /* 圖例：線連回剛離開的站，起點淡、車身端實 */
 .car-trail {
-  background: linear-gradient(to bottom, #81edb94d, var(--figma-primary-light) 75%);
+  background: linear-gradient(to bottom, var(--vehicle-fade), var(--vehicle) 75%);
 }
-/* 預計抵達（下一站）：Figma arrivalStatus「Next」的淡綠 #D4F9E7，直接填色、不描外圈，只留一點柔光 */
+/* 預計抵達（下一站）：Figma arrivalStatus「Next」，直接填 --next、不描外圈，只留一點柔光 */
 .stop-pale {
-  background: var(--figma-primary-pale);
-  box-shadow: 0 0 6px #81edb966;
+  background: var(--next);
+  box-shadow: 0 0 6px var(--next-glow);
 }
 .dark .stop-pale {
-  box-shadow: inset 1px 1px 2px #00000059, 0 0 0 1px #81edb926;
+  box-shadow: inset 1px 1px 2px #00000059, 0 0 0 1px var(--next-glow);
 }
 /* ── 膠囊換字：時間由 motion.ts 的 FADE 給 ── */
 /* 交叉淡化：新字一開始就快速浮現、舊字先撐住再淡出，過程中至少一組字清楚可讀，不會閃一下空白 */
@@ -362,15 +381,15 @@
 }
 
 /* ── 三態動畫示範頁（anim-demo.html） ── */
-/* 預計抵達的淡綠：簡單淡入、淡出 */
+/* 預計抵達的淡藍：簡單淡入、淡出 */
 .anim-pale {
   transition: opacity 420ms ease-out;
 }
-/* 收到抵達訊號：綠點從站心長出來，略微超出再收好 */
+/* 收到抵達訊號：藍點從站心長出來，略微超出再收好 */
 .anim-grow {
   animation: anim-grow 520ms cubic-bezier(0.34, 1.45, 0.64, 1) both;
 }
-/* 開出：綠點縮回站裡，綠線同時從這裡描出去 */
+/* 開出：藍點縮回站裡，藍線同時從這裡描出去 */
 .anim-shrink {
   animation: anim-shrink 320ms cubic-bezier(0.4, 0, 1, 1) both;
 }
