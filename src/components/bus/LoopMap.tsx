@@ -1,7 +1,7 @@
 // 環線路線圖：一條路線畫成一圈，去程、返程同時看得到，車折返時不會從畫面上消失。
 //   side（側邊環線＋清單）：左邊是環線，右邊每站一列，和 Figma stationListWithProgress 同一種列
 //   clip（水平迴紋針）：環線橫放，下方每台車一列
-// 站點、綠點、膠囊、分隔線都是既有元件，這裡只新增環線本身（計算在 loop.ts）。
+// 站點、藍點、膠囊、分隔線都是既有元件，這裡只新增環線本身（計算在 loop.ts）。
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import busIcon from "@/assets/bus/bus.svg";
 import type { Route } from "@/data";
@@ -268,7 +268,7 @@ function Track({ loop, T, marks, cars, dot }: { loop: Loop; T: number; marks: (M
 }
 
 /**
- * 環線上的一台車：和直線軸同一套時間線（timeline.ts）。綠點在站上，離站時縮回、綠線沿環線畫向下一站，到站時綠點長出、外圈擴散一次、綠線收回。
+ * 環線上的一台車：和直線軸同一套時間線（timeline.ts）。藍點在站上，離站時縮回、藍線沿環線畫向下一站，到站時藍點長出、外圈擴散一次、藍線收回。
  * 位置是沿著這一圈的長度；起站和返程終點是同一點（長度 total 與 0），跨過去時照常接著畫。
  */
 function LoopCar({ car, loop, badge }: { car: Car; loop: Loop; T: number; badge: number }) {

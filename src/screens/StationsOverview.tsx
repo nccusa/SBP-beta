@@ -119,7 +119,7 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
     const st = today ? routeStatus(today.r, today.c, now) : null;
     const v = vehicles[no] ?? NO_VEHICLES;
     const live = v.count;
-    // 圓牌亮綠的條件和路線圖上的圓牌一樣：圖上有畫車（含發車前推定停在起站的）
+    // 圓牌亮藍的條件和路線圖上的圓牌一樣：圖上有畫車（含發車前推定停在起站的）
     const lit = v.spots.up.length + v.spots.down.length > 0;
     const queue = today && st?.running ? today.c.queue : null;
     const title = routeTitle({ no });
@@ -164,7 +164,7 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
             { value: "up", label: "去程・上山" },
             { value: "down", label: "返程・下山" },
           ]}
-          // 另一個方向有車時在它的標籤旁亮小綠點
+          // 另一個方向有車時在它的標籤旁亮小藍點
           busy={busyDirs(Object.values(vehicles))}
           markerOn={autoStop ? dirForStop(autoStop) : undefined}
           marker={

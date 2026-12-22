@@ -1,8 +1,8 @@
 // 發車時刻（docs/polish-1-review.md B5）：時刻直接寫出來，不再靠左右滑的時間軸估時間。
-//   2、3 路：放大「下一班」＋接下來三班（幾分後），下面依小時列出所有時刻；已過的淡化、下一班用綠 1，
+//   2、3 路：放大「下一班」＋接下來三班（幾分後），下面依小時列出所有時刻；已過的淡化、下一班用藍 1，
 //            現在之前的小時收起來。
 //   1 路（機動發車）：沒有固定時刻，放大「目前約幾分一班」，下面列出接下來的尖峰／離峰時段。
-// 綠色只用在「下一班／目前時段」，尖峰離峰用文字與粗細區分。
+// 藍色只用在「下一班／目前時段」，尖峰離峰用文字與粗細區分。
 import type { MouseEvent } from "react";
 import { cn } from "@/lib/utils";
 import { demandPeriods, fmt, headway, isPast, nextIndex, pad, periodIndex, toMins, type Period } from "@/logic";

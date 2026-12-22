@@ -193,7 +193,7 @@ export function switchDir(change: () => void, forward: boolean) {
     if (!onScreen(r)) continue;
     // 多出來的站等下面的卡片讓開才出現
     const how = r.bottom > edge ? { delay: dur * 0.4 } : { from: SOFT };
-    // 車的綠線在站點下面、綠點在站點上面：要逐件淡入，整台一起淡入會改變前後順序，綠點被站點蓋住
+    // 車的藍線在站點下面、藍點在站點上面：要逐件淡入，整台一起淡入會改變前後順序，藍點被站點蓋住
     if (el.dataset.swap === "car") {
       for (const part of el.children) appear(part, fade);
       continue;

@@ -9,10 +9,10 @@ export type Slider = { key: NumKey; label: string; min: number; max: number; ste
 type NumKey = { [K in keyof Params]: Params[K] extends number ? K : never }[keyof Params];
 
 export const DEPART: Slider[] = [
-  { key: "shrink", label: "綠點縮回", min: 80, max: 1200, step: 20, unit: "ms" },
-  { key: "drawDelay", label: "描線延遲", min: 0, max: 1000, step: 20, unit: "ms", hint: "綠點開始縮回後多久才開始畫線" },
+  { key: "shrink", label: "藍點縮回", min: 80, max: 1200, step: 20, unit: "ms" },
+  { key: "drawDelay", label: "描線延遲", min: 0, max: 1000, step: 20, unit: "ms", hint: "藍點開始縮回後多久才開始畫線" },
   { key: "drive", label: "行駛時間", min: 1, max: 12, step: 0.1, unit: "秒", hint: "線從這站畫到下一站" },
-  { key: "lineWidth", label: "綠線粗細", min: 2, max: 8, step: 0.5, unit: "px" },
+  { key: "lineWidth", label: "藍線粗細", min: 2, max: 8, step: 0.5, unit: "px" },
   { key: "dwell", label: "停站時間", min: 0.5, max: 8, step: 0.1, unit: "秒", hint: "示範頁循環用，正式頁不用" },
 ];
 
@@ -20,9 +20,9 @@ export const ARRIVE: Slider[] = [
   { key: "grow", label: "長出時間", min: 150, max: 1500, step: 10, unit: "ms" },
   { key: "growDelay", label: "長出延遲", min: 0, max: 600, step: 10, unit: "ms", hint: "線到站後多久開始長" },
   { key: "overshoot", label: "回彈幅度", min: 0, max: 1, step: 0.05, unit: "", hint: "0 是不超出，越大越有彈性" },
-  { key: "retract", label: "綠線收回", min: 80, max: 1500, step: 20, unit: "ms" },
-  { key: "paleFade", label: "淡綠淡入", min: 80, max: 2000, step: 20, unit: "ms", hint: "下一站出現的淡化時間" },
-  { key: "paleDelay", label: "淡綠延遲", min: 0, max: 1500, step: 20, unit: "ms", hint: "離站後多久才亮下一站" },
+  { key: "retract", label: "藍線收回", min: 80, max: 1500, step: 20, unit: "ms" },
+  { key: "paleFade", label: "淡藍淡入", min: 80, max: 2000, step: 20, unit: "ms", hint: "下一站出現的淡化時間" },
+  { key: "paleDelay", label: "淡藍延遲", min: 0, max: 1500, step: 20, unit: "ms", hint: "離站後多久才亮下一站" },
 ];
 
 export const RIPPLE: Slider[] = [

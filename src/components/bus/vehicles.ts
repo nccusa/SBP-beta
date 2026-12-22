@@ -104,7 +104,7 @@ export function buildVehicles(routes: Route[], buses: LiveBus[] | null): Vehicle
 }
 
 /**
- * 方向切換器的小綠點：這個方向有沒有「另一張圖看不到的車」。
+ * 方向切換器的小藍點：這個方向有沒有「另一張圖看不到的車」。
  * 停在折返站的車兩張圖都畫，不用提示；它離開折返站、從原本那張圖開出去時，另一個方向的點才亮起來接手。
  */
 export const busyDirs = (list: RouteVehicles[]): Record<Dir, boolean> => {

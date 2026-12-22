@@ -2,7 +2,7 @@
 // 不改變那三個檔的行為，只在這裡組合。
 import type { Dir, Route } from "@/data";
 
-/** 三態（Sami 定的）：停靠中＝車在這站；將進站＝車正開往這站（預計抵達，淡綠）；在路上的那一段由線表示，不是站的標示 */
+/** 三態（Sami 定的）：停靠中＝車在這站；將進站＝車正開往這站（預計抵達，淡藍）；在路上的那一段由線表示，不是站的標示 */
 export type Mark = "stop" | "soon";
 export const MARK_TEXT: Record<Mark, string> = { stop: "停靠中", soon: "將進站" };
 const RANK: Record<Mark, number> = { soon: 1, stop: 2 };
@@ -26,7 +26,7 @@ export type Spot = Pick<BusSpot, "at" | "onStop"> & { count: number };
 
 /**
  * 每一站的即時標示，規則與原本的頁面相同：
- * 車停在 A → A「停靠中」、B「將進站」（淡綠）；車離開 A 往 B → B 仍是「將進站」；到 B → B「停靠中」、C「將進站」。
+ * 車停在 A → A「停靠中」、B「將進站」（淡藍）；車離開 A 往 B → B 仍是「將進站」；到 B → B「停靠中」、C「將進站」。
  * 資料只知道「停在某站」與「離開某站」，不知道車離下一站多近，所以不再有「進站中」。
  * 同一站有兩種標示時，停靠中 > 將進站。
  */

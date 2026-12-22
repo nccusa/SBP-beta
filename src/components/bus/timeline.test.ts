@@ -3,7 +3,7 @@ import { LegPlayer, bezier } from "./timeline";
 import { TUNING } from "./tuning";
 
 describe("時間線", () => {
-  it("離站：綠點縮回、綠線在 drive 時間內從出發站畫到下一站", () => {
+  it("離站：藍點縮回、藍線在 drive 時間內從出發站畫到下一站", () => {
     const p = new LegPlayer(0);
     p.depart(0, 100);
     const a = p.step(0);
@@ -15,7 +15,7 @@ describe("時間線", () => {
     expect(last.dotAt).toBe(0);
   });
 
-  it("到站：綠線補完，綠點長出（回彈會超過 1），外圈 seq 加一，綠線收回到 0", () => {
+  it("到站：藍線補完，藍點長出（回彈會超過 1），外圈 seq 加一，藍線收回到 0", () => {
     const p = new LegPlayer(0);
     p.depart(0, 100);
     for (let i = 0; i < 10; i++) p.step(100);
@@ -41,7 +41,7 @@ describe("時間線", () => {
     expect(x.seq).toBe(0);
   });
 
-  it("第一次看到就在路上：直接是行駛中，線畫滿、綠點不在出發站、下一站淡綠，之後到站照常演", () => {
+  it("第一次看到就在路上：直接是行駛中，線畫滿、藍點不在出發站、下一站淡藍，之後到站照常演", () => {
     const p = new LegPlayer(0);
     p.cruise(0, 80);
     const a = p.step(16);
@@ -90,7 +90,7 @@ describe("時間線（bar：Figma realtimeBusState）", () => {
     expect(x.head - x.tail).toBeCloseTo(34, 5);
     expect(x.dot).toBe(0);
   });
-  it("到站：膠囊滑進下一站變回短條，綠點長出、seq 加一", () => {
+  it("到站：膠囊滑進下一站變回短條，藍點長出、seq 加一", () => {
     const p = new LegPlayer(0, bar);
     p.cruise(0, 80);
     p.step(16);
