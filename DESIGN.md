@@ -1,6 +1,6 @@
 # 校車在哪裡？：設計規範
 
-採用 Figma「Open NCCU iOS」風格。所有 token 定義在 `src/styles.css`（原始色票 `--figma-*`，語意變數 `--primary` 等只引用它們），元件不寫死色碼。改版前的政大品牌識別版規範在 git 歷史裡（`39058ad` 以前的 `DESIGN.md`）。
+採用 Figma「Open NCCU iOS」風格。識別色是藍色（2026-12-22 起，取代 Figma iOS 稿的綠色）。所有 token 定義在 `src/styles.css`：灰階用 `--figma-*`，識別色以用途命名，元件不寫死色碼。改版前的政大品牌識別版規範在 git 歷史裡（`39058ad` 以前的 `DESIGN.md`）。
 
 ## 給誰、做什麼
 
@@ -10,23 +10,34 @@
 
 ### 顏色
 
-| Token | HEX | 工具類 | 對應語意 |
-|---|---|---|---|
-| primary | #59CC95 | `bg-primary` | 綠 1（Brand Primary）：「停靠中」膠囊、下一班、選取中、ring |
-| primary-light | #81EDB9 | `bg-primary-light` | 綠 2（Primary01）：路線圖上的車，停靠綠點與行駛中綠線（Figma realtimeBusState） |
-| primary-pale | #D4F9E7 | `bg-primary-pale` | 綠 3（arrivalStatus Next）：預計抵達的下一站、「進站中」膠囊、提示底色 |
-| secondary-surface | #B0DBC7 | `bg-secondary-surface` | 目前沒有用到 |
-| surface | #F0F0F0 | `bg-surface` | 頁面背景 background |
-| white | #FFFFFF | `bg-white` | 卡片與按鈕的框線 |
-| text-primary | #3E3E3E | `text-text-primary` | foreground；綠 1、綠 2 底上的字也用這個（對比 5.4:1 以上） |
-| text-secondary | #686868 | `text-text-secondary` | 次要文字 |
-| text-tertiary | #AEAEAE | `text-text-tertiary` | — |
-| placeholder | #CCCCCC | `text-placeholder` | border |
-| neutral01 | #616161 | `bg-neutral-01` | — |
-| neutral02 | #AEAEB2 | `bg-neutral-02` | 測試面板框線 |
-| error | #D76264 | `text-error` | 目前沒有用到 |
+識別色取自 Figma「Open NCCU Web」色彩系統（MN979U4UQLdXc8RNbK0odU，6529:417）。三階各有一種意思，不混用：
 
-深色模式：Figma 未定義，`src/theme.ts` 的 `DARK_ENABLED = false` 讓整站固定淺色。
+| 用途 | 變數 | 淺色 | 深色 | 工具類 |
+|---|---|---|---|---|
+| 藍 1：「停靠中」「進站中」膠囊、下一班、主按鈕 | `--primary` | #2663EC | #2663EC | `bg-primary` |
+| 藍 1 上的字（對比 4.5:1） | `--on-primary` | #F0F0F0 | #F0F0F0 | `text-on-primary` |
+| 強調字與圖示、焦點框：選中的方向、定位 | `--accent-text` | #2663EC | #8FCBF5 | `text-accent-text` |
+| 藍 2：路線圖上的車（停靠點、行駛中的線） | `--vehicle` | #4889EB | #4889EB | `bg-vehicle` |
+| 藍 3：預計抵達的下一站、有車的路線圓牌、離你最近的站 | `--next` | #8FCBF5 | #2F5596 | `bg-next` |
+| 標籤：班距／幾分後發車 | `--tag-frequency`／`--tag-eta` | #8FCBF5 25%／50% | #8FCBF5 15%／25% | `bg-tag-frequency`／`bg-tag-eta` |
+
+- 深色底上的藍字一律用 `accent-text`；`primary` 在深色卡片上只有 2.6:1，只能當實心底。
+- 光暈、內陰影、停靠點濾鏡的顏色也是同一組變數（`--primary-glow`、`--vehicle-hi` 等）。換色只改 `styles.css` 這一組。
+
+灰階與其他：
+
+| Token | 淺色 | 深色 | 工具類 | 對應語意 |
+|---|---|---|---|---|
+| surface | #F0F0F0 | #303030 | `bg-surface` | 卡片；淺色頁面底色相同，深色頁面是 #232323 |
+| text-primary | #3E3E3E | #F0F0F0 | `text-text-primary` | foreground、標籤字、藍 3 上的字 |
+| text-secondary | #686868 | #B4B4B4 | `text-text-secondary` | 次要文字、切換器未選的項目 |
+| text-tertiary | #6B6B6B | #9A9A9A | `text-text-tertiary` | 已過的班次、末班已過、小時標示（Figma 是 #AEAEAE，對比不足） |
+| placeholder | #CCCCCC | #4A4A4A | `bg-placeholder` | border、未到的頁點，不當文字色 |
+| neutral01 | #616161 | #A5A5A5 | `text-neutral-01` | 頁首標題、圖示按鈕 |
+| neutral02 | #AEAEB2 | #6C6C70 | `border-neutral-02` | 框線，不當文字色 |
+| error | #D76264 | #D76264 | `text-error` | 目前沒有用到 |
+
+文字對比至少 4.5:1，淺色與深色都要量。深色模式跟隨系統設定（`src/theme.ts`）。
 
 ### 圓角
 
@@ -70,9 +81,9 @@
 
 元件在 `src/components/bus/`，檔名對應 Figma 元件：BusNavigationHeader、BusRouteList（realtimeBusRow）、BusInfoTags、DirectionSegmentedControl、StationListWithProgress（含 busStatusBar、realtimeBusState、busRouteProgressWithState）、BusTypeIndicator、ArrivalStatus、BusRouteInfo、DepartureSchedule。路線軸上的車一律用 `BusMarker.tsx` 的 `Cars`，首頁、路線頁、介紹頁的動畫相同。
 
-停靠綠點（`BusMarker.tsx` 的 `StopGlow`）直接照 Figma realtimeBusState「Location=station, Status=in」的 SVG 畫：Primary01 綠點帶新擬態陰影，外圈是兩層白→綠的半透明柔光（不是實線外框）；到站擴散（`Ripple.ts`）也用同樣的柔光。
+停靠藍點（`BusMarker.tsx` 的 `StopGlow`）直接照 Figma realtimeBusState「Location=station, Status=in」的 SVG 畫：`--vehicle` 藍點帶新擬態陰影，外圈是兩層白→藍的半透明柔光（不是實線外框）；到站擴散（`Ripple.ts`）也用同樣的柔光。
 
-和 Figma 不同的地方：「停靠中」膠囊的字用 text-primary。Figma 的 #F0F0F0 在綠 1 上對比只有 1.8:1。
+和 Figma 不同的地方：識別色由綠改藍；切換器未選的字、標籤字與淺灰字加深，讓對比到 4.5:1。
 
 Figma 有、本版不做：我的動線（個人課表卡）、鬧鐘提醒、即時動態回報（擁擠度）、登入。
 
@@ -104,14 +115,16 @@ Figma 有、本版不做：我的動線（個人課表卡）、鬧鐘提醒、�
 | 三條路線的切換 | DirectionSegmentedControl，按下直接換頁（不滑動） |
 | 站點 | StationListWithProgress 的 StopDot；站距窄時縮成 14px（Figma StationDot） |
 | 車 | StopGlow 放大到 24px，裡面放公車圖示 |
-| 狀態 | ArrivalSlot 三態：停靠中（車在站）／將進站（車正開往，淡綠）；在路上的那段由綠線表示 |
+| 狀態 | ArrivalSlot 三態：停靠中（車在站）／將進站（車正開往，淡藍）；在路上的那段由藍線表示 |
 | 一列 | 列高 58、numo-divider，同 Figma StationRow；列距由 80 縮成 64，九站的 2 路才能一個畫面看完 |
 
-- 綠 1 線：車剛走過的路，連回離開的站。綠 2 線：車接下來要走的路，畫到這個方向的終點；停在折返站時改往返程長出去。
+- 藍 1 線：車剛走過的路，連回離開的站。藍 2 線：車接下來要走的路，畫到這個方向的終點；停在折返站時改往返程長出去。
 - 去程、返程的同名站共用一列，站名下方寫車往哪裡開。兩個方向都有車時，顯示比較急的那一個。
 - 返程的車占用行政大樓的膠囊時，發車時間改寫在站名下方，不會看不到。
 
 ## 標誌
+
+網站標誌是藍底（#2663EC）白色公車：`src/assets/logo-buswhere.svg`（介紹頁）、`public/favicon.svg`、各尺寸 App 圖示與 `og-image.png`。換圖時把 HTML 與 manifest 裡的 `?v=` 加一。
 
 頁尾放政大學生會標誌（`src/assets/nccusa-logo-light.png`），旁邊標「政大學生會／NCCUSA」。不使用政大校徽與校名標準字。
 
