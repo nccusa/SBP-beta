@@ -106,7 +106,7 @@ function GeoCard({ onGuide }: { onGuide: () => void }) {
       </p>
       <div className="flex items-center justify-between gap-3">
         <span className="flex items-center gap-2 font-medium text-text-primary">
-          <LocateFixed className={on ? "size-4 text-primary" : "size-4 text-text-tertiary"} aria-hidden="true" />
+          <LocateFixed className={on ? "size-4 text-accent-text" : "size-4 text-text-tertiary"} aria-hidden="true" />
           {on ? "已開啟" : "未開啟"}
         </span>
         <button

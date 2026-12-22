@@ -399,7 +399,7 @@ function Demo({ r, mode, speed, p, onReady, onPhase }: { r: Route; mode: Mode; s
               <path d={loop.d} className="stroke-white" transform="translate(1 1)" />
               <path d={loop.d} className="stroke-placeholder" transform="translate(-.5 -.5)" />
               <path d={loop.d} className="stroke-track" />
-              <path ref={line} d={loop.d} className="stroke-primary-light" style={{ opacity: 0 }} />
+              <path ref={line} d={loop.d} className="stroke-vehicle" style={{ opacity: 0 }} />
             </svg>
             {loop.nodes.map(([x, y], i) => (
               <span key={i} className="absolute z-[1]" style={{ left: x - DOT / 2, top: y - DOT / 2, width: DOT, height: DOT }}>

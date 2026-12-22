@@ -55,7 +55,7 @@ export function Onboarding({ onDone }: Props) {
     {
       art: (
         <span className="grid size-28 place-items-center rounded-full bg-surface shadow-crater">
-          <LocateFixed className="size-12 text-primary" strokeWidth={2} aria-hidden="true" />
+          <LocateFixed className="size-12 text-accent-text" strokeWidth={2} aria-hidden="true" />
         </span>
       ),
       title: "用位置幫你選方向",

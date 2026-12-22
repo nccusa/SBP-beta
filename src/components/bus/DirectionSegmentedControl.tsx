@@ -75,7 +75,7 @@ export function DirectionSegmentedControl<T extends string>({
             onClick={() => onChange(o.value)}
             className={cn(
               "relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full px-2.5 text-sm font-medium tracking-[0.04em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-text-primary motion-reduce:transition-none",
-              on && !pending ? "text-primary" : "text-neutral-02",
+              on && !pending ? "text-accent-text" : "text-neutral-02",
             )}
           >
             <span className="relative flex min-w-0 items-center gap-1">

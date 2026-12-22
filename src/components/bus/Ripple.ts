@@ -17,7 +17,7 @@ export function spread(host: HTMLElement, delay: number, size: number, P: Params
     const el = document.createElement("span");
     el.setAttribute("aria-hidden", "true");
     el.className = "pointer-events-none absolute left-1/2 top-1/2 block rounded-full";
-    el.style.cssText = `width:${size}px;height:${size}px;background:radial-gradient(circle closest-side, #ffffff00 55%, var(--figma-primary-light));filter:blur(1px);opacity:0`;
+    el.style.cssText = `width:${size}px;height:${size}px;background:radial-gradient(circle closest-side, #ffffff00 55%, var(--vehicle));filter:blur(1px);opacity:0`;
     host.appendChild(el);
     const d = P.ripple === "pulse" ? Math.max(P.rippleGap, dur) : dur;
     const offset = P.ripple === "pulse" ? dur / d : 1;

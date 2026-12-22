@@ -14,10 +14,10 @@ export type Arrival = { tone: ArrivalTone; big: string; small?: string; sr?: str
 //   Next（綠 3）：上面那一站的下一站；Default（灰）：其他站、未發車；No Service（灰框、無陰影）：末班已過、今日停駛
 const TONE: Record<ArrivalTone, string> = {
   idle: "border-stroke bg-surface text-text-primary shadow-pill",
-  pale: "border-[#a2d4bc2b] bg-primary-pale text-text-primary shadow-pill-pale",
+  pale: "border-next-edge bg-next text-text-primary shadow-pill-pale",
   // 進站中（一分鐘內）和停靠中同一種：Figma 的 Current/Arriving
-  arriving: "border-[#30705b29] bg-primary text-on-primary shadow-pill-active",
-  active: "border-[#30705b29] bg-primary text-on-primary shadow-pill-active",
+  arriving: "border-primary-edge bg-primary text-on-primary shadow-pill-active",
+  active: "border-primary-edge bg-primary text-on-primary shadow-pill-active",
   off: "border-neutral-02 bg-surface text-text-tertiary",
 };
 const TEXT: Record<ArrivalTone, string> = { idle: "text-base font-medium", pale: "text-base font-medium", arriving: "text-base font-bold", active: "text-base font-bold", off: "text-base font-medium" };

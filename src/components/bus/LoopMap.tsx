@@ -324,7 +324,7 @@ function LoopCar({ car, loop, badge }: { car: Car; loop: Loop; T: number; badge:
   return (
     <span ref={wrap} className="absolute inset-0 transition-opacity motion-reduce:transition-none">
       <svg className="absolute inset-0 size-full overflow-visible" fill="none" strokeWidth={TUNING.lineWidth}>
-        <path ref={trail} d={loop.d} className="stroke-primary-light" style={{ opacity: 0 }} />
+        <path ref={trail} d={loop.d} className="stroke-vehicle" style={{ opacity: 0 }} />
       </svg>
       <span ref={body} className="absolute left-0 top-0 z-[2] block size-0">
         <span ref={dot} className="absolute block" style={{ opacity: 0 }}>

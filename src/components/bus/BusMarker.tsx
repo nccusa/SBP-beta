@@ -42,12 +42,12 @@ export function StopGlow({ className, ring, size = GLOW, children }: { className
       >
         {/* 柔光（外圈）：停靠時才亮。Figma 在柔光底下還墊了一顆不帶陰影的綠點（往下 0.4），讓柔光中心透出綠色 */}
         <g ref={ring} style={TUNING.keepRing ? undefined : { display: "none" }}>
-          <circle cy="0.4" r="10" style={{ fill: "var(--figma-primary-light)" }} />
+          <circle cy="0.4" r="10" style={{ fill: "var(--vehicle)" }} />
           {/* 深色：柔光改成綠色、不帶白色外光，像底稿裡綠色元件旁的淡淡綠暈 */}
           <circle r="16.4" fill={`url(#glow-g1${dark ? "-dark" : ""})`} fillOpacity={dark ? 0.16 : 0.3} filter={dark ? undefined : "url(#glow-h)"} />
           <circle r="13.2" fill={`url(#glow-g2${dark ? "-dark" : ""})`} fillOpacity={dark ? 0.18 : 0.3} />
         </g>
-        <circle r="10" style={{ fill: "var(--figma-primary-light)" }} filter={`url(#glow-${dark ? "d" : "c"})`} />
+        <circle r="10" style={{ fill: "var(--vehicle)" }} filter={`url(#glow-${dark ? "d" : "c"})`} />
       </svg>
       {children && <span className="absolute inset-0 grid place-items-center">{children}</span>}
     </span>

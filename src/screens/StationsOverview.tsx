@@ -170,7 +170,7 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
           marker={
             autoStop && !pending ? (
               <>
-                <LocateFixed aria-hidden="true" className="size-3.5 shrink-0 text-primary" strokeWidth={2.5} />
+                <LocateFixed aria-hidden="true" className="size-3.5 shrink-0 text-accent-text" strokeWidth={2.5} />
                 <span className="sr-only">（依你的位置：{autoStop}）</span>
               </>
             ) : null

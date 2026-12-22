@@ -120,7 +120,7 @@ function Chart({ routes, stations, dir, vehicles, known, here, grid }: Omit<Prop
                     <span
                       aria-hidden="true"
                       data-here
-                      className="absolute -inset-y-1 -start-1 -end-2 rounded-full border border-edge bg-primary-pale shadow-tag"
+                      className="absolute -inset-y-1 -start-1 -end-2 rounded-full border border-edge bg-next shadow-tag"
                     />
                     <LocationArrow className="absolute start-[3px] size-3.5 text-text-primary" />
                   </>
