@@ -4,6 +4,7 @@
 //   big／small：路線頁第一站旁的大字
 // 以前這三處各寫了一套判斷（headLabel、statusTag、departureOf），用字與邊界條件都不一致，現在統一從這裡取。
 import { BUS_DATA, INFO, INFO_WK, type Info, type Route } from "@/data";
+import { dataText, tr } from "@/i18n";
 import { demandNow, waitMins, type Computed } from "@/logic";
 import type { TagTone } from "./BusInfoTags";
 
@@ -19,20 +20,22 @@ export type RouteStatus = {
   running: boolean;
 };
 
-const off = (text: string): RouteStatus => ({ short: "–", long: text, big: text, sr: text, tone: "default", running: false });
+const off = (text: string, big = text): RouteStatus => ({ short: "–", long: text, big, sr: text, tone: "default", running: false });
+
+const ended = () => off(tr("末班已過", "Service ended"), tr("末班已過", "Ended"));
 
 export function routeStatus(r: Route, c: Computed | null, now: number): RouteStatus {
-  if (!c) return off("今日不行駛");
+  if (!c) return off(tr("今日不行駛", "No service today"));
   if (r.isDemand) {
-    if (c.isClosed) return off(c.notYet ? "尚未營運" : "末班已過");
+    if (c.isClosed) return c.notYet ? off(tr("尚未營運", "Not started yet"), tr("尚未營運", "Not started")) : ended();
     const { mins: n, text } = demandNow(now);
-    return { short: `~${n}'`, long: text, big: `約 ${n} 分`, small: "一班", sr: `機動發車，${text}`, tone: "frequency", running: true };
+    return { short: `~${n}'`, long: tr(text, `Every ~${n} min`), big: tr(`約 ${n} 分`, `Every ${n}`), small: tr("一班", "min"), sr: tr(`機動發車，${text}`, `runs on demand, ${dataText(text)}`), tone: "frequency", running: true };
   }
-  if (c.isClosed || !c.bus) return off("末班已過");
-  if (c.diff <= 0) return { short: "0'", long: "即將發車", big: "即將", small: "發車", sr: "即將發車", tone: "eta", running: true };
+  if (c.isClosed || !c.bus) return ended();
+  if (c.diff <= 0) return { short: "0'", long: tr("即將發車", "Departing now"), big: tr("即將", "Now"), small: tr("發車", "departing"), sr: tr("即將發車", "departing now"), tone: "eta", running: true };
   if (c.diff < 60)
-    return { short: `${c.diff}'`, long: `${c.diff} 分後發車`, big: String(c.diff), small: "分後發車", sr: `${c.diff} 分後發車`, tone: "eta", running: true };
-  return { short: c.bus, long: `${c.bus} 發車`, big: c.bus, small: "發車", sr: `${c.bus} 發車`, tone: "default", running: true };
+    return { short: `${c.diff}'`, long: tr(`${c.diff} 分後發車`, `Departs in ${c.diff} min`), big: String(c.diff), small: tr("分後發車", "min to depart"), sr: tr(`${c.diff} 分後發車`, `departs in ${c.diff} min`), tone: "eta", running: true };
+  return { short: c.bus, long: tr(`${c.bus} 發車`, `Departs ${c.bus}`), big: c.bus, small: tr("發車", "departs"), sr: tr(`${c.bus} 發車`, `departs at ${c.bus}`), tone: "default", running: true };
 }
 
 /** 路線編號（1、2、3），不分平日假日 */

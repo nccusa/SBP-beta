@@ -17,6 +17,7 @@ import { routeOn, routeStatus } from "@/components/bus/model";
 import { dirLabel, routeTitle, stopsOf } from "@/components/bus/realtime";
 import { busyDirs, type RouteVehicles } from "@/components/bus/vehicles";
 import type { Dir, Route } from "@/data";
+import { dataText, queueText, stopName, tr } from "@/i18n";
 import type { Computed } from "@/logic";
 
 type Props = {
@@ -43,12 +44,13 @@ export function BusRouteRealtime({ no, today, now, isWeekend, vehicles, etas, te
   const title = routeTitle({ no });
   // 班表卡：今天有行駛就給今天的，否則給另一種日子的
   const sched = routeOn(no, isWeekend) ?? routeOn(no, !isWeekend);
+  const hours = sched?.info.hours.join("–");
   const scrollToInfo = () => document.getElementById("route-info")?.scrollIntoView({ behavior: "smooth" });
 
   const notice = (
     <p role="status" className="numo-card mx-1.5 px-5 py-4 text-sm leading-[1.6] text-text-secondary">
-      <span className="block text-title3 text-text-primary">{isWeekend ? "假日" : "平日"}不行駛</span>
-      {sched && `${sched.info.days} ${sched.info.hours[0]}–${sched.info.hours[1]} 行駛，班表如下。`}
+      <span className="block text-title3 text-text-primary">{isWeekend ? tr("假日不行駛", "No service on weekends and holidays") : tr("平日不行駛", "No service on weekdays")}</span>
+      {sched && tr(`${sched.info.days} ${hours} 行駛，班表如下。`, `Runs ${dataText(sched.info.days)}, ${hours}. Timetable below.`)}
     </p>
   );
 
@@ -73,7 +75,7 @@ export function BusRouteRealtime({ no, today, now, isWeekend, vehicles, etas, te
           </div>
           {sched && (
             <div className="flex flex-col gap-3" id="route-info">
-              <BusRouteInfo r={sched.info} now={now} live={!!today} heading="班表" />
+              <BusRouteInfo r={sched.info} now={now} live={!!today} heading={tr("班表", "Timetable")} />
             </div>
           )}
         </main>
@@ -86,10 +88,10 @@ export function BusRouteRealtime({ no, today, now, isWeekend, vehicles, etas, te
       <BusNavigationHeader
         title={title}
         onBack={onBack}
-        meta={sched && `${sched.info.days} ${sched.info.hours[0]}–${sched.info.hours[1]}・${sched.info.ends.join(" ⇄ ")}`}
+        meta={sched && `${dataText(sched.info.days)} ${hours}${tr("・", " · ")}${sched.info.ends.map(stopName).join(" ⇄ ")}`}
         action={
           sched && (
-            <GlassIconButton label={`${title}班表`} onClick={scrollToInfo}>
+            <GlassIconButton label={tr(`${title}班表`, `${title} timetable`)} onClick={scrollToInfo}>
               <Info className="size-5" strokeWidth={2} aria-hidden="true" />
             </GlassIconButton>
           )
@@ -108,7 +110,7 @@ export function BusRouteRealtime({ no, today, now, isWeekend, vehicles, etas, te
 
         {sched && (
           <div className="flex scroll-mt-4 flex-col gap-3 px-1.5" id="route-info">
-            <BusRouteInfo r={sched.info} now={now} live={!!today} heading="班表" />
+            <BusRouteInfo r={sched.info} now={now} live={!!today} heading={tr("班表", "Timetable")} />
           </div>
         )}
       </main>
@@ -149,14 +151,14 @@ function Live({ today: { r, c }, now, v, etas, testMins, status }: { today: { r:
       height: listHeight(stops.length),
       node: (
         <StationListWithProgress
-          label={`${dirLabel(r, d)}的停靠站與即時位置`}
+          label={tr(`${dirLabel(r, d)}的停靠站與即時位置`, `${dirLabel(r, d)}: stops and live positions`)}
           stops={stops}
           spots={v.spots[d]}
           etas={etas?.[d]}
           sec={sec}
           known={status === "ok"}
-          departure={up ? { big: st.big, small: st.small, sr: st.running ? "下一班 " : undefined, off: !st.running } : undefined}
-          firstSub={up && st.running && <span className="truncate text-xs text-text-secondary">排{c.queue}</span>}
+          departure={up ? { big: st.big, small: st.small, sr: st.running ? tr("下一班 ", "Next bus: ") : undefined, off: !st.running } : undefined}
+          firstSub={up && st.running && <span className="truncate text-xs text-text-secondary">{queueText(c.queue)}</span>}
           turnIndex={up ? stops.length - 1 : 0}
         />
       ),
@@ -169,12 +171,12 @@ function Live({ today: { r, c }, now, v, etas, testMins, status }: { today: { r:
 
   return (
     <>
-      <h2 className="sr-only">停靠站與即時位置</h2>
+      <h2 className="sr-only">{tr("停靠站與即時位置", "Stops and live positions")}</h2>
       <RoutePages
         slides={[slide("up"), slide("down")]}
         value={dir}
         onChange={(d) => switchDir(() => setPicked({ dir: d as Dir, auto: false }), d === "down")}
-        busyText="這個方向有車"
+        busyText={tr("這個方向有車", "buses running this way")}
         instant={!picked || picked.auto}
         dur={MOTION.dir.dur}
         flush

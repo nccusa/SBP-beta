@@ -3,7 +3,9 @@
 // 手機與平板直放沒有側邊欄，維持原本的頁首與返回鈕。
 import { BookOpen, Route as RouteIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { comma, tr } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { LangButton } from "./LangButton";
 import { ROUTE_NOS, routeHref, routeStatus } from "./model";
 import { routeTitle } from "./realtime";
 import { RouteBadge } from "./RouteBadge";
@@ -23,10 +25,10 @@ type Props = {
 export function SideRail({ page, computed, vehicles, now }: Props) {
   return (
     <nav
-      aria-label="主要頁面"
+      aria-label={tr("主要頁面", "Main pages")}
       className="sticky top-0 flex h-dvh w-[84px] shrink-0 flex-col items-center gap-2.5 bg-surface pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[calc(env(safe-area-inset-top)+22px)] shadow-[inset_-1px_0_0_var(--figma-edge),1px_0_0_#0000000d]"
     >
-      <RailLink href="#" label="站點路線圖" on={page === "home"}>
+      <RailLink href="#" label={tr("站點路線圖", "Live map")} on={page === "home"}>
         <RouteIcon className="size-5" strokeWidth={2} aria-hidden="true" />
       </RailLink>
       <Sep />
@@ -36,7 +38,7 @@ export function SideRail({ page, computed, vehicles, now }: Props) {
         const v = vehicles[no];
         const lit = !!v && v.spots.up.length + v.spots.down.length > 0;
         return (
-          <RailLink key={no} href={routeHref(no)} label={`${routeTitle({ no })}，${st ? st.sr : "今日不行駛"}`} on={page === `route-${no}`} tight>
+          <RailLink key={no} href={routeHref(no)} label={routeTitle({ no })} status={st ? st.sr : tr("今日不行駛", "no service today")} on={page === `route-${no}`} tight>
             <RouteBadge no={no} live={lit} off={!st?.running} size="sm" />
             <span aria-hidden="true" className="text-[11px] font-bold leading-none text-text-secondary tnum">
               {st?.running ? st.short : "—"}
@@ -45,19 +47,22 @@ export function SideRail({ page, computed, vehicles, now }: Props) {
         );
       })}
       <Sep />
-      <RailLink href="#info" label="班表與規定" on={page === "info"}>
+      <RailLink href="#info" label={tr("班表與規定", "Timetable & rules")} on={page === "info"}>
         <BookOpen className="size-5" strokeWidth={2} aria-hidden="true" />
       </RailLink>
+      <div className="mb-5 mt-auto">
+        <LangButton />
+      </div>
     </nav>
   );
 }
 
-function RailLink({ href, label, on, tight, children }: { href: string; label: string; on: boolean; tight?: boolean; children: ReactNode }) {
+function RailLink({ href, label, status, on, tight, children }: { href: string; label: string; status?: string; on: boolean; tight?: boolean; children: ReactNode }) {
   return (
     <a
       href={href}
-      aria-label={label}
-      title={label.split("，")[0]}
+      aria-label={status ? label + comma() + status : label}
+      title={label}
       aria-current={on ? "page" : undefined}
       className={cn(
         "grid min-w-[54px] justify-items-center gap-1 smooth-rail text-text-secondary outline-none transition-shadow duration-200 focus-visible:ring-2 focus-visible:ring-ring",

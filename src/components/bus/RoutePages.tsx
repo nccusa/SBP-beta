@@ -2,6 +2,7 @@
 // 每一頁一直都在（沒選中的用 hidden 藏起來），所以換頁不會重建、車的動畫狀態不會重來。
 import type { ReactNode } from "react";
 import { DirectionSegmentedControl } from "@/components/bus/DirectionSegmentedControl";
+import { tr } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 export type Slide = { value: string; label: string; busy: boolean; node: ReactNode };
@@ -18,7 +19,7 @@ export function RoutePages({
   value,
   onChange,
   between,
-  busyText = "這條路線有車",
+  busyText = tr("這條路線有車", "buses running on this route"),
   instant,
   flush,
   hideControl,
@@ -39,7 +40,7 @@ export function RoutePages({
       {!hideControl && (
         <div className={flush ? undefined : "px-4"}>
           <DirectionSegmentedControl
-            label="路線"
+            label={tr("路線", "Route")}
             value={value}
             onChange={onChange}
             options={slides}
