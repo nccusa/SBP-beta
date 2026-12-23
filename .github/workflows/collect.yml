@@ -1,18 +1,21 @@
 name: 蒐集進出站紀錄、重算站間秒數
 
-# 每天分三段蒐集政大校車的進出站紀錄（臺北時間 07:20–13:00、13:00–18:40、18:40–23:30），
-# 每段結束時把新樣本併進 src/segments.json（每段站間留最近 60 筆、取中位數），推回 main 並重新部署。
-# 預計到站（src/eta.ts）某段有 5 筆以上自己的紀錄，就改用它取代 2026-12-17 從 5284 抄來的初始值。
+# 每天臺北時間 07:20–23:30 蒐集 1、2、3 路的進出站紀錄。每次最多跑 340 分鐘（GitHub 單次上限 6 小時），結束時：
+#   - 把紀錄寫進 data/events/（一天一檔，供 npm run analyze 比較各路線、各時段）
+#   - 把 2 路的新樣本併進 src/segments.json（每段站間留最近 60 筆、取中位數），有變動才重新部署
+#   - 還沒到 23:30 就自己啟動下一次，不等排程
+#
+# GitHub 的排程常晚好幾個小時才啟動（2026-12-18～22 實測晚 2～9 小時，13:00 那班從沒準時過，下午完全沒有資料），
+# 所以排程只負責叫醒每天的第一次：從半夜起每小時排一次，07:20 前 4 小時內啟動的就等到 07:20，更早的直接結束。
+# 同時只跑一個，多出來的會顯示為 cancelled，屬正常。
 on:
   schedule:
-    - cron: "20 23 * * *" # 臺北 07:20
-    - cron: "0 5 * * *" # 臺北 13:00
-    - cron: "40 10 * * *" # 臺北 18:40
+    - cron: "17 16-23,0-3 * * *" # 臺北 00:17–11:17 每小時
   workflow_dispatch:
     inputs:
       minutes:
-        description: 蒐集幾分鐘
-        default: "30"
+        description: 蒐集幾分鐘（留空＝照平常的時段）
+        default: ""
 
 permissions:
   contents: write
@@ -31,28 +34,47 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: 算出這一段要蒐集多久
+      - name: 算出要等多久、蒐集多久
         id: span
+        env:
+          MINUTES: ${{ github.event.inputs.minutes }}
         run: |
-          if [ -n "${{ github.event.inputs.minutes }}" ]; then echo "m=${{ github.event.inputs.minutes }}" >> "$GITHUB_OUTPUT"; exit 0; fi
-          now=$(TZ=Asia/Taipei date +%s)
-          for end in 13:00 18:40 23:30; do
-            t=$(TZ=Asia/Taipei date -d "today $end" +%s)
-            if [ "$t" -gt "$now" ]; then m=$(( (t - now) / 60 )); break; fi
-          done
-          [ "${m:-0}" -gt 345 ] && m=345
-          echo "m=${m:-0}" >> "$GITHUB_OUTPUT"
+          if [ -n "$MINUTES" ]; then echo "wait=0" >> "$GITHUB_OUTPUT"; echo "m=$MINUTES" >> "$GITHUB_OUTPUT"; exit 0; fi
+          now=$(date +%s)
+          start=$(TZ=Asia/Taipei date -d "today 07:20" +%s)
+          end=$(TZ=Asia/Taipei date -d "today 23:30" +%s)
+          wait=$(( start > now ? start - now : 0 ))
+          m=$(( (end - now - wait) / 60 ))
+          # 等待加蒐集不能超過單次上限
+          max=$(( 340 - wait / 60 ))
+          [ "$m" -gt "$max" ] && m=$max
+          if [ "$wait" -gt 14400 ] || [ "$m" -lt 1 ]; then echo "不在蒐集時段"; m=0; wait=0; fi
+          echo "wait=$wait" >> "$GITHUB_OUTPUT"
+          echo "m=$m" >> "$GITHUB_OUTPUT"
+      - name: 等到首班車前
+        if: steps.span.outputs.wait != '0'
+        run: sleep ${{ steps.span.outputs.wait }}
       - name: 蒐集
+        if: steps.span.outputs.m != '0'
         run: node --experimental-strip-types scripts/collect.ts ${{ steps.span.outputs.m }}
       - name: 推回 main 並重新部署
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git diff --quiet src/segments.json && { echo "沒有新樣本"; exit 0; }
+          git add src/segments.json
+          [ -d data/events ] && git add data/events
+          git diff --cached --quiet && { echo "沒有新紀錄"; exit 0; }
+          git diff --cached --quiet src/segments.json && site=0 || site=1
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/segments.json
           git commit -m "站間秒數：併入新的進出站紀錄"
           for i in 1 2 3 4; do git pull --rebase origin main && git push origin HEAD:main && break; sleep $((i * 10)); done
-          # 用 GITHUB_TOKEN 推的 commit 不會自動觸發部署，手動叫一次
-          gh workflow run deploy.yml --ref main
+          # 用 GITHUB_TOKEN 推的 commit 不會自動觸發部署，網站用的秒數有變才手動叫一次
+          if [ "$site" = 1 ]; then gh workflow run deploy.yml --ref main; fi
+      - name: 接著蒐集下一段
+        if: github.event.inputs.minutes == '' && steps.span.outputs.m != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          end=$(TZ=Asia/Taipei date -d "today 23:25" +%s)
+          if [ "$(date +%s)" -lt "$end" ]; then gh workflow run collect.yml --ref main; fi
