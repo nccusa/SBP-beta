@@ -30,7 +30,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
+      # 一定要指定 main：排隊等前一次結束的執行，預設會拿到「排進去那一刻」的版本，
+      # 少了前一次剛推的紀錄，推回時就會衝突（2026-12-23 下午的紀錄因此遺失）
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -55,6 +59,7 @@ jobs:
         if: steps.span.outputs.wait != '0'
         run: sleep ${{ steps.span.outputs.wait }}
       - name: 蒐集
+        id: collect
         if: steps.span.outputs.m != '0'
         run: node --experimental-strip-types scripts/collect.ts ${{ steps.span.outputs.m }}
       - name: 推回 main 並重新部署
@@ -68,11 +73,25 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "站間秒數：併入新的進出站紀錄"
-          for i in 1 2 3 4; do git pull --rebase origin main && git push origin HEAD:main && break; sleep $((i * 10)); done
+          ok=0
+          for i in 1 2 3 4; do
+            if git pull --rebase origin main && git push origin HEAD:main; then ok=1; break; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 10))
+          done
+          [ "$ok" = 1 ] || { echo "::error::紀錄推不回 main，已改存成這次執行的附件"; exit 1; }
           # 用 GITHUB_TOKEN 推的 commit 不會自動觸發部署，網站用的秒數有變才手動叫一次
           if [ "$site" = 1 ]; then gh workflow run deploy.yml --ref main; fi
+      - name: 推不回去時，把紀錄留成附件
+        if: failure() && steps.collect.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: events
+          path: |
+            data/events
+            src/segments.json
       - name: 接著蒐集下一段
-        if: github.event.inputs.minutes == '' && steps.span.outputs.m != '0'
+        if: ${{ !cancelled() && steps.collect.outcome == 'success' && github.event.inputs.minutes == '' && steps.span.outputs.m != '0' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
