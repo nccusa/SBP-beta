@@ -2,6 +2,7 @@
 import { Fragment, type ReactNode } from "react";
 import { INFO, SEMESTER, SOURCE_URL } from "@/data";
 import { Phr } from "./Phr";
+import { OpenDataCredit } from "./OpenDataCredit";
 
 const RIDE: { k: string; body: ReactNode }[] = [
   {
@@ -74,6 +75,7 @@ export function Sources() {
             © OpenStreetMap 貢獻者<span className="sr-only">（另開新視窗）</span>
           </a>
         </li>
+        <OpenDataCredit />
       </ul>
     </section>
   );

@@ -1,5 +1,5 @@
 // 開發用檢視頁。內容全部是公開資料（臺北市公車開放資料、程式內建的班表與站牌），不放任何金鑰；
-// 網站是公開的靜態站，前端做不出真正的存取控制，所以不做假的登入，只用獨立入口＋noindex＋不從任何頁面連過來。
+// 只在本機用（npm run dev），不上正式網站。
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BUS_DATA, HOLIDAYS_UNTIL, INFO, type Dir, type Route } from "@/data";
 import { GRACE_MINS, LIVE_LEAD, LIVE_TAIL, QUEUE_SWITCH, fmt, isPast, liveWindow, serviceHours, taipeiClock, toMins } from "@/logic";
