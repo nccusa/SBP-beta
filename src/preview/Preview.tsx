@@ -1,6 +1,7 @@
 // 動畫測試頁：左邊選動畫，右邊是一或兩支 iPhone 15，裡面跑的是正式頁的程式（preview-phone.html）。
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { TIME } from "@/components/bus/time";
 import { SCENES } from "./scenes";
 import type { Phone } from "./phone";
 
@@ -8,6 +9,13 @@ type Theme = "light" | "dark";
 type Look = Theme | "both";
 type Size = "pt" | "real" | "fit";
 type Shell = "safari" | "app";
+type Times = [tap: number, fade: number, move: number];
+const BASE: Times = [TIME.tap, TIME.fade, TIME.move];
+const KNOBS = [
+  ["按下", "按下去的回饋", 40, 200],
+  ["變化", "淡入淡出、換色、換字、彈回", 100, 400],
+  ["移動", "換位置、公車離站到站", 250, 900],
+] as const;
 
 // iPhone 15：螢幕 393 × 852 pt（1179 × 2556 px、460 ppi），機身 71.6 × 147.6 mm
 const W = 393;
@@ -31,6 +39,9 @@ export function Preview() {
   const [shell, setShell] = useState<Shell>("safari");
   const [loop, setLoop] = useState(false);
   const [ppi, setPpi] = useState(guessPpi);
+  const [times, setTimes] = useState(BASE); // 拉桿現在的位置
+  const [used, setUsed] = useState(BASE); // 手機正在用的；停下來才換
+  const [specs, setSpecs] = useState<Phone["specs"]>({});
   const [say, setSay] = useState("");
   const [area, setArea] = useState({ w: innerWidth, h: innerHeight });
   const phones = useRef(new Map<Theme, Phone>());
@@ -79,8 +90,16 @@ export function Preview() {
   const ready = useCallback((t: Theme, p: Phone | null) => {
     if (p) phones.current.set(t, p);
     else phones.current.delete(t);
-    if (p) play();
+    if (p) {
+      setSpecs(p.specs);
+      play();
+    }
   }, [play]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setUsed(times), 250);
+    return () => clearTimeout(t);
+  }, [times]);
 
   useEffect(() => {
     phones.current.forEach((p) => p.rate(rate));
@@ -131,6 +150,24 @@ export function Preview() {
             循環
           </label>
         </div>
+        <section aria-label="全站動畫時間" className="grid gap-2 border-y border-border py-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-bold text-text-secondary">全站動畫時間</h2>
+            <button type="button" disabled={times.join() === BASE.join()} onClick={() => setTimes(BASE)} className="cursor-pointer rounded-md px-1.5 text-xs text-accent-text outline-none focus-visible:ring-2 focus-visible:ring-text-primary disabled:invisible">
+              還原
+            </button>
+          </div>
+          {KNOBS.map(([name, hint, min, max], i) => (
+            <label key={name} className="grid gap-0.5 text-sm">
+              <span className="flex items-baseline gap-2">
+                <span className="font-bold">{name}</span>
+                <span className="flex-1 text-xs text-text-secondary">{hint}</span>
+                <span className="tnum">{times[i]} ms</span>
+              </span>
+              <input type="range" min={min} max={max} step={10} value={times[i]} onChange={(e) => setTimes(times.map((t, k) => (k === i ? Number(e.target.value) : t)) as Times)} className="w-full accent-primary" />
+            </label>
+          ))}
+        </section>
         <nav aria-label="動畫" className="grid gap-3">
           {GROUPS.map((g) => (
             <section key={g} aria-label={g}>
@@ -148,7 +185,7 @@ export function Preview() {
                           <p>{s.when}</p>
                           <p role="status" className="font-bold text-accent-text">{say}</p>
                           <dl className="grid gap-0.5">
-                            {s.spec.map(([k, v]) => (
+                            {(specs[s.id] ?? s.spec).map(([k, v]) => (
                               <div key={k} className="flex justify-between gap-2">
                                 <dt>{k}</dt>
                                 <dd className="text-end text-text-primary tnum">{v}</dd>
@@ -167,7 +204,7 @@ export function Preview() {
       </aside>
       <main className="flex min-w-0 flex-1 justify-center gap-6 overflow-x-auto p-6 [justify-content:safe_center]">
         {themes.map((t) => (
-          <Device key={t} theme={t} scale={scale} shell={shell} onReady={ready} />
+          <Device key={t} theme={t} scale={scale} shell={shell} times={used.join()} onReady={ready} />
         ))}
       </main>
     </div>
@@ -195,7 +232,7 @@ function Pick<T extends string | number>({ label, value, onChange, options }: { 
   );
 }
 
-function Device({ theme, scale, shell, onReady }: { theme: Theme; scale: number; shell: Shell; onReady: (t: Theme, p: Phone | null) => void }) {
+function Device({ theme, scale, shell, times, onReady }: { times: string; theme: Theme; scale: number; shell: Shell; onReady: (t: Theme, p: Phone | null) => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     // 手機頁載入完會通知；也可能在這裡掛上監聽之前就好了
@@ -213,7 +250,7 @@ function Device({ theme, scale, shell, onReady }: { theme: Theme; scale: number;
       removeEventListener("message", on);
       onReady(theme, null);
     };
-  }, [theme, onReady]);
+  }, [theme, times, onReady]);
   const dark = theme === "dark";
   const bg = dark ? "#232323" : "#F0F0F0"; // 同 theme.ts 給 Safari 的底色
   const ink = dark ? "#fff" : "#000";
@@ -227,7 +264,7 @@ function Device({ theme, scale, shell, onReady }: { theme: Theme; scale: number;
             <span className="absolute left-1/2 top-[11px] h-[37px] w-[126px] -translate-x-1/2 rounded-full bg-black" />
             <StatusIcons />
           </div>
-          <iframe ref={frame} title={`正式頁，${dark ? "深色" : "淺色"}`} src={`./preview-phone.html?preview&theme=${theme}`} className="block border-0" style={{ width: W, height: safari ? H - STATUS - TOOLBAR : H - STATUS }} />
+          <iframe key={times} ref={frame} data-times={times} title={`正式頁，${dark ? "深色" : "淺色"}`} src={`./preview-phone.html?preview&theme=${theme}`} className="block border-0" style={{ width: W, height: safari ? H - STATUS - TOOLBAR : H - STATUS }} />
           {safari && <SafariBar dark={dark} />}
           <span aria-hidden="true" className="pointer-events-none absolute bottom-2 left-1/2 h-[5px] w-[139px] -translate-x-1/2 rounded-full" style={{ background: ink }} />
         </div>

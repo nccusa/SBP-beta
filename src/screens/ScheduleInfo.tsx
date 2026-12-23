@@ -32,6 +32,14 @@ type Props = {
 };
 
 export function ScheduleInfo({ mode, today, onMode, now, focus, onGuide, onBack, testSlot }: Props) {
+  const [tab, setTab] = useState<Mode>(); // 選取塊先走，內容退場後才換
+  const pick = (m: Mode) => {
+    setTab(m);
+    switchDay(() => {
+      setTab(undefined);
+      onMode(m);
+    });
+  };
   const list = mode === "weekend" ? INFO_WK : INFO;
   useEffect(() => {
     if (focus) document.getElementById(`${focus}-title`)?.scrollIntoView();
@@ -49,8 +57,8 @@ export function ScheduleInfo({ mode, today, onMode, now, focus, onGuide, onBack,
         <div className="lg:w-[360px]">
         <DirectionSegmentedControl
           label={tr("班表", "Timetable")}
-          value={mode}
-          onChange={(m) => switchDay(() => onMode(m))}
+          value={tab ?? mode}
+          onChange={pick}
           options={[
             { value: "weekday", label: tr("平日", "Weekday") },
             { value: "weekend", label: tr("假日", "Weekend") },
@@ -58,7 +66,7 @@ export function ScheduleInfo({ mode, today, onMode, now, focus, onGuide, onBack,
         />
         </div>
         {/* 行駛日說明也放在卡片裡：這一頁除了頁面標題，不放卡片外的文字 */}
-        <p className="numo-card px-5 py-4 text-sm leading-[1.5] text-text-secondary">
+        <p data-day="" className="numo-card px-5 py-4 text-sm leading-[1.5] text-text-secondary">
           <span className="block font-bold text-text-primary">{mode === "weekend" ? tr("假日行駛日", "Weekend & holiday service") : tr("平日行駛日", "Weekday service")}</span>
           {dataText(mode === "weekend" ? HOLI : WEEKDAYS)}
           {MODE_NOTE[mode] && (
@@ -71,7 +79,7 @@ export function ScheduleInfo({ mode, today, onMode, now, focus, onGuide, onBack,
         {/* 寬螢幕：班表卡、乘車規定、定位、資料來源排成兩欄瀑布流（由上往下接著排），卡片之間不留大空洞 */}
         <div className="flex flex-col gap-5 lg:block lg:columns-2 lg:gap-5">
           {list.map((r) => (
-            <div key={r.id} className="lg:mb-5 lg:break-inside-avoid">
+            <div key={r.id} data-day="" className="lg:mb-5 lg:break-inside-avoid">
               <BusRouteInfo r={r} now={now} live={mode === today} overview />
             </div>
           ))}

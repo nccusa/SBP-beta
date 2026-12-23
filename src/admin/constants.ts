@@ -4,6 +4,7 @@ import dataSrc from "@/data.ts?raw";
 import liveSrc from "@/live.ts?raw";
 import geoSrc from "@/geo.ts?raw";
 import motionSrc from "@/components/bus/motion.ts?raw";
+import timeSrc from "@/components/bus/time.ts?raw";
 import vehiclesSrc from "@/components/bus/vehicles.ts?raw";
 import logicSrc from "@/logic.ts?raw";
 
@@ -12,6 +13,7 @@ const SRC: Record<string, string> = {
   "src/live.ts": liveSrc,
   "src/geo.ts": geoSrc,
   "src/components/bus/motion.ts": motionSrc,
+  "src/components/bus/time.ts": timeSrc,
   "src/components/bus/vehicles.ts": vehiclesSrc,
   "src/logic.ts": logicSrc,
 };
@@ -35,8 +37,7 @@ const CONSTS: [file: string, find: string, label: string][] = [
   ["src/geo.ts", "NEAR_METERS =", "自動選方向距離上限"],
   ["src/components/bus/motion.ts", "TRAIL =", "車身後的線收進車裡的快慢"],
   ["src/components/bus/motion.ts", "GLIDE_SLACK =", "車依資料間隔滑行（多留的時間比例）"],
-  ["src/components/bus/motion.ts", "SLIDE =", "切換器選取塊滑動（去程、返程以外）"],
-  ["src/components/bus/motion.ts", "FADE =", "狀態換色、換字"],
+  ["src/components/bus/time.ts", "TIME =", "全站動畫時間：按下、原地變化、移動"],
 ];
 
 export function locateConstants() {

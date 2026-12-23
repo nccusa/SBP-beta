@@ -3,7 +3,8 @@
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { tr } from "@/i18n";
 import { cn } from "@/lib/utils";
-import { EXIT_MS, FADE, SLIDE, SLIDE_EASE } from "./motion";
+import { FADE } from "./motion";
+import { GLIDE, TIME } from "./time";
 import { MOTION } from "./transitions";
 
 type Option<T extends string> = { value: T; label: string };
@@ -22,7 +23,7 @@ function BusDot({ hide, bus, timing }: { hide: boolean; bus: boolean; timing: CS
       <span
         className="stop-core block size-1.5 rounded-full transition-[opacity,transform] motion-reduce:transition-none"
         // 車從這個方向的終點開出去之後，另一個方向的點才亮
-        style={{ opacity: bus ? 1 : 0, transform: `scale(${bus ? 1 : 0})`, transitionDuration: `${FADE}ms`, transitionDelay: `${bus ? EXIT_MS / 2 : 0}ms` }}
+        style={{ opacity: bus ? 1 : 0, transform: `scale(${bus ? 1 : 0})`, transitionDuration: `${FADE}ms`, transitionDelay: `${bus ? FADE : 0}ms` }}
       />
     </span>
   );
@@ -83,8 +84,8 @@ export function DirectionSegmentedControl<T extends string>({
           style={{
             width: `calc((100% - 16px) / ${options.length} + 8px)`,
             transform: thumbAt(options.findIndex((o) => o.value === value)),
-            transitionDuration: `${instant || led ? 0 : SLIDE}ms`,
-            transitionTimingFunction: SLIDE_EASE,
+            transitionDuration: `${instant || led ? 0 : TIME.move}ms`,
+            transitionTimingFunction: GLIDE,
           }}
         />
       )}

@@ -1,5 +1,6 @@
+import { TIME } from "./time";
 import { TUNING } from "./tuning";
-// 動效參數：全站只在這裡定義。
+// 車的動效參數。動畫長度來自 time.ts。
 //
 // 原則：畫面上會動的東西都對應一件真的發生的事，而且看得出從哪來、往哪去；沒有閃爍、閃現。
 //   車（離站、行駛、進站）→ 滑行（glideStep）：依資料間隔估速度，一直平順地往最新位置走，進站時減速停進站心
@@ -31,18 +32,14 @@ export const PRESENCE = 12;
 /** 從終點開出去：慢一點，看得到它往外開 */
 export const DEPART = 5;
 
-/** 從收到「到站」資料到車看起來停好（ms）；介紹頁的劇本用 */
-export const TRAVEL = 700;
+/** 從收到「到站」資料到車看起來停好（ms）：線滑進站、藍點長出；介紹頁的劇本用 */
+export const TRAVEL = TIME.move * 2;
 /** 車離開後元素留多久才移除（ms） */
-export const EXIT_MS = 700;
+export const EXIT_MS = TIME.move;
 /** 狀態色、標籤換字 */
-export const FADE = 300;
+export const FADE = TIME.fade;
 /** 換字時舊字的淡出：等新字先浮現一些才開始淡，過程中畫面上一直有清楚的字 */
 export const SWAP_OUT = { animationDuration: `${FADE * 0.75}ms`, animationDelay: `${FADE * 0.25}ms` };
-/** 切換器選取塊滑動的預設時間與曲線；切換去程、返程用 transitions.ts 的 MOTION.dir.dur，和內容一致 */
-export const SLIDE = 380;
-export const SLIDE_EASE = "cubic-bezier(.32,.72,0,1)";
-
 export const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
 export type Spring = { x: number; v: number };

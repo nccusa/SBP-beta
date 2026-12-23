@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { LegPlayer, bezier } from "./timeline";
-import { TUNING } from "./tuning";
 
 describe("時間線", () => {
   it("離站：藍點縮回、藍線在 drive 時間內從出發站畫到下一站", () => {
@@ -10,7 +9,7 @@ describe("時間線", () => {
     expect(a.dot).toBe(1);
     expect(a.line).toBe(1);
     let last = a;
-    for (let i = 0; i < 60; i++) last = p.step(70); // 4.2 秒
+    for (let i = 0; i < 60; i++) last = p.step(70); // 足夠走完
     expect(last.head).toBeCloseTo(100, 5);
     expect(last.dotAt).toBe(0);
   });
@@ -62,7 +61,6 @@ describe("時間線", () => {
     const e = bezier(0.34, 1.54, 0.64, 1);
     expect(e(0)).toBeCloseTo(0, 3);
     expect(e(1)).toBeCloseTo(1, 3);
-    expect(TUNING.drive).toBe(4.2);
   });
 });
 
