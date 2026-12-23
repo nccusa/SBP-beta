@@ -44,10 +44,14 @@
 | Token | 值 | 工具類 |
 |---|---|---|
 | full | 100px | `rounded-full` |
+| card | 20px，連續曲線 31px | `numo-card`、`smooth-card` |
+| rail | 18px，連續曲線 28px | `smooth-rail` |
 | menu | 16px | `rounded-menu` |
 | special | 36px | `rounded-special` |
 | sheet-top | 34px | `rounded-t-sheet-top` |
 | sheet-bottom | 58px | `rounded-b-sheet-bottom` |
+
+看得到的圓角矩形用連續曲線：`corner-shape: superellipse(1.75)`，半徑放大 1.55 倍；不支援的瀏覽器維持原本的圓角。膠囊與圓鈕維持半圓，不套連續曲線。
 
 ### 陰影
 
