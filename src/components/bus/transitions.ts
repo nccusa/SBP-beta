@@ -251,12 +251,13 @@ export function switchDir(change: () => void, forward: boolean) {
   // 圓牌、路線軸、站點兩個方向都有，原地不動；換掉的只有站名、狀態與車
   const swap = all("[data-swap]", card).map((el) => ({ el, r: el.getBoundingClientRect() }));
   for (const { el, r } of swap) {
-    if (!onScreen(r)) continue;
     // 車的藍線在站點下面、藍點在站點上面：要逐件淡入，整台一起淡入會改變前後順序，藍點被站點蓋住
     if (el.dataset.swap === "car") {
+      // 車的外層可能沒有高度（路線頁），不看外層在不在畫面上；車最多幾台，全部播
       for (const part of el.children) appear(part, dur, { easing: IOS });
       continue;
     }
+    if (!onScreen(r)) continue;
     appear(el, dur, { from: SOFT, easing: IOS });
     move(el, `translateX(${forward ? shift : -shift}px)`, dur);
   }
