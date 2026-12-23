@@ -11,7 +11,7 @@ import { BusRouteList, SectionTitle, type BusRouteListItem } from "@/components/
 import { LiveNotice } from "@/components/bus/LiveNotice";
 import { Footer } from "@/components/bus/Footer";
 import { RouteBadge } from "@/components/bus/RouteBadge";
-import { intro, settleDir, switchDir } from "@/components/bus/transitions";
+import { MOTION, intro, settleDir, switchDir } from "@/components/bus/transitions";
 import { ROUTE_NOS, routeHref, routeStatus } from "@/components/bus/model";
 import { mergedStops, routeTitle } from "@/components/bus/realtime";
 import type { Dir, Route } from "@/data";
@@ -160,6 +160,7 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
           value={dir}
           onChange={choose}
           pending={pending}
+          dur={MOTION.dir.dur}
           options={[
             { value: "up", label: "去程・上山" },
             { value: "down", label: "返程・下山" },

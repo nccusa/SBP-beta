@@ -20,6 +20,7 @@ export function DirectionSegmentedControl<T extends string>({
   busyText = "這個方向有車",
   instant,
   pending,
+  dur = SLIDE,
 }: {
   options: Option<T>[];
   value: T;
@@ -35,6 +36,8 @@ export function DirectionSegmentedControl<T extends string>({
   instant?: boolean;
   /** 還沒決定選哪一個：選取塊先不出現，決定後直接在那一格亮起，不從別格滑過來 */
   pending?: boolean;
+  /** 選取塊滑動的時間（ms）：和下面內容切換的時間一致 */
+  dur?: number;
   /** 小藍點的旁白說法 */
   busyText?: string;
 }) {
@@ -57,14 +60,14 @@ export function DirectionSegmentedControl<T extends string>({
           style={{
             width: `calc((100% - 16px) / ${options.length} + 8px)`,
             transform: thumbAt(options.findIndex((o) => o.value === value)),
-            transitionDuration: `${instant ? 0 : SLIDE}ms`,
+            transitionDuration: `${instant ? 0 : dur}ms`,
             transitionTimingFunction: SLIDE_EASE,
           }}
         />
       )}
       {options.map((o) => {
         const on = o.value === value;
-        const dot = !on && !!busy?.[o.value];
+        const bus = !!busy?.[o.value];
         return (
           <button
             key={o.value}
@@ -84,11 +87,17 @@ export function DirectionSegmentedControl<T extends string>({
               {/* 小藍點的位置一直都在（沒車時透明），所以亮起來時標籤不會位移；選中的項目兩側也一樣寬 */}
               <span
                 aria-hidden="true"
-                className="stop-core size-1.5 shrink-0 rounded-full transition-[opacity,transform] motion-reduce:transition-none"
-                // 車從這個方向的終點開出去之後，另一個方向的點才亮
-                style={{ opacity: dot ? 1 : 0, transform: `scale(${dot ? 1 : 0})`, transitionDuration: `${FADE}ms`, transitionDelay: `${dot ? EXIT_MS / 2 : 0}ms` }}
-              />
-              {dot && <span className="sr-only">（{busyText}）</span>}
+                className="shrink-0 transition-opacity motion-reduce:transition-none"
+                // 切換方向時，藍點和選取塊同一個節奏出現、消失
+                style={{ opacity: on ? 0 : 1, transitionDuration: `${instant ? 0 : dur}ms`, transitionTimingFunction: SLIDE_EASE }}
+              >
+                <span
+                  className="stop-core block size-1.5 rounded-full transition-[opacity,transform] motion-reduce:transition-none"
+                  // 車從這個方向的終點開出去之後，另一個方向的點才亮
+                  style={{ opacity: bus ? 1 : 0, transform: `scale(${bus ? 1 : 0})`, transitionDuration: `${FADE}ms`, transitionDelay: `${bus ? EXIT_MS / 2 : 0}ms` }}
+                />
+              </span>
+              {bus && !on && <span className="sr-only">（{busyText}）</span>}
             </span>
           </button>
         );

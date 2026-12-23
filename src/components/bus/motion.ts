@@ -39,7 +39,7 @@ export const EXIT_MS = 700;
 export const FADE = 300;
 /** 換字時舊字的淡出：等新字先浮現一些才開始淡，過程中畫面上一直有清楚的字 */
 export const SWAP_OUT = { animationDuration: `${FADE * 0.75}ms`, animationDelay: `${FADE * 0.25}ms` };
-/** 換方向時兩張圖滑動；和方向切換器的選取塊同一個時間與曲線 */
+/** 切換器選取塊滑動的預設時間與曲線；切換去程、返程用 transitions.ts 的 MOTION.dir.dur，和內容一致 */
 export const SLIDE = 380;
 export const SLIDE_EASE = "cubic-bezier(.32,.72,0,1)";
 
