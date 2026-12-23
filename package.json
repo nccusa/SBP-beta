@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "vite build && ENTRY=admin.html vite build && ENTRY=loop.html vite build && ENTRY=anim-demo.html vite build && ENTRY=preview.html vite build && ENTRY=preview-phone.html vite build",
     "preview": "vite preview",
+    "analyze": "node --experimental-strip-types scripts/analyze.ts",
     "typecheck": "tsc",
     "lint": "oxlint --deny-warnings src",
     "test": "vitest run",
