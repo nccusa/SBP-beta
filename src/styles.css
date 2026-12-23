@@ -214,7 +214,6 @@
   --shadow-bus-tag: var(--sh-bus-tag);
   --shadow-bus-dot: var(--sh-bus-dot);
   --shadow-card-soft: var(--sh-card-soft);
-  --radius-card: 20px; /* Open NCCU Web --radius-card */
 
   /* Figma 字級：text-title3（700 16/1.5）、text-body1（400 16/1.5）、text-body2（400 14/1.5） */
   --text-title3: 1rem;
@@ -228,10 +227,37 @@
   --text-body2--font-weight: 400;
 }
 
+/*
+  連續曲線圓角（iOS 那種彎度慢慢增加的角），只用在圓角矩形；膠囊與圓鈕維持半圓，圖示才能和端點同心。
+  superellipse(1.75) 配原本半徑的 1.55 倍最接近 iOS；半徑不放大會太方。
+  不支援的瀏覽器（Safari 27.2 以前、Firefox）維持一般圓角。
+*/
+:root {
+  --corner: round;
+  --r-card: 20px; /* Open NCCU Web --radius-card */
+  --r-rail: 18px;
+}
+@supports (corner-shape: superellipse(1.75)) {
+  :root {
+    --corner: superellipse(1.75);
+    --r-card: 31px; /* 20 × 1.55 */
+    --r-rail: 28px; /* 18 × 1.55 */
+  }
+}
+@utility smooth-card {
+  border-radius: var(--r-card);
+  corner-shape: var(--corner);
+}
+@utility smooth-rail {
+  border-radius: var(--r-rail);
+  corner-shape: var(--corner);
+}
+
 /* busComponents 共用外觀：卡片（busRouteList、stationListWithProgress）、圓形玻璃按鈕、新擬態分隔線 */
 @utility numo-card {
   background-color: var(--figma-surface);
-  border-radius: var(--radius-card);
+  border-radius: var(--r-card);
+  corner-shape: var(--corner);
   /* 原本用 filter: drop-shadow：整張卡片要離屏重繪，Safari 在旁邊有持續動畫時會讓沒被提升圖層的卡片陰影閃爍。
      改用 box-shadow（含內陰影當亮邊，取代原本的 1px 白框），不需離屏重繪。
      Figma 的卡片底是半透明玻璃（#F0F0F0 70%），但放在同色的頁面底上看起來一樣，這裡維持不透明，避免多一層半透明 */

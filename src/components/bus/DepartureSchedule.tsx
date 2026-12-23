@@ -49,7 +49,7 @@ export function DepartureSchedule(p: Props) {
 
 function Hero({ label, big, sub }: { label: string; big: string; sub?: string }) {
   return (
-    <div className="grid gap-0.5 rounded-[20px] bg-surface px-4 py-3 shadow-crater">
+    <div className="grid gap-0.5 smooth-card bg-surface px-4 py-3 shadow-crater">
       <span className="text-xs text-text-secondary">{label}</span>
       <span className="flex flex-wrap items-baseline gap-x-2">
         <span className="text-[30px] font-bold leading-tight text-text-primary tnum">{big}</span>

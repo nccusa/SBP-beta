@@ -122,7 +122,8 @@ function Chart({ routes, stations, dir, vehicles, known, here, grid }: Omit<Prop
                       data-here
                       className="absolute -inset-y-1 -start-1 -end-2 rounded-full border border-edge bg-next shadow-tag"
                     />
-                    <LocationArrow className="absolute start-[3px] size-3.5 text-text-primary" />
+                    {/* 圖示和標籤左端的半圓同心：上、下、外側都離邊緣約 7px */}
+                    <LocationArrow className="absolute start-[1.5px] size-3.5 text-text-primary" />
                   </>
                 )}
                 <span className="relative line-clamp-2">{s}</span>
