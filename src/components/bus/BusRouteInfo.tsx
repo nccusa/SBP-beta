@@ -42,7 +42,7 @@ function StopsMap({ r }: { r: Info }) {
       <div aria-hidden="true" className="grid pt-1" style={{ gridTemplateColumns: `minmax(0,1fr) ${W}px ${W}px` }}>
         <span />
         {cols.map(([n, , arrow]) => (
-          <span key={n} className="pb-1 text-center text-[11px] font-bold text-text-secondary">
+          <span key={n} className="select-none pb-1 text-center text-[11px] font-bold text-text-secondary">
             {n} {arrow}
           </span>
         ))}
@@ -50,7 +50,7 @@ function StopsMap({ r }: { r: Info }) {
           <div key={s} className="contents">
             <span className="flex min-w-0 items-center gap-1.5 text-sm text-text-primary" style={{ height: H }}>
               <span className={cn(getLang() === "en" ? "line-clamp-2 text-[13px] leading-tight" : "truncate", s === r.turn && "font-bold")}>{stopName(s)}</span>
-              {s === r.turn && <span className="shrink-0 rounded-full border border-edge bg-surface px-1.5 py-0.5 text-[10px] font-medium leading-none text-text-secondary shadow-tag">{tr("折返", "Last stop")}</span>}
+              {s === r.turn && <span className="shrink-0 select-none rounded-full border border-edge bg-surface px-1.5 py-0.5 text-[10px] font-medium leading-none text-text-secondary shadow-tag">{tr("折返", "Last stop")}</span>}
             </span>
             {cols.map(([n, list]) => {
               const idx = list.map((x) => up.indexOf(x));
@@ -124,7 +124,7 @@ export function BusRouteInfo({ r, now, live, overview, heading }: Props) {
 
   return (
     <section aria-labelledby={`info-${r.id}`} className="numo-card grid gap-3 px-5 py-5">
-      <a href={routeHref(r.no)} className="-mx-1 flex items-center gap-3 rounded-2xl px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <a href={routeHref(r.no)} className="-mx-1 flex select-none items-center gap-3 rounded-2xl px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <RouteBadge no={r.no} />
         <h3 id={`info-${r.id}`} className="flex-1 text-title3 text-text-primary">
           {title}
