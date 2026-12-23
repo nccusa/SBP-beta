@@ -8,7 +8,7 @@
 
 ## 技術
 
-React 19、Tailwind CSS v4、Vite。`npm run build` 把每個頁面各輸出成單一檔案，字型從 jsDelivr 載入。沒有後端，即時位置由瀏覽器直接讀公開資料。
+React 19、Tailwind CSS v4、Vite。`npm run build` 只輸出正式頁：程式與樣式都在 `index.html`，字型另放 `fonts/`。沒有後端，即時位置由瀏覽器直接讀公開資料。
 
 ## 使用
 
@@ -23,6 +23,8 @@ npm run build    # 產生 dist/
 
 推到 `main` 後，`.github/workflows/deploy.yml` 會先跑 `npm run check`，通過才建置並發佈到 GitHub Pages。PR 由 `check.yml` 做同樣的檢查。
 
+`dist/` 是純靜態檔案，可以放到任何主機。`vite-plugins.ts` 會在建置時替正式頁加上內容安全政策（CSP），**加新的外部服務時要一起改那裡的 `POLICY`**，否則瀏覽器會擋下；標籤上的 `style="…"` 也會被擋，樣式用 class 或 React 的 `style`。
+
 ## 畫面
 
 | 網址 | 內容 |
@@ -30,8 +32,15 @@ npm run build    # 產生 dist/
 | `#`（首頁） | 站點路線圖、三條路線摘要；寬螢幕右欄是選取路線 |
 | `#route-1`、`#route-2`、`#route-3` | 一條路線的即時位置與班表 |
 | `#info`（`#ride` 直接捲到乘車規定） | 班表與規定、定位與隱私、資料來源 |
+
+開發與測試頁不上正式網站，用 `npm run dev` 後開 `http://localhost:5173/` 加檔名：
+
+| 檔案 | 內容 |
+|---|---|
+| `admin.html` | 開發用檢視：即時資料怎麼判斷成畫面 |
 | `anim-demo.html` | 公車三態動畫示範（在站、在路上、預計抵達），不接即時資料，審視動畫用 |
 | `preview.html` | 動畫測試：iPhone 15 外框裡跑正式頁的程式，逐段重播、放慢，淺色與深色並排。資料是假的（`src/preview/world.ts`），動畫清單在 `src/preview/scenes.ts` |
+| `loop.html` | 環線版路線圖測試 |
 
 ## 即時位置
 

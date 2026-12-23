@@ -145,5 +145,15 @@ export const MODE_NOTE = {
 
 /** 班表公告的學期；換班表時和 SOURCE_URL 一起改 */
 export const SEMESTER = "115-1";
+/**
+ * 即時位置的來源標示。政府資料開放授權條款第三條第二項要求照附件的格式標示：提供機關、年份、資料名稱、條款聲明與網址，
+ * 沒有標示視為未取得授權。資料名稱照臺北市「Data.Taipei 平台 API 說明文件」。
+ */
+export const OPEN_DATA_LICENSE = "https://data.gov.tw/license";
+export const openDataCredit = (year: number, en: boolean) =>
+  en
+    ? `Taipei City Public Transportation Office, ${year}, Taipei City bus open data: GetBusData and GetBusEvent. The Open Data is made available to the public under the Open Government Data License, User can make use of it when complying to the condition and obligation of its terms.`
+    : `臺北市公共運輸處 ${year} 年臺北市公車動態資訊：定時車機資訊（GetBusData）、定點車機資訊（GetBusEvent）。此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。`;
+
 export const SOURCE_URL =
   "https://nccuga.nccu.edu.tw/zh/%E8%A8%8A%E6%81%AF%E5%85%AC%E5%91%8A_/%E4%BA%8B%E5%8B%99%E7%B5%84/5872-123";

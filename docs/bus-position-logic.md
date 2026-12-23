@@ -228,8 +228,8 @@ loop = 去程 stops（行政大樓 … 折返站）＋ 返程 down 去掉第一�
 
 ## 12. 開發用檢視頁（admin.html）
 
-- 網址：`https://rnccu.github.io/SBP-beta/admin.html`。不在任何頁面的連結裡，加 `noindex`。
-- 網站是公開的靜態站，前端做不出真正的存取控制，所以不做假的登入。內容全部是公開資料，不含金鑰或個人資料。
+- 只在本機開：`npm run dev` 後打開 `http://localhost:5173/admin.html`，不上正式網站。
+- 前端做不出真正的存取控制，所以不做假的登入。內容全部是公開資料，不含金鑰或個人資料。
 - 呼叫的是正式頁同一組函式（`fetchRaw`、`mergeGps`、`judge`、`withParked`、`buildVehicles`、`marksOf`、`trackCars`、`compute`、`routeStatus`），所以看到的就是正式頁實際的判斷。管理員頁自己抓一份資料，不影響正式頁。
 - 十個區塊：
   1. 抓取狀態
