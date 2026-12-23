@@ -9,6 +9,23 @@ type Option<T extends string> = { value: T; label: string };
 /** 選取塊停在第 i 格的位移 */
 const thumbAt = (i: number) => `translateX(calc((100% - 8px) * ${i}))`;
 
+/** 這個方向有車的小藍點。選中的那一格不顯示（hide），出現、消失和選取塊同一個節奏 */
+function BusDot({ hide, bus, dur }: { hide: boolean; bus: boolean; dur: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="shrink-0 transition-opacity motion-reduce:transition-none"
+      style={{ opacity: hide ? 0 : 1, transitionDuration: `${dur}ms`, transitionTimingFunction: SLIDE_EASE }}
+    >
+      <span
+        className="stop-core block size-1.5 rounded-full transition-[opacity,transform] motion-reduce:transition-none"
+        // 車從這個方向的終點開出去之後，另一個方向的點才亮
+        style={{ opacity: bus ? 1 : 0, transform: `scale(${bus ? 1 : 0})`, transitionDuration: `${FADE}ms`, transitionDelay: `${bus ? EXIT_MS / 2 : 0}ms` }}
+      />
+    </span>
+  );
+}
+
 export function DirectionSegmentedControl<T extends string>({
   options,
   value,
@@ -67,7 +84,7 @@ export function DirectionSegmentedControl<T extends string>({
       )}
       {options.map((o) => {
         const on = o.value === value;
-        const bus = !!busy?.[o.value];
+        const dot = !on && !!busy?.[o.value];
         return (
           <button
             key={o.value}
@@ -85,19 +102,12 @@ export function DirectionSegmentedControl<T extends string>({
               {(markerOn ? o.value === markerOn : on) && marker}
               <span className="truncate leading-[1.5]">{o.label}</span>
               {/* 小藍點的位置一直都在（沒車時透明），所以亮起來時標籤不會位移；選中的項目兩側也一樣寬 */}
-              <span
-                aria-hidden="true"
-                className="shrink-0 transition-opacity motion-reduce:transition-none"
-                // 切換方向時，藍點和選取塊同一個節奏出現、消失
-                style={{ opacity: on ? 0 : 1, transitionDuration: `${instant ? 0 : dur}ms`, transitionTimingFunction: SLIDE_EASE }}
-              >
-                <span
-                  className="stop-core block size-1.5 rounded-full transition-[opacity,transform] motion-reduce:transition-none"
-                  // 車從這個方向的終點開出去之後，另一個方向的點才亮
-                  style={{ opacity: bus ? 1 : 0, transform: `scale(${bus ? 1 : 0})`, transitionDuration: `${FADE}ms`, transitionDelay: `${bus ? EXIT_MS / 2 : 0}ms` }}
-                />
-              </span>
-              {bus && !on && <span className="sr-only">（{busyText}）</span>}
+              <BusDot
+                hide={on}
+                bus={!!busy?.[o.value]}
+                dur={instant ? 0 : dur}
+              />
+              {dot && <span className="sr-only">（{busyText}）</span>}
             </span>
           </button>
         );
