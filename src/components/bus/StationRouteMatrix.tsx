@@ -6,10 +6,11 @@
 // 用 gridColumn／gridRow 對齊到那條軸。旁白讀的是站點清單，每站列出各路線狀態（sr-only），覆蓋層對旁白隱藏。
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import type { Dir, Route } from "@/data";
+import { busCount, comma, getLang, stopName, tr } from "@/i18n";
 import type { Computed } from "@/logic";
 import type { Vehicles } from "./vehicles";
 import { cn } from "@/lib/utils";
-import { groupSpots, MARK_TEXT, marksOf, stopsOf, type BusSpot, type Mark } from "./realtime";
+import { groupSpots, markText, marksOf, stopsOf, type BusSpot, type Mark } from "./realtime";
 import { routeHref, routeStatus } from "./model";
 import { RouteBadge } from "./RouteBadge";
 import { Cars } from "./BusMarker";
@@ -45,7 +46,8 @@ type Props = {
 };
 
 export function StationRouteMatrix({ routes, stations, dir, vehicles, known, now, here, onDir, pending }: Props) {
-  const grid: CSSProperties = { gridTemplateColumns: `minmax(0,1fr) repeat(${routes.length}, ${COL}px)` };
+  // 英文站名比較長：窄手機把路線欄縮一點，寬度讓給站名
+  const grid: CSSProperties = { gridTemplateColumns: `minmax(0,1fr) repeat(${routes.length}, ${getLang() === "en" ? `clamp(50px, 15.5vw, ${COL}px)` : `${COL}px`})` };
   // 定位比畫面晚到時，標示出現要看得出是剛找到的；和畫面一起出現就不用
   const drawn = useRef(false);
   useLayoutEffect(() => {
@@ -62,7 +64,7 @@ export function StationRouteMatrix({ routes, stations, dir, vehicles, known, now
           <span key={r.id} className="grid justify-items-center gap-1">
             <a href={routeHref(r.no)} className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <RouteBadge no={r.no} live={!!vehicles[r.no]?.spots[d].length} off={!head.running} />
-              <span className="sr-only">{r.no} 路，{head.sr}，看詳細</span>
+              <span className="sr-only">{[tr(`${r.no} 路`, `Route ${r.no}`), head.sr, tr("看詳細", "see details")].join(comma())}</span>
             </a>
             <span aria-hidden="true" className="text-sm font-bold leading-none text-text-secondary tnum">
               <Digits>{head.short}</Digits>
@@ -75,7 +77,7 @@ export function StationRouteMatrix({ routes, stations, dir, vehicles, known, now
   // 去程、返程兩頁，由上面的切換器決定顯示哪一頁（沒有滑動）
   const slide = (d: Dir) => ({
     value: d,
-    label: d === "up" ? "去程" : "返程",
+    label: d === "up" ? tr("去程", "Uphill") : tr("返程", "Downhill"),
     busy: false,
     node: (
       <div className="numo-card pt-4">
@@ -108,7 +110,7 @@ function Chart({ routes, stations, dir, vehicles, known, here, grid }: Omit<Prop
   return (
     <div className="relative grid px-3" style={{ ...grid, paddingBottom: PAD_B }}>
       {/* 站點：每站一列 */}
-      <ol role="list" aria-label={dir === "up" ? "去程各站即時動態" : "返程各站即時動態"} className="contents">
+      <ol role="list" aria-label={dir === "up" ? tr("去程各站即時動態", "Live status by stop, uphill") : tr("返程各站即時動態", "Live status by stop, downhill")} className="contents">
         {stations.map((s, i) => (
           <li key={s} className="contents">
             <span className="flex items-center ps-1 pe-2 text-sm font-bold leading-tight text-text-primary" style={{ gridRow: i + 1, gridColumn: 1, height: ROW }}>
@@ -126,21 +128,21 @@ function Chart({ routes, stations, dir, vehicles, known, here, grid }: Omit<Prop
                     <LocationArrow className="absolute start-[1.5px] size-3.5 text-text-primary" />
                   </>
                 )}
-                <span className="relative line-clamp-2">{s}</span>
-                {s === here && <span className="sr-only">（離你最近的站）</span>}
+                <span className={cn("relative", getLang() === "en" ? "line-clamp-3 text-start text-[13px]" : "line-clamp-2")}>{stopName(s)}</span>
+                {s === here && <span className="sr-only">{tr("（離你最近的站）", " (nearest to you)")}</span>}
               </span>
             </span>
             {cols.map(({ r, list, state, atStop, moving }) => {
               const served = list.includes(s);
               const m = state.get(i);
               const sr = !served
-                ? "不停"
-                : [atStop.get(i) ? `${MARK_TEXT.stop}${atStop.get(i)! > 1 ? ` ${atStop.get(i)} 台` : ""}` : m === "soon" ? MARK_TEXT.soon : "", moving.get(i) ? "有車駛往下一站" : ""]
+                ? tr("不停", "does not stop here")
+                : [atStop.get(i) ? `${markText("stop")}${atStop.get(i)! > 1 ? ` ${busCount(atStop.get(i)!)}` : ""}` : m === "soon" ? markText("soon") : "", moving.get(i) ? tr("有車駛往下一站", "bus heading to the next stop") : ""]
                     .filter(Boolean)
-                    .join("，") || (known ? "停靠站，目前沒有車" : "停靠站，沒有即時位置");
+                    .join(comma()) || (known ? tr("停靠站，目前沒有車", "no bus right now") : tr("停靠站，沒有即時位置", "no live position"));
               return (
                 <span key={r.id} className="sr-only">
-                  ，{r.no} 路{sr}
+                  {tr(`，${r.no} 路${sr}`, `, Route ${r.no}: ${sr}`)}
                 </span>
               );
             })}

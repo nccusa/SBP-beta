@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && ENTRY=admin.html vite build && ENTRY=loop.html vite build && ENTRY=anim-demo.html vite build && ENTRY=preview.html vite build && ENTRY=preview-phone.html vite build",
+    "build": "vite build",
     "preview": "vite preview",
     "analyze": "node --experimental-strip-types scripts/analyze.ts",
     "typecheck": "tsc",
@@ -20,6 +20,8 @@
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
+    "@fontsource/noto-sans-tc": "5.3.2",
+    "@fontsource/outfit": "5.3.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

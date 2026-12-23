@@ -8,13 +8,15 @@ import { DirectionSegmentedControl } from "@/components/bus/DirectionSegmentedCo
 import { StationRouteMatrix } from "@/components/bus/StationRouteMatrix";
 import { BusInfoTag, BusInfoTags } from "@/components/bus/BusInfoTags";
 import { BusRouteList, SectionTitle, type BusRouteListItem } from "@/components/bus/BusRouteList";
+import { LangButton } from "@/components/bus/LangButton";
 import { LiveNotice } from "@/components/bus/LiveNotice";
 import { Footer } from "@/components/bus/Footer";
 import { RouteBadge } from "@/components/bus/RouteBadge";
-import { intro, settleDir, switchDir } from "@/components/bus/transitions";
+import { MOTION, intro, settleDir, switchDir } from "@/components/bus/transitions";
 import { ROUTE_NOS, routeHref, routeStatus } from "@/components/bus/model";
 import { mergedStops, routeTitle } from "@/components/bus/realtime";
 import type { Dir, Route } from "@/data";
+import { comma, queueText, stopName, tr } from "@/i18n";
 import type { Live } from "@/live";
 import type { Computed } from "@/logic";
 import { MARK_METERS, STOP_COORDS, dirForStop, getGeoPref, getLastDir, setLastDir, locateOnce, nearestStop } from "@/geo";
@@ -113,7 +115,7 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
   const stations = { up: mergedStops(routes, "up"), down: mergedStops(routes, "down") };
 
   // 三條路線都列出來；今天不行駛的（假日 1 路）也列，點進去看平日班表
-  const day = isWeekend ? "假日" : "平日";
+  const none = isWeekend ? tr("假日不行駛", "Weekdays only") : tr("平日不行駛", "No weekday service");
   const rows: (BusRouteListItem & { no: string; live: boolean; off: boolean })[] = ROUTE_NOS.map((no) => {
     const today = computed.find(({ r }) => r.no === no);
     const st = today ? routeStatus(today.r, today.c, now) : null;
@@ -128,15 +130,15 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
       href: routeHref(no),
       title,
       lead: <RouteBadge no={no} live={lit} off={!st?.running} />,
-      label: [title, st ? st.sr : `${day}不行駛`, queue && `行政大樓排${queue}`, live > 0 && `${live} 台車行駛中`].filter(Boolean).join("，"),
+      label: [title, st ? st.sr : none, queue && tr(`行政大樓排${queue}`, `${queueText(queue).toLowerCase()} at Admin. Building`), live > 0 && tr(`${live} 台車行駛中`, `${live} running`)].filter(Boolean).join(comma()),
       no,
       live: lit,
       off: !st?.running,
       tags: (
         <BusInfoTags>
-          <BusInfoTag tone={st?.tone ?? "default"}>{st ? st.long : `${day}不行駛`}</BusInfoTag>
-          {queue && <BusInfoTag>排{queue}</BusInfoTag>}
-          {live > 0 && <BusInfoTag tone="frequency">{live} 台行駛中</BusInfoTag>}
+          <BusInfoTag tone={st?.tone ?? "default"}>{st ? st.long : none}</BusInfoTag>
+          {queue && <BusInfoTag>{queueText(queue)}</BusInfoTag>}
+          {live > 0 && <BusInfoTag tone="frequency">{tr(`${live} 台行駛中`, `${live} running`)}</BusInfoTag>}
         </BusInfoTags>
       ),
     };
@@ -146,9 +148,9 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
     <>
       {/* 寬螢幕的頁名靠左，換頁交給左側側邊欄 */}
       <div className="lg:hidden">
-        <BusNavigationHeader title="校車在哪裡？" />
+        <BusNavigationHeader title={tr("校車在哪裡？", "Where’s the bus?")} action={<LangButton />} />
       </div>
-      <h1 className="hidden px-4 pt-6 text-[22px] font-bold leading-tight text-text-primary lg:block">站點路線圖</h1>
+      <h1 className="hidden px-4 pt-6 text-[22px] font-bold leading-tight text-text-primary lg:block">{tr("站點路線圖", "Live map")}</h1>
       {testSlot}
       {/* 手機：單欄由上而下。寬螢幕（lg）：左欄路線圖固定在畫面上，右欄是三條路線 */}
       <main className="flex flex-col gap-4 px-4 pb-4 pt-3 lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,1fr)] lg:items-start lg:gap-x-6 lg:gap-y-4 lg:pt-4">
@@ -156,13 +158,14 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
         <LiveNotice status={liveStatus} className="hidden lg:col-span-2 lg:block lg:empty:hidden" />
         <div className="flex flex-col gap-4 lg:sticky lg:top-3">
         <DirectionSegmentedControl
-          label="行駛方向"
+          label={tr("行駛方向", "Direction")}
           value={dir}
           onChange={choose}
           pending={pending}
+          dur={MOTION.dir.dur}
           options={[
-            { value: "up", label: "去程・上山" },
-            { value: "down", label: "返程・下山" },
+            { value: "up", label: tr("去程・上山", "Uphill") },
+            { value: "down", label: tr("返程・下山", "Downhill") },
           ]}
           // 另一個方向有車時在它的標籤旁亮小藍點
           busy={busyDirs(Object.values(vehicles))}
@@ -171,7 +174,7 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
             autoStop && !pending ? (
               <>
                 <LocateFixed aria-hidden="true" className="size-3.5 shrink-0 text-accent-text" strokeWidth={2.5} />
-                <span className="sr-only">（依你的位置：{autoStop}）</span>
+                <span className="sr-only">{tr(`（依你的位置：${autoStop}）`, `(based on your location: ${stopName(autoStop)}) `)}</span>
               </>
             ) : null
           }
@@ -183,7 +186,7 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
         <div className="flex flex-col gap-4">
         {/* 寬螢幕：標題列和左欄的方向切換器同高（h-9）、同間距（gap-4），兩張卡片的頂端就會齊平 */}
         <section aria-labelledby="routes-title" className="mt-2 flex flex-col gap-3 lg:mt-0 lg:gap-4">
-          <SectionTitle id="routes-title" className="lg:h-9 lg:items-center" titleClassName="lg:text-[18px] lg:leading-none">路線</SectionTitle>
+          <SectionTitle id="routes-title" className="lg:h-9 lg:items-center" titleClassName="lg:text-[18px] lg:leading-none">{tr("路線", "Routes")}</SectionTitle>
           {/* 手機與寬螢幕：直列清單；平板直放：橫排三張卡片 */}
           <div className="md:hidden lg:block">
             <BusRouteList items={rows} />
@@ -216,12 +219,12 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
             {
               key: "info",
               href: "#info",
-              title: "班表與規定",
+              title: tr("班表與規定", "Timetable & rules"),
               tags: (
                 <BusInfoTags>
-                  <BusInfoTag>平日・假日時刻</BusInfoTag>
-                  <BusInfoTag>收費</BusInfoTag>
-                  <BusInfoTag>搭乘對象</BusInfoTag>
+                  <BusInfoTag>{tr("平日・假日時刻", "All timetables")}</BusInfoTag>
+                  <BusInfoTag>{tr("收費", "Fare")}</BusInfoTag>
+                  <BusInfoTag>{tr("搭乘對象", "Who can ride")}</BusInfoTag>
                 </BusInfoTags>
               ),
             },

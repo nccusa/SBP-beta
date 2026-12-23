@@ -2,6 +2,7 @@
 // （原本照 iOS busNavigationHeader 1:1558 是 52px 玻璃鈕＋置中標題；網頁版改用 Web 的版本）
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
+import { tr } from "@/i18n";
 
 type Props = {
   title: string;
@@ -19,7 +20,7 @@ export function BusNavigationHeader({ title, onBack, action, meta }: Props) {
       {/* 沒有按鈕的頁面（首頁）也保留 40px 高，標題位置和有按鈕的頁一致 */}
       <div className="flex min-h-10 items-center gap-3">
         {onBack && (
-          <button type="button" onClick={onBack} className="glass-button cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="返回">
+          <button type="button" onClick={onBack} className="glass-button cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={tr("返回", "Back")}>
             <ChevronLeft className="size-5" strokeWidth={2.25} aria-hidden="true" />
           </button>
         )}

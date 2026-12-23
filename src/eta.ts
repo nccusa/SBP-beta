@@ -3,6 +3,7 @@
 //             這一段沒有車會經過 → 下一班的班表發車時間（1 路沒有班表，不推算）。
 //   收到下一個事件就整組重算，誤差不會一路累積。
 import type { Dir, Route } from "./data";
+import { tr } from "./i18n";
 import type { LiveBus } from "./live";
 import { toMins } from "./logic";
 import { loopPos } from "./components/bus/vehicles";
@@ -86,7 +87,7 @@ export function routeEtas(r: Route, buses: LiveBus[] | null, sec: number): Etas 
 /** 膠囊上的字：「3 分後進站」；一小時以上給時刻。最少 1 分，不顯示負數 */
 export function etaText(eta: number, sec: number): { big: string; small: string } {
   const mins = Math.max(1, Math.ceil((eta - sec) / 60));
-  if (mins < 60) return { big: String(mins), small: "分後進站" };
+  if (mins < 60) return { big: String(mins), small: tr("分後進站", "min away") };
   const m = Math.floor(eta / 60) % 1440;
-  return { big: `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`, small: "進站" };
+  return { big: `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`, small: tr("進站", "arrives") };
 }

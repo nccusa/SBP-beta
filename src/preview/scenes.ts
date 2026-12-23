@@ -1,5 +1,5 @@
 // 動畫清單：每一段的起始畫面、演出步驟與時間。時間全部讀正式頁的常數，改了參數這裡會跟著變。
-import { FADE, EXIT_MS, SLIDE } from "@/components/bus/motion";
+import { FADE, EXIT_MS } from "@/components/bus/motion";
 import { MOTION } from "@/components/bus/transitions";
 import { TUNING as T } from "@/components/bus/tuning";
 import type { Dir } from "@/data";
@@ -165,7 +165,7 @@ export const SCENES: Scene[] = [
   },
   {
     id: "dir", group: "操作", name: "首頁切換去程、返程", when: "按方向切換器",
-    spec: [["站名滑換", `${MOTION.dir.shift}px・${ms(MOTION.dir.dur)}`], ["淡入", ms(MOTION.dir.fade)], ["選取塊", ms(SLIDE)]],
+    spec: [["站名滑換", `${MOTION.dir.shift}px・${ms(MOTION.dir.dur)}`], ["選取塊、卡片下緣", ms(MOTION.dir.dur)]],
     setup: { buses: [at("百年樓"), at("好漢坡", true, "down", "B", "2")] },
     async play(s) {
       s.say("切到返程");
@@ -178,7 +178,7 @@ export const SCENES: Scene[] = [
   },
   {
     id: "route-dir", group: "操作", name: "路線頁切換方向", when: "按方向切換器",
-    spec: [["站名滑換", `${MOTION.dir.shift}px・${ms(MOTION.dir.dur)}`], ["淡入", ms(MOTION.dir.fade)], ["選取塊", ms(SLIDE)]],
+    spec: [["站名滑換", `${MOTION.dir.shift}px・${ms(MOTION.dir.dur)}`], ["選取塊、卡片下緣", ms(MOTION.dir.dur)]],
     setup: { hash: "route-2", buses: [at("藝文中心", true, "up", "A", "2"), at("好漢坡", false, "down", "B", "2")] },
     async play(s) {
       s.say("切到返程");

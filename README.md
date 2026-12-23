@@ -8,7 +8,7 @@
 
 ## 技術
 
-React 19、Tailwind CSS v4、Vite。`npm run build` 把每個頁面各輸出成單一檔案，字型從 jsDelivr 載入。沒有後端，即時位置由瀏覽器直接讀公開資料。
+React 19、Tailwind CSS v4、Vite。`npm run build` 只輸出正式頁：程式與樣式都在 `index.html`，字型另放 `fonts/`。沒有後端，即時位置由瀏覽器直接讀公開資料。
 
 ## 使用
 
@@ -23,6 +23,8 @@ npm run build    # 產生 dist/
 
 推到 `main` 後，`.github/workflows/deploy.yml` 會先跑 `npm run check`，通過才建置並發佈到 GitHub Pages。PR 由 `check.yml` 做同樣的檢查。
 
+`dist/` 是純靜態檔案，可以放到任何主機。`vite-plugins.ts` 會在建置時替正式頁加上內容安全政策（CSP），**加新的外部服務時要一起改那裡的 `POLICY`**，否則瀏覽器會擋下；標籤上的 `style="…"` 也會被擋，樣式用 class 或 React 的 `style`。
+
 ## 畫面
 
 | 網址 | 內容 |
@@ -30,12 +32,28 @@ npm run build    # 產生 dist/
 | `#`（首頁） | 站點路線圖、三條路線摘要；寬螢幕右欄是選取路線 |
 | `#route-1`、`#route-2`、`#route-3` | 一條路線的即時位置與班表 |
 | `#info`（`#ride` 直接捲到乘車規定） | 班表與規定、定位與隱私、資料來源 |
+
+開發與測試頁不上正式網站，用 `npm run dev` 後開 `http://localhost:5173/` 加檔名：
+
+| 檔案 | 內容 |
+|---|---|
+| `admin.html` | 開發用檢視：即時資料怎麼判斷成畫面 |
 | `anim-demo.html` | 公車三態動畫示範（在站、在路上、預計抵達），不接即時資料，審視動畫用 |
 | `preview.html` | 動畫測試：iPhone 15 外框裡跑正式頁的程式，逐段重播、放慢，淺色與深色並排。資料是假的（`src/preview/world.ts`），動畫清單在 `src/preview/scenes.ts` |
+| `loop.html` | 環線版路線圖測試 |
 
 ## 即時位置
 
 判斷規則、時效與抓取時段見 [docs/bus-position-logic.md](docs/bus-position-logic.md)。總務處更改路線或站點時，要同步更新 `src/live.ts` 的 `STOP` 對照表（測試會檢查站名是否對得上）。
+
+## 中英雙語
+
+第一次打開依瀏覽器語言（中文以外都顯示英文），右上角（寬螢幕在側邊欄底部）可切換，選擇記在這台裝置。分享英文版用 `?lang=en`，中文版用 `?lang=zh`。
+
+- 介面文字在用到的地方寫 `tr("中文", "English")`，兩種一起改。
+- 站名與 `src/data.ts` 班表文字的英文在 `src/i18n.ts`；改班表時漏了翻譯，測試會失敗。
+- 英文站名照總務處英文版校車公告的寫法。
+- 後台、測試頁、測試面板只有中文。
 
 ## 每學期、每學年要更新的資料
 
@@ -48,6 +66,7 @@ npm run build    # 產生 dist/
 ## 檔案
 
 - `src/data.ts`：班表、路線、國定假日
+- `src/i18n.ts`：語言切換、英文站名與班表文字
 - `src/logic.ts`：下一班、尖離峰、排隊位置、臺北時間、抓取時段
 - `src/live.ts`：抓取與篩選公開資料
 - `src/analytics.ts`：流量統計（GA4），評估 ID 填在 `GA_ID`，留空就不載入

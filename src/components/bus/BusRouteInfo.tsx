@@ -7,6 +7,7 @@
 import { Fragment, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import type { Info } from "@/data";
+import { dataText, getLang, listSep, stopName, tr } from "@/i18n";
 import { timesOf } from "@/logic";
 import { Phr } from "./Phr";
 import { cn } from "@/lib/utils";
@@ -31,13 +32,14 @@ function InfoRow({ k, children }: { k: string; children: ReactNode }) {
 function StopsMap({ r }: { r: Info }) {
   const [[upName, up], [downName, down]] = r.path;
   const H = 32;
+  const W = getLang() === "en" ? 64 : 44; // 英文的方向名稱比較長
   const cols: [string, string[], string][] = [
-    [upName, up, "↓"],
-    [downName, down, "↑"],
+    [dataText(upName), up, "↓"],
+    [dataText(downName), down, "↑"],
   ];
   return (
     <>
-      <div aria-hidden="true" className="grid pt-1" style={{ gridTemplateColumns: "minmax(0,1fr) 44px 44px" }}>
+      <div aria-hidden="true" className="grid pt-1" style={{ gridTemplateColumns: `minmax(0,1fr) ${W}px ${W}px` }}>
         <span />
         {cols.map(([n, , arrow]) => (
           <span key={n} className="select-none pb-1 text-center text-[11px] font-bold text-text-secondary">
@@ -47,8 +49,8 @@ function StopsMap({ r }: { r: Info }) {
         {up.map((s, i) => (
           <div key={s} className="contents">
             <span className="flex min-w-0 items-center gap-1.5 text-sm text-text-primary" style={{ height: H }}>
-              <span className={cn("truncate", s === r.turn && "font-bold")}>{s}</span>
-              {s === r.turn && <span className="shrink-0 select-none rounded-full border border-edge bg-surface px-1.5 py-0.5 text-[10px] font-medium leading-none text-text-secondary shadow-tag">折返</span>}
+              <span className={cn(getLang() === "en" ? "line-clamp-2 text-[13px] leading-tight" : "truncate", s === r.turn && "font-bold")}>{stopName(s)}</span>
+              {s === r.turn && <span className="shrink-0 select-none rounded-full border border-edge bg-surface px-1.5 py-0.5 text-[10px] font-medium leading-none text-text-secondary shadow-tag">{tr("折返", "Last stop")}</span>}
             </span>
             {cols.map(([n, list]) => {
               const idx = list.map((x) => up.indexOf(x));
@@ -66,8 +68,8 @@ function StopsMap({ r }: { r: Info }) {
         ))}
       </div>
       <span className="sr-only">
-        {cols.map(([n, list]) => `${n}：${list.join("、")}。`).join("")}
-        折返站：{r.turn}。
+        {cols.map(([n, list]) => tr(`${n}：${list.join("、")}。`, `${n}: ${list.map(stopName).join(listSep())}. `)).join("")}
+        {tr(`折返站：${r.turn}。`, `Turnaround stop: ${stopName(r.turn)}.`)}
       </span>
     </>
   );
@@ -99,7 +101,7 @@ export function BusRouteInfo({ r, now, live, overview, heading }: Props) {
 
   if (!overview)
     return (
-      <section aria-label={`${title}班表`} className="numo-card grid gap-3 px-5 py-5">
+      <section aria-label={tr(`${title}班表`, `${title} timetable`)} className="numo-card grid gap-3 px-5 py-5">
         {heading && <h2 className="text-title3 text-text-primary">{heading}</h2>}
         {schedule}
       </section>
@@ -107,18 +109,18 @@ export function BusRouteInfo({ r, now, live, overview, heading }: Props) {
 
   const rows: { k: string; body: ReactNode }[] = [
     {
-      k: "服務時間",
+      k: tr("服務時間", "Service hours"),
       body: (
         <>
-          <span className="whitespace-nowrap">{r.days}</span> <span className="whitespace-nowrap tnum">{r.hours[0]}–{r.hours[1]}</span>
+          <span className="whitespace-nowrap">{dataText(r.days)}</span> <span className="whitespace-nowrap tnum">{r.hours[0]}–{r.hours[1]}</span>
         </>
       ),
     },
   ];
-  rows.push({ k: "停靠站", body: <StopsMap r={r} /> });
-  if (r.freq) rows.push({ k: "發車班距", body: r.freq.map(([k, v]) => <span key={k} className="block">{k}：{v}</span>) });
-  if (r.freqNote) rows.push({ k: "晚間班距", body: r.freqNote.map((f) => <span key={f} className="block"><Phr text={f} /></span>) });
-  if (r.note) rows.push({ k: "說明", body: <Phr text={r.note} /> });
+  rows.push({ k: tr("停靠站", "Stops"), body: <StopsMap r={r} /> });
+  if (r.freq) rows.push({ k: tr("發車班距", "Frequency"), body: r.freq.map(([k, v]) => <span key={k} className="block">{dataText(k)}{tr("：", ": ")}{dataText(v)}</span>) });
+  if (r.freqNote) rows.push({ k: tr("晚間班距", "Evening frequency"), body: r.freqNote.map((f) => <span key={f} className="block"><Phr text={dataText(f)} /></span>) });
+  if (r.note) rows.push({ k: tr("說明", "Notes"), body: <Phr text={dataText(r.note)} /> });
 
   return (
     <section aria-labelledby={`info-${r.id}`} className="numo-card grid gap-3 px-5 py-5">
@@ -128,7 +130,7 @@ export function BusRouteInfo({ r, now, live, overview, heading }: Props) {
           {title}
         </h3>
         <span className="flex items-center text-xs font-medium text-text-secondary">
-          即時動態
+          {tr("即時動態", "Live")}
           <ChevronRight className="size-4" aria-hidden="true" />
         </span>
       </a>
@@ -141,7 +143,7 @@ export function BusRouteInfo({ r, now, live, overview, heading }: Props) {
         ))}
         <div aria-hidden="true" className="numo-divider" />
         <div className="grid gap-2">
-          <dt className="text-sm font-bold leading-[1.5] text-text-primary">{r.peaks ? "發車時段" : "行政大樓發車時刻"}</dt>
+          <dt className="text-sm font-bold leading-[1.5] text-text-primary">{r.peaks ? tr("發車時段", "Departure periods") : tr("行政大樓發車時刻", "Departures from Admin. Building")}</dt>
           <dd>{schedule}</dd>
         </div>
       </dl>

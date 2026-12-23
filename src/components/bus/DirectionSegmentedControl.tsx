@@ -1,6 +1,7 @@
 // Figma directionSegmentedControl（1:1702）：內凹軌道上浮起一顆選中的按鈕，沒有框線；
 // 文字照 Open NCCU Web 的 Segmented control，同為 14px Bold：選中用 accent-text，沒選中用次要文字色（Figma 的 #AEAEB2 對比不足）
 import type { KeyboardEvent, ReactNode } from "react";
+import { tr } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { EXIT_MS, FADE, SLIDE, SLIDE_EASE } from "./motion";
 
@@ -8,6 +9,23 @@ type Option<T extends string> = { value: T; label: string };
 
 /** 選取塊停在第 i 格的位移 */
 const thumbAt = (i: number) => `translateX(calc((100% - 8px) * ${i}))`;
+
+/** 這個方向有車的小藍點。選中的那一格不顯示（hide），出現、消失和選取塊同一個節奏 */
+function BusDot({ hide, bus, dur }: { hide: boolean; bus: boolean; dur: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="shrink-0 transition-opacity motion-reduce:transition-none"
+      style={{ opacity: hide ? 0 : 1, transitionDuration: `${dur}ms`, transitionTimingFunction: SLIDE_EASE }}
+    >
+      <span
+        className="stop-core block size-1.5 rounded-full transition-[opacity,transform] motion-reduce:transition-none"
+        // 車從這個方向的終點開出去之後，另一個方向的點才亮
+        style={{ opacity: bus ? 1 : 0, transform: `scale(${bus ? 1 : 0})`, transitionDuration: `${FADE}ms`, transitionDelay: `${bus ? EXIT_MS / 2 : 0}ms` }}
+      />
+    </span>
+  );
+}
 
 export function DirectionSegmentedControl<T extends string>({
   options,
@@ -17,9 +35,10 @@ export function DirectionSegmentedControl<T extends string>({
   marker,
   markerOn,
   busy,
-  busyText = "這個方向有車",
+  busyText = tr("這個方向有車", "buses running this way"),
   instant,
   pending,
+  dur = SLIDE,
 }: {
   options: Option<T>[];
   value: T;
@@ -35,6 +54,8 @@ export function DirectionSegmentedControl<T extends string>({
   instant?: boolean;
   /** 還沒決定選哪一個：選取塊先不出現，決定後直接在那一格亮起，不從別格滑過來 */
   pending?: boolean;
+  /** 選取塊滑動的時間（ms）：和下面內容切換的時間一致 */
+  dur?: number;
   /** 小藍點的旁白說法 */
   busyText?: string;
 }) {
@@ -57,7 +78,7 @@ export function DirectionSegmentedControl<T extends string>({
           style={{
             width: `calc((100% - 16px) / ${options.length} + 8px)`,
             transform: thumbAt(options.findIndex((o) => o.value === value)),
-            transitionDuration: `${instant ? 0 : SLIDE}ms`,
+            transitionDuration: `${instant ? 0 : dur}ms`,
             transitionTimingFunction: SLIDE_EASE,
           }}
         />
@@ -82,13 +103,12 @@ export function DirectionSegmentedControl<T extends string>({
               {(markerOn ? o.value === markerOn : on) && marker}
               <span className="truncate leading-[1.5]">{o.label}</span>
               {/* 小藍點的位置一直都在（沒車時透明），所以亮起來時標籤不會位移；選中的項目兩側也一樣寬 */}
-              <span
-                aria-hidden="true"
-                className="stop-core size-1.5 shrink-0 rounded-full transition-[opacity,transform] motion-reduce:transition-none"
-                // 車從這個方向的終點開出去之後，另一個方向的點才亮
-                style={{ opacity: dot ? 1 : 0, transform: `scale(${dot ? 1 : 0})`, transitionDuration: `${FADE}ms`, transitionDelay: `${dot ? EXIT_MS / 2 : 0}ms` }}
+              <BusDot
+                hide={on}
+                bus={!!busy?.[o.value]}
+                dur={instant ? 0 : dur}
               />
-              {dot && <span className="sr-only">（{busyText}）</span>}
+              {dot && <span className="sr-only">{tr(`（${busyText}）`, ` (${busyText})`)}</span>}
             </span>
           </button>
         );

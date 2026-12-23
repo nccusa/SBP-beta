@@ -5,6 +5,7 @@
 // 藍色只用在「下一班／目前時段」，尖峰離峰用文字與粗細區分。
 import type { MouseEvent, ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
+import { tr } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { demandPeriods, fmt, headway, isPast, nextIndex, pad, periodIndex, toMins, type Period } from "@/logic";
 import { Digits } from "./Digits";
@@ -59,7 +60,7 @@ function Hero({ label, big, sub }: { label: string; big: string; sub?: string })
   );
 }
 
-const inMin = (d: number) => (d <= 0 ? "即將發車" : `${d} 分後`);
+const inMin = (d: number) => (d <= 0 ? tr("即將發車", "departing now") : tr(`${d} 分後`, `in ${d} min`));
 
 // ── 2、3 路 ──
 
@@ -89,7 +90,7 @@ function Times({ times, now, live }: Props & { times: string[] }) {
         <li key={h} className="grid grid-cols-[28px_1fr] items-center gap-2">
           <span className={cn("text-sm font-bold tnum", live && h === curH ? "text-text-primary" : "text-text-tertiary")}>
             {pad(h % 24)}
-            <span className="sr-only">點</span>
+            <span className="sr-only">{tr("點", ":00")}</span>
           </span>
           <span className="flex flex-wrap gap-1.5">
             {idx.map((i) => (
@@ -104,12 +105,12 @@ function Times({ times, now, live }: Props & { times: string[] }) {
   return (
     <div className="grid gap-3">
       {next >= 0 ? (
-        <Hero label="下一班" big={times[next]} sub={inMin(mins[next] - now)} />
+        <Hero label={tr("下一班", "Next bus")} big={times[next]} sub={inMin(mins[next] - now)} />
       ) : (
-        <Hero label={done ? "今日班次" : "首班"} big={done ? "末班已過" : times[0]} />
+        <Hero label={done ? tr("今日班次", "Today") : tr("首班", "First bus")} big={done ? tr("末班已過", "Service ended") : times[0]} />
       )}
       {after.length > 0 && (
-        <ol role="list" aria-label="接下來的班次" className="grid">
+        <ol role="list" aria-label={tr("接下來的班次", "Following departures")} className="grid">
           {after.map((t, k) => (
             <li key={t} className={cn("flex items-center justify-between px-1 py-2", k > 0 && "border-t border-edge")}>
               <span className="text-base font-bold text-text-primary tnum">{t}</span>
@@ -119,10 +120,10 @@ function Times({ times, now, live }: Props & { times: string[] }) {
         </ol>
       )}
       <div className="grid gap-2">
-        <span className="text-xs font-bold text-text-secondary">全日 {times.length} 班</span>
+        <span className="text-xs font-bold text-text-secondary">{tr(`全日 ${times.length} 班`, `${times.length} departures a day`)}</span>
         {early.length > 0 && (
           <details className="group">
-            <FoldSummary>更早的 {early.length} 個小時</FoldSummary>
+            <FoldSummary>{tr(`更早的 ${early.length} 個小時`, early.length === 1 ? "Earlier hour" : `Earlier ${early.length} hours`)}</FoldSummary>
             {grid(early)}
           </details>
         )}
@@ -142,10 +143,10 @@ function Chip({ t, state }: { t: string; state: "past" | "next" | "later" }) {
         state === "next" && "bg-primary font-bold text-on-primary shadow-tag-strong",
       )}
     >
-      {state === "next" && <span className="sr-only">下一班 </span>}
+      {state === "next" && <span className="sr-only">{tr("下一班 ", "Next bus ")}</span>}
       <span aria-hidden="true">{t.slice(3)}</span>
       <span className="sr-only">{t}</span>
-      {state === "past" && <span className="sr-only">，已過</span>}
+      {state === "past" && <span className="sr-only">{tr("，已過", ", departed")}</span>}
     </span>
   );
 }
@@ -155,7 +156,8 @@ function Chip({ t, state }: { t: string; state: "past" | "next" | "later" }) {
 function Periods({ hours, peaks, freq, now, live }: Props) {
   const info = { hours: hours!, peaks, freq };
   const segs = demandPeriods(info);
-  const every = (peak: boolean) => headway(info, peak).text.replace("鐘一班", "");
+  const every = (peak: boolean) => tr(headway(info, peak).text.replace("鐘一班", ""), `~${headway(info, peak).mins} min`);
+  const peakName = (peak: boolean) => (peak ? tr("尖峰", "Peak") : tr("離峰", "Off-peak"));
   const idx = live ? periodIndex(segs, now) : -1;
   const done = live && now > segs[segs.length - 1].b;
   // 今天：從目前時段（或下一個時段）開始列；其他日子列全部
@@ -169,10 +171,10 @@ function Periods({ hours, peaks, freq, now, live }: Props) {
     return (
       <li key={g.a} className={cn("grid grid-cols-[104px_1fr_auto] items-center gap-2 px-1 py-2", !first && "border-t border-edge")}>
         <span className={cn("text-sm tnum", isNow ? "font-bold text-text-primary" : "text-text-secondary")}>
-          {isNow && <span className="sr-only">目前 </span>}
+          {isNow && <span className="sr-only">{tr("目前 ", "Now ")}</span>}
           {fmt(g.a)}–{fmt(g.b)}
         </span>
-        <span className={cn("text-sm", g.peak ? "font-bold text-text-primary" : "text-text-secondary")}>{g.peak ? "尖峰" : "離峰"}</span>
+        <span className={cn("text-sm", g.peak ? "font-bold text-text-primary" : "text-text-secondary")}>{peakName(g.peak)}</span>
         <span className="text-sm text-text-secondary">{every(g.peak)}</span>
       </li>
     );
@@ -181,18 +183,18 @@ function Periods({ hours, peaks, freq, now, live }: Props) {
   return (
     <div className="grid gap-3">
       {idx >= 0 ? (
-        <Hero label="目前" big={`${every(segs[idx].peak)}一班`} sub={`${segs[idx].peak ? "尖峰" : "離峰"}，到 ${fmt(segs[idx].b)}`} />
+        <Hero label={tr("目前", "Now")} big={tr(`${every(segs[idx].peak)}一班`, `Every ${every(segs[idx].peak)}`)} sub={tr(`${peakName(segs[idx].peak)}，到 ${fmt(segs[idx].b)}`, `${peakName(segs[idx].peak)} until ${fmt(segs[idx].b)}`)} />
       ) : (
-        <Hero label={done ? "今日班次" : "首班"} big={done ? "末班已過" : fmt(segs[0].a)} />
+        <Hero label={done ? tr("今日班次", "Today") : tr("首班", "First bus")} big={done ? tr("末班已過", "Service ended") : fmt(segs[0].a)} />
       )}
       {head.length > 0 && (
-        <ol role="list" aria-label="發車時段" className="grid">
+        <ol role="list" aria-label={tr("發車時段", "Departure periods")} className="grid">
           {head.map((g, k) => row(g, k === 0))}
         </ol>
       )}
       {more.length > 0 && (
         <details className="group">
-          <FoldSummary className="px-1">之後的 {more.length} 個時段</FoldSummary>
+          <FoldSummary className="px-1">{tr(`之後的 ${more.length} 個時段`, more.length === 1 ? "1 more period" : `${more.length} more periods`)}</FoldSummary>
           <ol role="list" className="mt-1 grid">
             {more.map((g, k) => row(g, k === 0))}
           </ol>

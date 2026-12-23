@@ -8,8 +8,9 @@ import { Cars } from "./BusMarker";
 import { BusTypeIndicator, TAG_DOCK, TAG_GAP, TAG_MAX_W } from "./BusTypeIndicator";
 import { ArrivalSlot, type Arrival } from "./ArrivalStatus";
 import { TUNING } from "./tuning";
-import { MARK_TEXT, marksOf, type BusSpot, type Mark } from "./realtime";
+import { markText, marksOf, type BusSpot, type Mark } from "./realtime";
 import { etaText } from "@/eta";
+import { getLang, stopName, tr } from "@/i18n";
 
 export const ROW = 58; // 一列的高度
 const CENTER = ROW / 2; // 站點中心
@@ -54,6 +55,7 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
   // Figma arrivalStatus 的標註：Current＝車停在這站、或行駛中的車最近的下一站；Next＝Current 的下一站
   const current = new Set(spots.map((s) => (s.onStop ? s.at : s.at + 1)));
   const next = (i: number) => !current.has(i) && current.has(i - 1);
+  const bus = tr("公車", "Bus: ");
   const ys = stops.map((_, i) => i * STEP);
 
   return (
@@ -68,21 +70,21 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
         const mark = marks[i];
         // 預計到站只顯示時間；淡藍（將進站）只給車的下一站，其他站灰色
         const eta = etas?.[i];
-        const time = eta != null ? { ...etaText(eta, sec), sr: "公車預計 " } : null;
+        const time = eta != null ? { ...etaText(eta, sec), sr: tr("公車預計 ", "Bus expected: ") } : null;
         const arrival: Arrival | null =
           mark === "stop"
-            ? { tone: ARRIVAL.stop, big: MARK_TEXT.stop, sr: "公車" }
+            ? { tone: ARRIVAL.stop, big: markText("stop"), sr: bus }
             : mark === "soon" && current.has(i)
               ? eta != null && eta - sec <= ARRIVING_SEC
                 ? // 下一站的預計時間只剩一分鐘內（或已經過了、車還沒進站）：直接換成「進站中」，不顯示「1 分」
-                  { tone: "arriving", big: "進站中", sr: "公車" }
+                  { tone: "arriving", big: tr("進站中", "Arriving"), sr: bus }
                 : time
                   ? { tone: "active", ...time }
-                  : { tone: "active", big: MARK_TEXT.soon, sr: "公車" }
+                  : { tone: "active", big: markText("soon"), sr: bus }
               : mark === "soon" || (next(i) && time)
                 ? time
                   ? { tone: ARRIVAL.soon, ...time }
-                  : { tone: ARRIVAL.soon, big: MARK_TEXT.soon, sr: "公車" }
+                  : { tone: ARRIVAL.soon, big: markText("soon"), sr: bus }
                 : i === 0 && departure
                   ? { tone: departure.off ? "off" : "idle", ...departure }
                   : time && known
@@ -96,8 +98,8 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
             <div className="min-w-0 flex-1">
               <div data-swap="row" className="flex items-center justify-between gap-1 py-1" style={{ height: ROW, paddingInlineStart: NAME_PAD }}>
                 <span className="grid min-w-0 leading-[1.5]">
-                  <span className="truncate text-base font-bold text-text-primary">{name}</span>
-                  {i === turnIndex && <span className="sr-only">（折返站）</span>}
+                  <span className={cn("font-bold text-text-primary", getLang() === "en" ? "line-clamp-2 text-sm leading-tight" : "truncate text-base")}>{stopName(name)}</span>
+                  {i === turnIndex && <span className="sr-only">{tr("（折返站）", " (turnaround)")}</span>}
                   {i === 0 && firstSub}
                 </span>
                 <ArrivalSlot value={arrival} />

@@ -1,20 +1,24 @@
 // 校園公車畫面用的小型 selector：把 data.ts／logic.ts／live.ts 的結果整理成元件要的形狀。
 // 不改變那三個檔的行為，只在這裡組合。
 import type { Dir, Route } from "@/data";
+import { getLang, stopName, tr } from "@/i18n";
 
 /** 三態（Sami 定的）：停靠中＝車在這站；將進站＝車正開往這站（預計抵達，淡藍）；在路上的那一段由線表示，不是站的標示 */
 export type Mark = "stop" | "soon";
 export const MARK_TEXT: Record<Mark, string> = { stop: "停靠中", soon: "將進站" };
+/** 畫面上的說法（依目前語言）；MARK_TEXT 是中文，後台與測試頁用 */
+export const markText = (m: Mark) => (m === "stop" ? tr(MARK_TEXT.stop, "At stop") : tr(MARK_TEXT.soon, "Next stop"));
 const RANK: Record<Mark, number> = { soon: 1, stop: 2 };
 
 const ZH_NO: Record<string, string> = { "1": "一", "2": "二", "3": "三" };
 /** Figma 的路線名稱寫法：「政大二路」 */
-export const routeTitle = (r: Pick<Route, "no">) => `政大${ZH_NO[r.no] ?? r.no}路`;
+export const routeTitle = (r: Pick<Route, "no">) => tr(`政大${ZH_NO[r.no] ?? r.no}路`, `Route ${r.no}`);
 
 /** 某方向的停靠站：去程是 stops（含折返站），返程是 down（從折返站開始） */
 export const stopsOf = (r: Route, dir: Dir) => (dir === "up" ? r.stops : r.down);
-/** 方向切換的標籤：往折返站／往行政大樓 */
-export const dirLabel = (r: Route, dir: Dir) => `往${dir === "up" ? r.turn : r.down[r.down.length - 1]}`;
+/** 方向切換的標籤：往折返站／往行政大樓。英文站名放不進切換器，用上山／下山 */
+export const dirLabel = (r: Route, dir: Dir) =>
+  getLang() === "en" ? (dir === "up" ? "Uphill" : "Downhill") : `往${stopName(dir === "up" ? r.turn : r.down[r.down.length - 1])}`;
 
 /**
  * 一台車在某方向停靠站列表上的位置：停在第 at 站，或行駛在第 at 站與下一站之間（由 vehicles.ts 算出）。

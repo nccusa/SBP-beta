@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { trackPage } from "./analytics";
+import { useLang } from "./i18n";
 import { fmt } from "./logic";
 import { ROUTE_NOS } from "./components/bus/model";
 import { PRESSABLE, navigate, pressDown, pressUp } from "./components/bus/transitions";
@@ -86,6 +87,7 @@ function useHash() {
 }
 
 export default function App() {
+  useLang(); // 換語言時從這裡整棵重畫
   const [override, setOverride] = useState<Override>(INITIAL_OVERRIDE);
   const { now, isWeekend, computed, live, vehicles, etas } = useBuses(override);
   const { hash, back, homeYRef } = useHash();
