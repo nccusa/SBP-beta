@@ -60,9 +60,9 @@ function RailLink({ href, label, on, tight, children }: { href: string; label: s
       title={label.split("，")[0]}
       aria-current={on ? "page" : undefined}
       className={cn(
-        "grid min-w-[52px] justify-items-center gap-1 rounded-[18px] border text-text-secondary outline-none transition-shadow duration-200 focus-visible:ring-2 focus-visible:ring-ring",
-        tight ? "px-2 py-2" : "p-3.5",
-        on ? "border-edge bg-surface shadow-segment" : "border-transparent hover:shadow-tag",
+        "grid min-w-[54px] justify-items-center gap-1 rounded-[18px] text-text-secondary outline-none transition-shadow duration-200 focus-visible:ring-2 focus-visible:ring-ring",
+        tight ? "p-[9px]" : "p-[15px]",
+        on ? "bg-surface shadow-segment" : "hover:shadow-tag",
       )}
     >
       {children}

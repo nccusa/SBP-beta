@@ -73,8 +73,8 @@
   --sh-glass: 0 2px 15px -3px #00000033;
   --sh-tag: 0 2px 5px #00000040;
   --sh-tag-strong: 0 2px 10px #00000040;
-  /* Open NCCU Web「Exchage/Segmented Thumb」「Exchage/Segmented」 */
-  --sh-segment: 0 11px 21.6px #0000001f;
+  /* 切換器：選取塊沒有框線，靠左上柔和的內亮邊和淡落影浮起（照 Open NCCU Web 的「時段類型」切換器） */
+  --sh-segment: 0 5px 12px #00000014, inset 2px 2px 3px #ffffffbf;
   --sh-segment-track: inset -1px -1px 4px #ffffffcc, inset 2px 2px 5px -2px #00000040;
   --sh-divider: 2px 2px 4px #ffffff99, inset 0.4px 0.4px 0.6px 0.4px #0000001a;
   --sh-pill: -5.66px -5.66px 16.98px #ffffff9e, 6.792px 6.792px 20.376px -15.508px #000, inset -3px -3px 9px 1px #ffffff73;
@@ -135,7 +135,7 @@
   --sh-glass: 0 2px 15px -3px #00000099;
   --sh-tag: 0 2px 5px #00000066;
   --sh-tag-strong: 0 2px 10px #00000080;
-  --sh-segment: 0 2px 12px #00000080;
+  --sh-segment: 0 3px 10px #00000066, inset 1px 1px 2px #ffffff1f;
   --sh-segment-track: inset 2px 2px 5px -1px #000000b3, inset -1px -1px 3px #ffffff0f;
   --sh-divider: 0 1px 0 #ffffff0d, inset 0 1px 1px #00000066;
   --sh-pill: 0 6px 16px -8px #000000cc, inset 1px 1px 1px #ffffff0f, inset -2px -2px 6px #00000033;
