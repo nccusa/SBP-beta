@@ -63,6 +63,7 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
       {/* 整條路線軸：一段連續的內凹線，從第一站中心到最後一站中心 */}
       <span
         aria-hidden="true"
+        data-track
         className="absolute w-1 rounded-full bg-surface shadow-dimple"
         style={{ left: PAD.x + RAIL_X, top: PAD.top + CENTER, height: (stops.length - 1) * STEP }}
       />
@@ -124,7 +125,7 @@ export function StopDot({ mark, className, style }: { mark?: Mark; className?: s
   // 灰點會蓋住藍線的端點（藍線畫在站點底下）。停靠的藍點由車畫，疊在這上面。
   const pale = mark === "soon";
   return (
-    <span className={cn("relative size-5", className)} style={style}>
+    <span data-node={mark ?? ""} className={cn("relative size-5", className)} style={style}>
       <span className="absolute inset-0 rounded-full bg-surface shadow-dimple" />
       <span
         className="absolute inset-0 rounded-full stop-pale transition-opacity motion-reduce:transition-none"

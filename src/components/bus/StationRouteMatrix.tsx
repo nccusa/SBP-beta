@@ -189,7 +189,7 @@ function StationDot({ top, mark }: { top: number; mark?: Mark }) {
   // 和路線頁、示範頁同一種畫法：不透明灰點＋不透明淡藍圓整顆淡入淡出；灰點蓋住藍線端點
   const pale = mark === "soon";
   return (
-    <span className="absolute left-1/2 z-[1]" style={{ top: top - DOT / 2, width: DOT, height: DOT, marginLeft: -DOT / 2 }}>
+    <span data-node={mark ?? ""} className="absolute left-1/2 z-[1]" style={{ top: top - DOT / 2, width: DOT, height: DOT, marginLeft: -DOT / 2 }}>
       <span className="absolute inset-0 rounded-full bg-surface shadow-dimple" />
       <span
         className="absolute inset-0 rounded-full stop-pale transition-opacity motion-reduce:transition-none"

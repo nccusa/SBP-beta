@@ -9,6 +9,7 @@ import { trackPage } from "./analytics";
 import { useLang } from "./i18n";
 import { fmt } from "./logic";
 import { ROUTE_NOS } from "./components/bus/model";
+import { stopMomentum, watchScroll } from "./momentum";
 import { PRESSABLE, navigate, pressDown, pressUp } from "./components/bus/transitions";
 import { SideRail, type RailPage } from "./components/bus/SideRail";
 import { NO_VEHICLES } from "./components/bus/vehicles";
@@ -58,6 +59,8 @@ function useHash() {
     moved.current = true;
     shown.current = to;
     if (from === "") homeYRef.current = scrollY;
+    // #ride 會自己捲到乘車規定，不固定位置
+    stopMomentum(to === "" ? homeYRef.current : to === "ride" ? undefined : 0);
     const change = () => flushSync(() => setHash(to));
     if (swiped.current) change();
     else navigate(from, to, change);
@@ -66,12 +69,14 @@ function useHash() {
   useEffect(() => {
     // 捲動位置自己管：瀏覽器會在換畫面之前就先捲，舊畫面會跳一下
     history.scrollRestoration = "manual";
+    const unwatch = watchScroll();
     const pop = (e: PopStateEvent) => {
       swiped.current = !!(e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition;
     };
     addEventListener("popstate", pop);
     addEventListener("hashchange", sync);
     return () => {
+      unwatch();
       removeEventListener("popstate", pop);
       removeEventListener("hashchange", sync);
     };

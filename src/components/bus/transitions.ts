@@ -14,6 +14,9 @@ import { flushSync } from "react-dom";
 import { prefersReducedMotion } from "./motion";
 
 const IOS = "cubic-bezier(.32,.72,0,1)";
+/** 換方向用：慢慢起步、慢慢停。IOS 起步太快，選取塊、卡片下緣走長距離時前 0.1 秒就走掉大半，看起來像用跳的 */
+const GLIDE_POINTS = [0.45, 0, 0.2, 1] as const;
+const GLIDE = `cubic-bezier(${GLIDE_POINTS.join()})`;
 const SPRING = "cubic-bezier(.34,1.35,.64,1)";
 
 /** 時間是 ms，距離是 px */
@@ -27,10 +30,13 @@ export const MOTION = {
   /** 切換平日、假日 */
   day: { dur: 340, fade: 200, rise: 12 },
   /**
-   * 切換去程、返程：站名與車往切換的方向滑換，圓牌、路線軸不動（dur、shift 是 Sami 2026-12-22 選的）。
-   * 上方的選取塊、站名、車、卡片下緣、下面的區塊全部用同一個時間與曲線，每一刻走的比例都一樣
+   * 切換去程、返程（dur、shift 是 Sami 2026-12-22 選的）。選取塊帶著整件事走，其他東西不會先換完：
+   *   一直在的（選取塊、路線軸、你所在的站、卡片下緣、下面的區塊）從頭移到尾，同一個時間與曲線
+   *   舊的站名、車：選取塊離開時退場（前 leave）；新的：選取塊快到時進場（從 enter 開始，花 fade）
+   *   tint：標籤換色，落在選取塊經過的那一段
+   * 比例都是相對 dur
    */
-  dir: { dur: 550, shift: 12 },
+  dir: { dur: 550, shift: 12, leave: 0.38, enter: 0.34, fade: 0.5, tint: { delay: 0.16, dur: 0.4 } },
   /** 定位決定方向時，下面的區塊讓位 */
   settle: { dur: 300 },
   /** 打開網站：站點本來就在，路線由上往下連起來；每條路線間隔 routes */
@@ -63,7 +69,7 @@ function appear(el: Element, dur: number, { delay = 0, from = 0, easing = "ease-
  * 切換畫面，並依「前後都在／只在新畫面」處理 list 裡看得到的元素。
  * key：同一個東西前後的名字；預設是元素本身（沒有被換掉的 DOM）。enter：只在新畫面的怎麼出現。
  */
-function relate(change: () => void, list: () => HTMLElement[], dur: number, key: (el: HTMLElement) => unknown = (el) => el, enter?: (el: HTMLElement) => void) {
+function relate(change: () => void, list: () => HTMLElement[], dur: number, key: (el: HTMLElement) => unknown = (el) => el, enter?: (el: HTMLElement) => void, easing = IOS) {
   const before = new Map<unknown, DOMRect>();
   for (const el of list()) {
     const r = el.getBoundingClientRect(); // 播到一半時就是目前看到的位置
@@ -77,7 +83,7 @@ function relate(change: () => void, list: () => HTMLElement[], dur: number, key:
   for (const { el, r } of after) {
     const b = before.get(key(el));
     if (b) {
-      if ((onScreen(b) || onScreen(r)) && Math.abs(b.top - r.top) > 0.5 && Math.abs(b.left - r.left) < 1) move(el, `translateY(${b.top - r.top}px)`, dur);
+      if ((onScreen(b) || onScreen(r)) && Math.abs(b.top - r.top) > 0.5 && Math.abs(b.left - r.left) < 1) move(el, `translateY(${b.top - r.top}px)`, dur, easing);
     } else if (onScreen(r)) enter?.(el);
   }
 }
@@ -176,7 +182,8 @@ export function toggleFold(summary: HTMLElement): boolean {
 
 // ── 去程、返程 ──
 
-const chart = () => all('main [role="group"] > .numo-card')[0];
+/** 目前這個方向的卡片（正在退場的那一頁是 inert，不算） */
+const chart = () => all('main [role="group"]:not([inert]) > .numo-card')[0];
 /** 路線圖下面的區塊：站數不同時跟著讓位 */
 const under = () => {
   const card = chart();
@@ -194,7 +201,7 @@ const bottomOf = (card: HTMLElement) => (edge?.el.isConnected ? edge.cap : card)
  * 站數不同時，卡片的下緣從舊位置移到新位置，和其他東西同一個節奏；不逐格改高度。
  * 做法：放一條不透明的「下緣」（頁面底色＋卡片的下半截），用 transform 移到定位，播完拿掉。
  *   變高：蓋在新的站上面，往下移時把站一列一列露出來
- *   變矮：墊在站名下面、卡片底色上面，往上收
+ *   變矮：墊在站名下面、卡片底色上面（放在卡片最前面），往上收
  */
 function moveEdge(card: HTMLElement, from: number, dur: number) {
   const r = card.getBoundingClientRect();
@@ -208,59 +215,180 @@ function moveEdge(card: HTMLElement, from: number, dur: number) {
   const tail = shadow + Math.max(-by, 0);
   const el = document.createElement("div");
   el.setAttribute("aria-hidden", "true");
-  el.style.cssText = `position:absolute;left:${-side}px;right:${-side}px;bottom:${-tail}px;height:${body + tail}px;overflow:hidden;background:var(--background);pointer-events:none;z-index:${grow ? 10 : -1}`;
+  el.style.cssText = `position:absolute;left:${-side}px;right:${-side}px;bottom:${-tail}px;height:${body + tail}px;overflow:hidden;background:var(--background);pointer-events:none;${grow ? "z-index:10" : ""}`;
   const lower = document.createElement("div");
   lower.className = "numo-card";
   lower.style.cssText = `position:absolute;left:${side}px;right:${side}px;bottom:${tail}px;height:${body + 100}px`;
   el.append(lower);
   card.style.position = "relative";
-  card.style.isolation = "isolate";
-  card.append(el);
+  if (grow) card.append(el);
+  else card.prepend(el);
   const mine = { el, cap: lower };
   edge = mine;
   const done = () => {
     el.remove();
     if (edge !== mine) return;
     edge = null;
-    card.style.position = card.style.isolation = "";
+    card.style.position = "";
   };
-  const a = el.animate({ transform: [`translateY(${by}px)`, "none"] }, { duration: dur, easing: IOS });
+  const a = el.animate({ transform: [`translateY(${by}px)`, "none"] }, { duration: dur, easing: GLIDE });
   a.onfinish = a.oncancel = done;
 }
-/** 換方向：下面的區塊與卡片下緣一起讓位。回傳新的卡片 */
+/** 換方向：下面的區塊與卡片下緣一起讓位。回傳新的卡片，與卡片下緣原本的位置 */
 function resize(change: () => void, dur: number) {
   const old = chart();
   const from = old && bottomOf(old);
-  relate(change, under, dur);
+  relate(change, under, dur, undefined, undefined, GLIDE);
   edge?.el.remove();
-  if (old) old.style.position = old.style.isolation = "";
+  if (old) old.style.position = "";
   edge = null;
   const card = chart();
   if (card && from !== undefined) moveEdge(card, from, dur);
-  return card;
+  return { card, from: from ?? 0 };
 }
+
+/** 走到 p（0～1）時是時間的幾成：東西被卡片下緣露出、蓋住的時刻 */
+function when(p: number) {
+  const [x1, y1, x2, y2] = GLIDE_POINTS;
+  const at = (u: number, a: number, b: number) => 3 * u * (1 - u) ** 2 * a + 3 * u * u * (1 - u) * b + u ** 3;
+  let [lo, hi] = [0, 1];
+  for (let i = 0; i < 20; i++) {
+    const mid = (lo + hi) / 2;
+    if (at(mid, y1, y2) < p) lo = mid;
+    else hi = mid;
+  }
+  return at(lo, x1, x2);
+}
+
+/** 相對卡片頂端的位置：頁面變短、捲動位置被夾住時也不受影響 */
+type Spot = { el: HTMLElement; x: number; y: number; h: number };
+const spots = (sel: string, card: HTMLElement): Spot[] => {
+  const c = card.getBoundingClientRect();
+  return all(sel, card).map((el) => {
+    const r = el.getBoundingClientRect();
+    return { el, x: r.left - c.left, y: r.top - c.top, h: r.height };
+  });
+};
+const same = (a: Spot, b: Spot) => Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1 && a.el.dataset.node === b.el.dataset.node;
+const isHere = (el: HTMLElement) => !!el.querySelector("[data-here]");
+const opacityOf = (el?: Element) => (el ? Number(getComputedStyle(el).opacity) : 1);
+const shiftOf = (el?: Element) => (el ? new DOMMatrix(getComputedStyle(el).transform).e : 0);
+
+/** 正在進行的換方向：退場的那一頁與播放中的動畫 */
+let turn: { group: HTMLElement; plays: Animation[]; end: () => void } | null = null;
 
 export function switchDir(change: () => void, forward: boolean) {
   const old = chart();
   if (!old || prefersReducedMotion()) return flushSync(change);
-  const { dur, shift } = MOTION.dir;
-  const card = resize(change, dur);
-  if (!card || card === old) return;
+  const { dur, shift, leave, enter, fade } = MOTION.dir;
+  const way = forward ? 1 : -1;
+  const thumb = all("main [data-thumb]")[0];
+
+  // 1. 記下現在看到的樣子（上一次還沒播完就從半路接手）
+  const names = (c: HTMLElement) => all('[data-swap]:not([data-swap="car"])', c).filter((el) => !isHere(el));
+  const was = {
+    thumb: shiftOf(thumb),
+    tracks: spots("[data-track]", old),
+    nodes: spots("[data-node]", old),
+    swaps: spots("[data-swap]", old),
+    here: spots("[data-swap]", old).find((s) => isHere(s.el)),
+    seen: opacityOf(names(old)[0]),
+    back: turn ? opacityOf(turn.group) : 0,
+  };
+  turn?.end();
+
+  // 2. 換頁。舊的那一頁先留著，蓋在新的上面退場：只留站名、車、只有它才有的站點，其他都由新的那一頁接手
+  const group = old.parentElement!;
+  const { card, from } = resize(() => {
+    group.inert = true;
+    group.style.cssText = "display:block!important;position:absolute;inset:0 0 auto;z-index:15;pointer-events:none;visibility:hidden";
+    change();
+  }, dur);
+  const plays: Animation[] = [];
+  const play = (el: Element, frames: Keyframe[], o: KeyframeAnimationOptions) => plays.push(el.animate(frames, { fill: "backwards", ...o }));
+  const kept: HTMLElement[] = [];
+  // 疊放順序用樣式設，不放進影格：影格裡有 z-index，整段動畫就不能交給 GPU
+  const lifted: HTMLElement[] = [];
+  const lift = (el: HTMLElement, z: number) => {
+    el.style.zIndex = String(z);
+    lifted.push(el);
+  };
+  const end = () => {
+    turn = null;
+    plays.forEach((a) => a.cancel());
+    kept.forEach((el) => el.style.removeProperty("visibility"));
+    lifted.forEach((el) => el.style.removeProperty("z-index"));
+    group.style.cssText = "";
+    group.inert = false;
+  };
+  if (!card || card === old) return end();
+  turn = { group, plays, end };
   // 原本藏著的那一頁顯示時，狀態膠囊會各自再浮現一次；這裡統一由下面的節奏帶
   for (const a of card.getAnimations({ subtree: true })) if (a instanceof CSSTransition) a.finish();
-  // 圓牌、路線軸、站點兩個方向都有，原地不動；換掉的只有站名、狀態與車
-  const swap = all("[data-swap]", card).map((el) => ({ el, r: el.getBoundingClientRect() }));
-  for (const { el, r } of swap) {
-    // 車的藍線在站點下面、藍點在站點上面：要逐件淡入，整台一起淡入會改變前後順序，藍點被站點蓋住
-    if (el.dataset.swap === "car") {
-      // 車的外層可能沒有高度（路線頁），不看外層在不在畫面上；車最多幾台，全部播
-      for (const part of el.children) appear(part, dur, { easing: IOS });
+  const now = { tracks: spots("[data-track]", card), nodes: spots("[data-node]", card), swaps: spots("[data-swap]", card) };
+  const top = card.getBoundingClientRect().top;
+  const [h0, h1] = [from - top, card.offsetHeight];
+
+  // 3. 一直都在的：選取塊、路線軸、你所在的站，從頭移到尾
+  if (thumb) {
+    const to = shiftOf(thumb);
+    play(thumb, [{ transform: `translateX(${was.thumb}px)` }, { transform: `translateX(${to}px)` }], { duration: dur, easing: GLIDE });
+  }
+  now.tracks.forEach((n, k) => {
+    const o = was.tracks[k];
+    if (!o || (Math.abs(o.y - n.y) < 1 && Math.abs(o.h - n.h) < 1)) return;
+    n.el.style.transformOrigin = "top";
+    play(n.el, [{ transform: `translateY(${o.y - n.y}px) scaleY(${o.h / n.h})` }, { transform: "none" }], { duration: dur, easing: GLIDE });
+  });
+  const here = was.here && now.swaps.find((s) => isHere(s.el));
+  if (was.here && here) {
+    // 蓋在正在退場的站名上面走過去
+    lift(here.el, 20);
+    play(here.el, [{ transform: `translateY(${was.here.y - here.y}px)` }, { transform: "none" }], { duration: dur, easing: GLIDE });
+  }
+
+  // 4. 舊的退場
+  const out = dur * leave;
+  for (const s of [...was.swaps, ...was.nodes]) {
+    if ((here && s === was.here) || (here && isHere(s.el)) || now.nodes.some((n) => same(n, s))) continue;
+    s.el.style.visibility = "visible";
+    kept.push(s.el);
+    const car = s.el.dataset.swap === "car";
+    if (s.el.dataset.swap && !car) play(s.el, [{ transform: "none" }, { transform: `translateX(${-way * shift}px)` }], { duration: out, easing: "ease-in", fill: "both" });
+    // 卡片往上收時，被下緣追上之前就要退完
+    if (!car && h0 > h1 && s.y + s.h > h1) play(s.el, [{ opacity: 1 }, { opacity: 0 }], { duration: Math.min(out, Math.max(80, dur * when((h0 - s.y - s.h) / (h0 - h1)))), fill: "both" });
+  }
+  play(group, [{ opacity: was.seen }, { opacity: 0 }], { duration: out, easing: "ease-in", fill: "both" });
+
+  // 5. 新的進場；卡片往下展開才露出來的站，等下緣走過那一列
+  const come = (el: Element, bottom: number) => {
+    const lip = h1 > h0 && bottom + 6 > h0 ? when(Math.min(1, (bottom + 6 - h0) / (h1 - h0))) : 0;
+    const delay = dur * Math.max(was.back ? 0 : enter, lip);
+    const o = { delay, duration: Math.max(dur * 0.25, Math.min(dur * fade, dur - delay)), easing: "ease-out" };
+    play(el, [{ opacity: lip ? 0 : was.back, offset: 0 }], o);
+    return o;
+  };
+  for (const s of now.swaps) {
+    if (s === here) continue;
+    if (s.el.dataset.swap === "car") {
+      // 車的藍線在站點下面、藍點在站點上面：要逐件淡入，整台一起淡入會改變前後順序，藍點被站點蓋住
+      for (const part of s.el.children) come(part, 0);
       continue;
     }
-    if (!onScreen(r)) continue;
-    appear(el, dur, { from: SOFT, easing: IOS });
-    move(el, `translateX(${forward ? shift : -shift}px)`, dur);
+    const o = come(s.el, s.y + s.h);
+    lift(s.el, 11);
+    play(s.el, [{ transform: `translateX(${way * shift}px)` }, { transform: "none" }], o);
   }
+  for (const n of now.nodes) {
+    const o = was.nodes.find((o) => Math.abs(o.x - n.x) < 1 && Math.abs(o.y - n.y) < 1);
+    if (!o) come(n.el, n.y + n.h);
+    // 站點本來就在，只有「下一站」的淡藍是新的：淡藍跟新的站名一起出現
+    else if (n.el.dataset.node && !same(o, n) && n.el.lastElementChild) come(n.el.lastElementChild, n.y + n.h);
+  }
+
+  // 6. 全部播完才收：中途不移除東西
+  const mine = turn;
+  void Promise.allSettled(plays.map((a) => a.finished)).then(() => turn === mine && end());
 }
 
 /** 定位決定方向的那一刻：站數可能和預留的位置不同，下面的區塊與卡片下緣用移的，不跳動 */

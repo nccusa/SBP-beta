@@ -12,7 +12,7 @@ import { LangButton } from "@/components/bus/LangButton";
 import { LiveNotice } from "@/components/bus/LiveNotice";
 import { Footer } from "@/components/bus/Footer";
 import { RouteBadge } from "@/components/bus/RouteBadge";
-import { MOTION, intro, settleDir, switchDir } from "@/components/bus/transitions";
+import { intro, settleDir, switchDir } from "@/components/bus/transitions";
 import { ROUTE_NOS, routeHref, routeStatus } from "@/components/bus/model";
 import { mergedStops, routeTitle } from "@/components/bus/realtime";
 import type { Dir, Route } from "@/data";
@@ -162,7 +162,7 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
           value={dir}
           onChange={choose}
           pending={pending}
-          dur={MOTION.dir.dur}
+          led
           options={[
             { value: "up", label: tr("去程・上山", "Uphill") },
             { value: "down", label: tr("返程・下山", "Downhill") },

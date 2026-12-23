@@ -10,7 +10,7 @@ export type Slide = { value: string; label: string; busy: boolean; node: ReactNo
 /**
  * busyText：旁白與小藍點的說法（路線是「這條路線有車」，方向是「這個方向有車」）
  * instant：value 是程式換的（例如打開時依資料決定方向）：切換器的選取塊直接到位
- * dur：切換器選取塊滑動的時間，和內容切換一致
+ * led：換頁由 switchDir 帶（去程、返程），選取塊跟著內容走
  * flush：不要外側的左右內距（路線頁、首頁的卡片本身已經在頁面內距裡）
  * hideControl：切換器由外面畫（例如首頁的去程、返程），這裡只負責顯示選中的那一頁
  */
@@ -23,7 +23,7 @@ export function RoutePages({
   instant,
   flush,
   hideControl,
-  dur,
+  led,
 }: {
   slides: Slide[];
   value: string;
@@ -33,7 +33,7 @@ export function RoutePages({
   instant?: boolean;
   flush?: boolean;
   hideControl?: boolean;
-  dur?: number;
+  led?: boolean;
 }) {
   return (
     <>
@@ -47,16 +47,19 @@ export function RoutePages({
             busy={Object.fromEntries(slides.map((s) => [s.value, s.busy]))}
             busyText={busyText}
             instant={instant}
-            dur={dur}
+            led={led}
           />
         </div>
       )}
       {between}
-      {slides.map((s) => (
-        <div key={s.value} role="group" aria-label={s.label} hidden={s.value !== value} className={cn(!flush && "px-2.5")}>
-          {s.node}
-        </div>
-      ))}
+      {/* 換方向時舊的那一頁短暫疊在新的上面退場（transitions.ts），層級只在這一格裡比 */}
+      <div className="relative isolate">
+        {slides.map((s) => (
+          <div key={s.value} role="group" aria-label={s.label} hidden={s.value !== value} className={cn(!flush && "px-2.5")}>
+            {s.node}
+          </div>
+        ))}
+      </div>
     </>
   );
 }

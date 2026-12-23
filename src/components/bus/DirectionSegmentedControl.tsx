@@ -1,9 +1,10 @@
 // Figma directionSegmentedControl（1:1702）：內凹軌道上浮起一顆選中的按鈕，沒有框線；
 // 文字照 Open NCCU Web 的 Segmented control，同為 14px Bold：選中用 accent-text，沒選中用次要文字色（Figma 的 #AEAEB2 對比不足）
-import type { KeyboardEvent, ReactNode } from "react";
+import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { tr } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { EXIT_MS, FADE, SLIDE, SLIDE_EASE } from "./motion";
+import { MOTION } from "./transitions";
 
 type Option<T extends string> = { value: T; label: string };
 
@@ -11,12 +12,12 @@ type Option<T extends string> = { value: T; label: string };
 const thumbAt = (i: number) => `translateX(calc((100% - 8px) * ${i}))`;
 
 /** 這個方向有車的小藍點。選中的那一格不顯示（hide），出現、消失和選取塊同一個節奏 */
-function BusDot({ hide, bus, dur }: { hide: boolean; bus: boolean; dur: number }) {
+function BusDot({ hide, bus, timing }: { hide: boolean; bus: boolean; timing: CSSProperties }) {
   return (
     <span
       aria-hidden="true"
       className="shrink-0 transition-opacity motion-reduce:transition-none"
-      style={{ opacity: hide ? 0 : 1, transitionDuration: `${dur}ms`, transitionTimingFunction: SLIDE_EASE }}
+      style={{ opacity: hide ? 0 : 1, ...timing }}
     >
       <span
         className="stop-core block size-1.5 rounded-full transition-[opacity,transform] motion-reduce:transition-none"
@@ -38,7 +39,7 @@ export function DirectionSegmentedControl<T extends string>({
   busyText = tr("這個方向有車", "buses running this way"),
   instant,
   pending,
-  dur = SLIDE,
+  led,
 }: {
   options: Option<T>[];
   value: T;
@@ -54,11 +55,14 @@ export function DirectionSegmentedControl<T extends string>({
   instant?: boolean;
   /** 還沒決定選哪一個：選取塊先不出現，決定後直接在那一格亮起，不從別格滑過來 */
   pending?: boolean;
-  /** 選取塊滑動的時間（ms）：和下面內容切換的時間一致 */
-  dur?: number;
+  /** 選取塊由 switchDir 帶著走，和下面的內容同一個節奏；這裡只負責換色 */
+  led?: boolean;
   /** 小藍點的旁白說法 */
   busyText?: string;
 }) {
+  // 標籤換色、小藍點：選取塊經過時才換，不在按下的那一刻先換好
+  const { dur, tint } = MOTION.dir;
+  const timing: CSSProperties = led ? { transitionDuration: `${dur * tint.dur}ms`, transitionDelay: `${dur * tint.delay}ms` } : {};
   // 單選群組的鍵盤操作：Tab 只停在選中的那一個，方向鍵換選項（選取跟著焦點走）
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
@@ -74,11 +78,12 @@ export function DirectionSegmentedControl<T extends string>({
       {!pending && (
         <span
           aria-hidden="true"
+          data-thumb={led || undefined}
           className="absolute inset-y-1 left-1 rounded-full bg-surface shadow-segment transition-transform motion-reduce:transition-none"
           style={{
             width: `calc((100% - 16px) / ${options.length} + 8px)`,
             transform: thumbAt(options.findIndex((o) => o.value === value)),
-            transitionDuration: `${instant ? 0 : dur}ms`,
+            transitionDuration: `${instant || led ? 0 : SLIDE}ms`,
             transitionTimingFunction: SLIDE_EASE,
           }}
         />
@@ -98,6 +103,7 @@ export function DirectionSegmentedControl<T extends string>({
               "relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full px-2.5 text-sm font-bold tracking-[0.04em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-text-primary motion-reduce:transition-none",
               on && !pending ? "text-accent-text" : "text-text-secondary",
             )}
+            style={timing}
           >
             <span className="relative flex min-w-0 items-center gap-1">
               {(markerOn ? o.value === markerOn : on) && marker}
@@ -106,7 +112,7 @@ export function DirectionSegmentedControl<T extends string>({
               <BusDot
                 hide={on}
                 bus={!!busy?.[o.value]}
-                dur={instant ? 0 : dur}
+                timing={timing}
               />
               {dot && <span className="sr-only">{tr(`（${busyText}）`, ` (${busyText})`)}</span>}
             </span>
