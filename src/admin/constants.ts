@@ -35,7 +35,7 @@ const CONSTS: [file: string, find: string, label: string][] = [
   ["src/geo.ts", "NEAR_METERS =", "自動選方向距離上限"],
   ["src/components/bus/motion.ts", "TRAIL =", "車身後的線收進車裡的快慢"],
   ["src/components/bus/motion.ts", "GLIDE_SLACK =", "車依資料間隔滑行（多留的時間比例）"],
-  ["src/components/bus/motion.ts", "SLIDE =", "換方向滑動"],
+  ["src/components/bus/motion.ts", "SLIDE =", "切換器選取塊滑動（去程、返程以外）"],
   ["src/components/bus/motion.ts", "FADE =", "狀態換色、換字"],
 ];
 
