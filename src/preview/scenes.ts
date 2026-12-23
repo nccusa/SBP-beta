@@ -23,6 +23,12 @@ export type Stage = {
 export type Scene = { id: string; group: string; name: string; when: string; spec: [string, string][]; setup: Setup; play: (s: Stage) => Promise<void> };
 
 const ms = (n: number) => `${n} ms`;
+const { dur, shift, leave, enter, fade } = MOTION.dir;
+const DIR_SPEC: [string, string][] = [
+  ["選取塊、卡片下緣", ms(dur)],
+  ["舊的站名、車退場", `0～${ms(Math.round(dur * leave))}`],
+  ["新的站名、車進場", `${shift}px・${Math.round(dur * enter)}～${ms(Math.round(dur * (enter + fade)))}`],
+];
 const at = (stop: string, onStop = true, dir: Dir = "up", id = "A", no = "3"): Bus => ({ id, no, dir, stop, onStop });
 const many = (n: number, stop: string, onStop = true) => Array.from({ length: n }, (_, i) => at(stop, onStop, "up", "ABCDE"[i]));
 const dirTab = (n: 1 | 2) => `main [role="radiogroup"] [role="radio"]:nth-of-type(${n})`;
@@ -165,7 +171,7 @@ export const SCENES: Scene[] = [
   },
   {
     id: "dir", group: "操作", name: "首頁切換去程、返程", when: "按方向切換器",
-    spec: [["站名滑換", `${MOTION.dir.shift}px・${ms(MOTION.dir.dur)}`], ["選取塊、卡片下緣", ms(MOTION.dir.dur)]],
+    spec: DIR_SPEC,
     setup: { buses: [at("百年樓"), at("好漢坡", true, "down", "B", "2")] },
     async play(s) {
       s.say("切到返程");
@@ -178,7 +184,7 @@ export const SCENES: Scene[] = [
   },
   {
     id: "route-dir", group: "操作", name: "路線頁切換方向", when: "按方向切換器",
-    spec: [["站名滑換", `${MOTION.dir.shift}px・${ms(MOTION.dir.dur)}`], ["選取塊、卡片下緣", ms(MOTION.dir.dur)]],
+    spec: DIR_SPEC,
     setup: { hash: "route-2", buses: [at("藝文中心", true, "up", "A", "2"), at("好漢坡", false, "down", "B", "2")] },
     async play(s) {
       s.say("切到返程");

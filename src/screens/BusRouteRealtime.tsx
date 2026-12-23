@@ -12,7 +12,7 @@ import { BusRouteInfo } from "@/components/bus/BusRouteInfo";
 import { RouteBadge } from "@/components/bus/RouteBadge";
 import { RoutePages } from "@/components/bus/RoutePages";
 import { StationListWithProgress, listHeight } from "@/components/bus/StationListWithProgress";
-import { MOTION, switchDir } from "@/components/bus/transitions";
+import { switchDir } from "@/components/bus/transitions";
 import { routeOn, routeStatus } from "@/components/bus/model";
 import { dirLabel, routeTitle, stopsOf } from "@/components/bus/realtime";
 import { busyDirs, type RouteVehicles } from "@/components/bus/vehicles";
@@ -178,7 +178,7 @@ function Live({ today: { r, c }, now, v, etas, testMins, status }: { today: { r:
         onChange={(d) => switchDir(() => setPicked({ dir: d as Dir, auto: false }), d === "down")}
         busyText={tr("這個方向有車", "buses running this way")}
         instant={!picked || picked.auto}
-        dur={MOTION.dir.dur}
+        led
         flush
       />
     </>
