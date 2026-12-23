@@ -58,6 +58,7 @@
 | popup | 0 5px 50px -5px #68686840 | `shadow-popup` |
 | numo（新擬態） | 7px 6px 7px -6px #00000014, 6px 6px 18px -14px #8787874D, -5px -5px 15px 0 #FCFCFC | `shadow-numo` |
 | crater（內凹） | inset 2px 2px 5px -2px #00000040, inset -1px -1px 4px 0 #FFFFFFCC | `shadow-crater` |
+| segment（切換器與側欄的選取塊，不加框線） | 0 5px 12px #00000014, inset 2px 2px 3px #FFFFFFBF | `shadow-segment` |
 | glass | 0 2px 15px -3px #00000033 ＋ backdrop-filter: blur(15px) | `glass` |
 
 ### 字體與字級

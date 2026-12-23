@@ -1,5 +1,5 @@
-// Figma directionSegmentedControl（1:1702）：內凹軌道上浮起一顆選中的按鈕；
-// 文字照 Open NCCU Web 的 Segmented control，同為 14px Medium：選中用 accent-text，沒選中用次要文字色（Figma 的 #AEAEB2 對比不足）
+// Figma directionSegmentedControl（1:1702）：內凹軌道上浮起一顆選中的按鈕，沒有框線；
+// 文字照 Open NCCU Web 的 Segmented control，同為 14px Bold：選中用 accent-text，沒選中用次要文字色（Figma 的 #AEAEB2 對比不足）
 import type { KeyboardEvent, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { EXIT_MS, FADE, SLIDE, SLIDE_EASE } from "./motion";
@@ -53,7 +53,7 @@ export function DirectionSegmentedControl<T extends string>({
       {!pending && (
         <span
           aria-hidden="true"
-          className="absolute inset-y-1 left-1 rounded-full border border-edge bg-surface shadow-segment transition-transform motion-reduce:transition-none"
+          className="absolute inset-y-1 left-1 rounded-full bg-surface shadow-segment transition-transform motion-reduce:transition-none"
           style={{
             width: `calc((100% - 16px) / ${options.length} + 8px)`,
             transform: thumbAt(options.findIndex((o) => o.value === value)),
@@ -74,7 +74,7 @@ export function DirectionSegmentedControl<T extends string>({
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(o.value)}
             className={cn(
-              "relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full px-2.5 text-sm font-medium tracking-[0.04em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-text-primary motion-reduce:transition-none",
+              "relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full px-2.5 text-sm font-bold tracking-[0.04em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-text-primary motion-reduce:transition-none",
               on && !pending ? "text-accent-text" : "text-text-secondary",
             )}
           >
