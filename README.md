@@ -37,6 +37,15 @@ npm run build    # 產生 dist/
 
 判斷規則、時效與抓取時段見 [docs/bus-position-logic.md](docs/bus-position-logic.md)。總務處更改路線或站點時，要同步更新 `src/live.ts` 的 `STOP` 對照表（測試會檢查站名是否對得上）。
 
+## 中英雙語
+
+第一次打開依瀏覽器語言（中文以外都顯示英文），右上角（寬螢幕在側邊欄底部）可切換，選擇記在這台裝置。分享英文版用 `?lang=en`，中文版用 `?lang=zh`。
+
+- 介面文字在用到的地方寫 `tr("中文", "English")`，兩種一起改。
+- 站名與 `src/data.ts` 班表文字的英文在 `src/i18n.ts`；改班表時漏了翻譯，測試會失敗。
+- 英文站名照總務處英文版校車公告的寫法。
+- 後台、測試頁、測試面板只有中文。
+
 ## 每學期、每學年要更新的資料
 
 都在 `src/data.ts`：
@@ -48,6 +57,7 @@ npm run build    # 產生 dist/
 ## 檔案
 
 - `src/data.ts`：班表、路線、國定假日
+- `src/i18n.ts`：語言切換、英文站名與班表文字
 - `src/logic.ts`：下一班、尖離峰、排隊位置、臺北時間、抓取時段
 - `src/live.ts`：抓取與篩選公開資料
 - `src/analytics.ts`：流量統計（GA4），評估 ID 填在 `GA_ID`，留空就不載入

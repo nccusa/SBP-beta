@@ -7,10 +7,12 @@ import { LocateFixed } from "lucide-react";
 import { BusNavigationHeader } from "@/components/bus/BusNavigationHeader";
 import { BusRouteInfo } from "@/components/bus/BusRouteInfo";
 import { DirectionSegmentedControl } from "@/components/bus/DirectionSegmentedControl";
+import { LangButton } from "@/components/bus/LangButton";
 import { Phr } from "@/components/bus/Phr";
 import { switchDay } from "@/components/bus/transitions";
 import { RideRules, Sources } from "@/components/bus/RideRules";
 import { HOLI, INFO, INFO_WK, MODE_NOTE, WEEKDAYS } from "@/data";
+import { dataText, listSep, stopName, tr } from "@/i18n";
 import { GA_ID } from "@/analytics";
 import { DOWN_STOPS, MARK_METERS, getGeoPref, locateOnce, setGeoPref, type GeoPref } from "@/geo";
 
@@ -38,30 +40,31 @@ export function ScheduleInfo({ mode, today, onMode, now, focus, onGuide, onBack,
   return (
     <>
       <div className="lg:hidden">
-        <BusNavigationHeader title="班表與規定" onBack={onBack} />
+        <BusNavigationHeader title={tr("班表與規定", "Timetable & rules")} onBack={onBack} action={<LangButton />} />
       </div>
-      <h1 className="hidden px-4 pt-6 text-[22px] font-bold leading-tight text-text-primary lg:block">班表與規定</h1>
+      <h1 className="hidden px-4 pt-6 text-[22px] font-bold leading-tight text-text-primary lg:block">{tr("班表與規定", "Timetable & rules")}</h1>
       {testSlot}
       <main className="flex select-text flex-col gap-5 px-4 pb-4 pt-3">
         {/* 寬螢幕：切換器不拉滿整頁寬 */}
         <div className="lg:w-[360px]">
         <DirectionSegmentedControl
-          label="班表"
+          label={tr("班表", "Timetable")}
           value={mode}
           onChange={(m) => switchDay(() => onMode(m))}
           options={[
-            { value: "weekday", label: "平日" },
-            { value: "weekend", label: "假日" },
+            { value: "weekday", label: tr("平日", "Weekday") },
+            { value: "weekend", label: tr("假日", "Weekend") },
           ]}
         />
         </div>
         {/* 行駛日說明也放在卡片裡：這一頁除了頁面標題，不放卡片外的文字 */}
         <p className="numo-card px-5 py-4 text-sm leading-[1.5] text-text-secondary">
-          <span className="block font-bold text-text-primary">{mode === "weekend" ? "假日" : "平日"}行駛日</span>
-          {mode === "weekend" ? HOLI : WEEKDAYS}
+          <span className="block font-bold text-text-primary">{mode === "weekend" ? tr("假日行駛日", "Weekend & holiday service") : tr("平日行駛日", "Weekday service")}</span>
+          {dataText(mode === "weekend" ? HOLI : WEEKDAYS)}
           {MODE_NOTE[mode] && (
             <>
-              。<Phr text={MODE_NOTE[mode]} />
+              {tr("。", ". ")}
+              <Phr text={dataText(MODE_NOTE[mode])} />
             </>
           )}
         </p>
@@ -100,31 +103,37 @@ function GeoCard({ onGuide }: { onGuide: () => void }) {
   };
   return (
     <section aria-labelledby="geo-title" className="numo-card grid gap-3 px-5 py-5 text-sm leading-[1.6] text-text-secondary">
-      <h2 id="geo-title" className="text-title3 text-text-primary">定位與隱私</h2>
+      <h2 id="geo-title" className="text-title3 text-text-primary">{tr("定位與隱私", "Location & privacy")}</h2>
       <p>
-        <Phr text={`打開或回到首頁時查一次你的位置：離你 ${MARK_METERS} 公尺內最近的站，會在路線圖上標出來；打開時如果在${DOWN_STOPS.join("、")}附近就顯示返程，其他地方顯示去程。位置只在這支手機上比對，不會上傳或儲存。`} />
+        <Phr text={tr(
+          `打開或回到首頁時查一次你的位置：離你 ${MARK_METERS} 公尺內最近的站，會在路線圖上標出來；打開時如果在${DOWN_STOPS.join("、")}附近就顯示返程，其他地方顯示去程。位置只在這支手機上比對，不會上傳或儲存。`,
+          `Your location is checked once each time you open or return to the home page. The nearest stop within ${MARK_METERS} m is marked on the map. If you open the page near ${DOWN_STOPS.map(stopName).join(listSep())}, it shows downhill buses; anywhere else, uphill. Your location is only compared on this device and is never uploaded or stored.`,
+        )} />
       </p>
       <div className="flex items-center justify-between gap-3">
         <span className="flex items-center gap-2 font-medium text-text-primary">
           <LocateFixed className={on ? "size-4 text-accent-text" : "size-4 text-text-tertiary"} aria-hidden="true" />
-          {on ? "已開啟" : "未開啟"}
+          {on ? tr("已開啟", "On") : tr("未開啟", "Off")}
         </span>
         <button
           type="button"
           onClick={toggle}
           className="cursor-pointer rounded-full border border-edge bg-surface px-4 py-1.5 text-sm font-bold text-text-primary shadow-tag outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {on ? "關閉定位" : "開啟定位"}
+          {on ? tr("關閉定位", "Turn off") : tr("開啟定位", "Turn on")}
         </button>
       </div>
-      {on && <p className="text-xs">如果之前在瀏覽器按過「不允許」，要到瀏覽器的網站設定裡開啟位置權限。</p>}
+      {on && <p className="text-xs">{tr("如果之前在瀏覽器按過「不允許」，要到瀏覽器的網站設定裡開啟位置權限。", "If you blocked location before, allow it again in your browser’s site settings.")}</p>}
       {GA_ID && (
         <p>
-          <Phr text="本站用 Google Analytics 統計瀏覽量：會使用 Cookie，並記錄看了哪些畫面、捲動與點連結等操作、裝置類型與大概的地區；不含你的定位座標，也不用於廣告。" />
+          <Phr text={tr(
+            "本站用 Google Analytics 統計瀏覽量：會使用 Cookie，並記錄看了哪些畫面、捲動與點連結等操作、裝置類型與大概的地區；不含你的定位座標，也不用於廣告。",
+            "This site uses Google Analytics to count visits. It uses cookies and records the pages you view, actions such as scrolling and link clicks, your device type and approximate region. It never includes your coordinates and is not used for ads.",
+          )} />
         </p>
       )}
       <button type="button" onClick={onGuide} className="w-fit cursor-pointer text-sm font-medium text-text-primary underline underline-offset-4">
-        重新看使用說明
+        {tr("重新看使用說明", "Show the guide again")}
       </button>
     </section>
   );

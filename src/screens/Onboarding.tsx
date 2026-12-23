@@ -3,6 +3,7 @@
 import { LocateFixed } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import logo from "@/assets/logo-buswhere.svg";
+import { LangButton } from "@/components/bus/LangButton";
 import { Phr } from "@/components/bus/Phr";
 import { StopGlow } from "@/components/bus/BusMarker";
 import { StationRouteMatrix } from "@/components/bus/StationRouteMatrix";
@@ -13,6 +14,7 @@ import { BUS_DATA } from "@/data";
 import { DOWN_STOPS } from "@/geo";
 import type { Computed } from "@/logic";
 import type { LiveBus } from "@/live";
+import { getLang, tr } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -33,23 +35,23 @@ export function Onboarding({ onDone }: Props) {
       art: (
         <img src={logo} alt="" width={140} height={140} className="m-1 rounded-[12.5%] shadow-numo motion-safe:animate-[ob-pop_.6s_cubic-bezier(.34,1.56,.64,1)_both]" />
       ),
-      title: "校車在哪裡？",
+      title: tr("校車在哪裡？", "Where’s the bus?"),
       body: (
         <>
-          政大校園公車 1、2、3 路
+          {tr("政大校園公車 1、2、3 路", "NCCU campus Routes 1, 2 and 3.")}
           <br />
-          現在開到哪一站，一張圖看完。
+          {tr("現在開到哪一站，一張圖看完。", "See where every bus is, on one map.")}
         </>
       ),
     },
     {
       art: <Demo />,
-      title: "怎麼看這張圖",
+      title: tr("怎麼看這張圖", "How to read the map"),
       body: (
         <>
-          每條直線是一條路線，左邊是站名。
+          {tr("每條直線是一條路線，左邊是站名。", "Each line is a route.")}
           <br />
-          上方切換去程（上山）或返程（下山）。
+          {tr("上方切換去程（上山）或返程（下山）。", "Switch uphill or downhill at the top.")}
         </>
       ),
     },
@@ -59,16 +61,16 @@ export function Onboarding({ onDone }: Props) {
           <LocateFixed className="size-12 text-accent-text" strokeWidth={2} aria-hidden="true" />
         </span>
       ),
-      title: "用位置幫你選方向",
+      title: tr("用位置幫你選方向", "Use your location"),
       body: (
         <>
           <p>
-            <Phr text={`人在${DOWN_STOPS.join("、")}，多半是要下山，會直接打開返程。`} />
+            <Phr text={tr(`人在${DOWN_STOPS.join("、")}，多半是要下山，會直接打開返程。`, "At most stops up the hill, we’ll show downhill buses first.")} />
           </p>
           <ul role="list" className="mt-4 grid gap-2 text-start text-sm">
-            <Point>只在這支手機上找最近的站牌，位置不上傳、不儲存。</Point>
-            <Point>打開或回到首頁時查一次，不在背景追蹤。</Point>
-            <Point>不允許也能用：預設去程，隨時可手動切換。</Point>
+            <Point>{tr("只在這支手機上找最近的站牌，位置不上傳、不儲存。", "The nearest stop is found on this device. Your location is never uploaded or stored.")}</Point>
+            <Point>{tr("打開或回到首頁時查一次，不在背景追蹤。", "Checked once when you open or return to the home page. No background tracking.")}</Point>
+            <Point>{tr("不允許也能用：預設去程，隨時可手動切換。", "Works without it too: starts on uphill, and you can switch anytime.")}</Point>
           </ul>
         </>
       ),
@@ -84,10 +86,11 @@ export function Onboarding({ onDone }: Props) {
       aria-labelledby="ob-title"
       className="flex h-[calc(100svh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[520px] flex-col overflow-hidden px-6 pb-5 pt-3"
     >
-      <div className="flex h-10 shrink-0 justify-end">
+      <div className="flex h-10 shrink-0 items-center justify-between">
+        <LangButton />
         {!last && (
           <button type="button" className="cursor-pointer px-2 text-sm font-medium text-text-secondary" onClick={() => guideStep(() => setStep(cards.length - 1))}>
-            略過
+            {tr("略過", "Skip")}
           </button>
         )}
       </div>
@@ -103,7 +106,7 @@ export function Onboarding({ onDone }: Props) {
       </div>
 
       <div className="grid shrink-0 gap-2 pt-4">
-        <ol aria-label={`第 ${step + 1} 張，共 ${cards.length} 張`} className="mb-2 flex justify-center gap-2">
+        <ol aria-label={tr(`第 ${step + 1} 張，共 ${cards.length} 張`, `Page ${step + 1} of ${cards.length}`)} className="mb-2 flex justify-center gap-2">
           {cards.map((_, i) => (
             <li key={i} aria-hidden="true" className={cn("h-2 rounded-full transition-all", i === step ? "w-6 bg-primary" : "w-2 bg-placeholder")} />
           ))}
@@ -112,15 +115,15 @@ export function Onboarding({ onDone }: Props) {
           <>
             <button type="button" className={primary} onClick={() => onDone("on")}>
               <LocateFixed className="me-2 size-5" aria-hidden="true" />
-              允許定位
+              {tr("允許定位", "Allow location")}
             </button>
             <button type="button" className={quiet} onClick={() => onDone("off")}>
-              先不要
+              {tr("先不要", "Not now")}
             </button>
           </>
         ) : (
           <button type="button" className={primary} onClick={() => guideStep(() => setStep(step + 1))}>
-            下一步
+            {tr("下一步", "Next")}
           </button>
         )}
       </div>
@@ -190,7 +193,7 @@ function Demo() {
   const row = (on: boolean) => cn("flex items-center gap-3 text-start transition-opacity duration-300", on ? "opacity-100" : "opacity-75");
   return (
     <div className="flex items-center gap-4">
-      <div className="w-[164px] transition-opacity" style={{ opacity: fading ? 0 : 1, transitionDuration: `${FADE}ms` }}>
+      <div className={cn("transition-opacity", getLang() === "en" ? "w-[188px]" : "w-[164px]")} style={{ opacity: fading ? 0 : 1, transitionDuration: `${FADE}ms` }}>
         <StationRouteMatrix key={round} routes={[{ r: DEMO_ROUTE, c: DEMO_C }]} stations={{ up: DEMO_STOPS, down: [] }} dir="up" vehicles={buildVehicles([DEMO_ROUTE], [step.bus])} known now={600} />
       </div>
       <ul role="list" className="grid gap-4 text-sm text-text-primary">
@@ -198,7 +201,7 @@ function Demo() {
           <span className="grid w-9 place-items-center">
             <StopGlow />
           </span>
-          停在這一站
+          {tr("停在這一站", "At this stop")}
         </li>
         <li className={row(shown === "move")}>
           <span className="grid w-9 place-items-center">
@@ -208,17 +211,17 @@ function Demo() {
               <span className="stop-core absolute -bottom-1 left-1/2 size-3.5 -translate-x-1/2 rounded-full" />
             </span>
           </span>
-          開往下一站
+          {tr("開往下一站", "On the way")}
         </li>
         <li className={row(shown === "move")}>
           <span className="grid w-9 place-items-center">
             <span className="size-3.5 rounded-full stop-pale" />
           </span>
-          下一站
+          {tr("下一站", "Next stop")}
         </li>
         <li className={row(true)}>
           <span className="grid w-9 place-items-center font-bold tnum">4'</span>
-          幾分後發車
+          {tr("幾分後發車", "Min to depart")}
         </li>
       </ul>
     </div>

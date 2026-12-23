@@ -1,6 +1,7 @@
 // Figma directionSegmentedControl（1:1702）：內凹軌道上浮起一顆選中的按鈕，沒有框線；
 // 文字照 Open NCCU Web 的 Segmented control，同為 14px Bold：選中用 accent-text，沒選中用次要文字色（Figma 的 #AEAEB2 對比不足）
 import type { KeyboardEvent, ReactNode } from "react";
+import { tr } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { EXIT_MS, FADE, SLIDE, SLIDE_EASE } from "./motion";
 
@@ -17,7 +18,7 @@ export function DirectionSegmentedControl<T extends string>({
   marker,
   markerOn,
   busy,
-  busyText = "這個方向有車",
+  busyText = tr("這個方向有車", "buses running this way"),
   instant,
   pending,
 }: {
@@ -88,7 +89,7 @@ export function DirectionSegmentedControl<T extends string>({
                 // 車從這個方向的終點開出去之後，另一個方向的點才亮
                 style={{ opacity: dot ? 1 : 0, transform: `scale(${dot ? 1 : 0})`, transitionDuration: `${FADE}ms`, transitionDelay: `${dot ? EXIT_MS / 2 : 0}ms` }}
               />
-              {dot && <span className="sr-only">（{busyText}）</span>}
+              {dot && <span className="sr-only">{tr(`（${busyText}）`, ` (${busyText})`)}</span>}
             </span>
           </button>
         );
