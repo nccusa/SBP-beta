@@ -27,7 +27,7 @@ function FoldSummary({ className, children }: { className?: string; children: Re
       )}
     >
       <span>{children}</span>
-      <ChevronDown aria-hidden="true" className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+      <ChevronDown aria-hidden="true" className="size-4 shrink-0 transition-transform duration-(--move) ease-(--glide) group-open:rotate-180 motion-reduce:transition-none" />
     </summary>
   );
 }

@@ -8,6 +8,17 @@
   元件只用 @theme 產生的工具類，頁面不寫死色碼。
   深色的值在下面的 .dark，跟隨系統設定（theme.ts）。
 */
+/* 動畫時間：和 components/bus/time.ts 的 TIME 同一組（有測試比對）。沒寫時間的 transition-* 都用 --fade */
+:root {
+  --fade: 250ms;
+  --move: 500ms;
+  --glide: cubic-bezier(0.45, 0, 0.2, 1);
+  --spring: cubic-bezier(.34,1.35,.64,1);
+}
+@theme {
+  --default-transition-duration: var(--fade);
+  --default-transition-timing-function: ease-out;
+}
 :root {
   /* 色票 */
   --figma-surface: #f0f0f0;
@@ -433,40 +444,5 @@
   }
   .swap-out {
     display: none;
-  }
-}
-
-/* ── 三態動畫示範頁（anim-demo.html） ── */
-/* 預計抵達的淡藍：簡單淡入、淡出 */
-.anim-pale {
-  transition: opacity 420ms ease-out;
-}
-/* 收到抵達訊號：藍點從站心長出來，略微超出再收好 */
-.anim-grow {
-  animation: anim-grow 520ms cubic-bezier(0.34, 1.45, 0.64, 1) both;
-}
-/* 開出：藍點縮回站裡，藍線同時從這裡描出去 */
-.anim-shrink {
-  animation: anim-shrink 320ms cubic-bezier(0.4, 0, 1, 1) both;
-}
-@keyframes anim-grow {
-  from {
-    transform: scale(0);
-    opacity: 0;
-  }
-  30% {
-    opacity: 1;
-  }
-}
-@keyframes anim-shrink {
-  to {
-    transform: scale(0);
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .anim-grow,
-  .anim-shrink {
-    animation-duration: 1ms;
   }
 }

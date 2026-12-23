@@ -17,7 +17,7 @@ import { Cars } from "./BusMarker";
 import { RoutePages } from "./RoutePages";
 import { Digits } from "./Digits";
 import { markHere } from "./transitions";
-import { EXIT_MS } from "./motion";
+import { FADE } from "./motion";
 import { TUNING } from "./tuning";
 
 const ROW = 52; // 每列高度
@@ -173,7 +173,7 @@ function RouteRail({ rows, state, spots, known, closed }: { rows: number[]; stat
   const ys = rows.map(yOf);
   const faded = !spots.length;
   return (
-    <div className={cn("absolute inset-0 transition-opacity", faded && (closed ? "opacity-35" : "opacity-60"))} style={{ transitionDuration: `${EXIT_MS}ms` }}>
+    <div className={cn("absolute inset-0 transition-opacity", faded && (closed ? "opacity-35" : "opacity-60"))} style={{ transitionDuration: `${FADE}ms` }}>
       {/* 軌道：起訖站之間，沒停的站只有線穿過 */}
       <span data-track className="absolute left-1/2 w-1 -translate-x-1/2 rounded-full bg-surface shadow-dimple" style={{ top: ys[0], height: ys[ys.length - 1] - ys[0] }} />
       {/* 站點；車正開往的下一站是淡藍（將進站） */}

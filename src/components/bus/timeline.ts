@@ -7,10 +7,11 @@
 // 位置用一個數字（沿路線的長度或 y 座標），由呼叫的人決定意義。
 import { useLayoutEffect, useRef } from "react";
 import { frameTime, onFrame } from "./motion";
+import { TIME } from "./time";
 import { TUNING, type Curve, type Params } from "./tuning";
 
 /** 收到到站事件時，藍線還沒畫完的話，用這段時間補完（毫秒） */
-const FINISH = 250;
+const FINISH = TIME.fade;
 /** 收到到站後，藍點長出來之前的小停頓不用：長出從線到站那一刻開始 */
 /** 位置差小於這個值就算到位 */
 const EPS = 0.5;

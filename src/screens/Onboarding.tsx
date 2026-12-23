@@ -33,7 +33,7 @@ export function Onboarding({ onDone }: Props) {
     {
       // 陰影用 CSS、不寫在 SVG 裡：iPhone Safari 會把 SVG 濾鏡畫成低解析點陣，圓角變鋸齒
       art: (
-        <img src={logo} alt="" width={140} height={140} className="m-1 rounded-[12.5%] shadow-numo motion-safe:animate-[ob-pop_.6s_cubic-bezier(.34,1.56,.64,1)_both]" />
+        <img src={logo} alt="" width={140} height={140} className="m-1 rounded-[12.5%] shadow-numo motion-safe:animate-[ob-pop_var(--move)_var(--spring)_both]" />
       ),
       title: tr("校車在哪裡？", "Where’s the bus?"),
       body: (
@@ -108,7 +108,7 @@ export function Onboarding({ onDone }: Props) {
       <div className="grid shrink-0 gap-2 pt-4">
         <ol aria-label={tr(`第 ${step + 1} 張，共 ${cards.length} 張`, `Page ${step + 1} of ${cards.length}`)} className="mb-2 flex justify-center gap-2">
           {cards.map((_, i) => (
-            <li key={i} aria-hidden="true" className={cn("h-2 rounded-full transition-all", i === step ? "w-6 bg-primary" : "w-2 bg-placeholder")} />
+            <li key={i} aria-hidden="true" className={cn("h-2 rounded-full transition-all duration-(--move) ease-(--glide)", i === step ? "w-6 bg-primary" : "w-2 bg-placeholder")} />
           ))}
         </ol>
         {last ? (
@@ -153,8 +153,8 @@ type Step = { bus: LiveBus; hold: number };
 const at = (i: number, onStop: boolean): LiveBus => ({ id: "demo", no: "2", dir: "up", stop: DEMO_STOPS[i], onStop });
 // 停站多停一下：車依資料間隔滑行，進站後還有約半秒停在站上，看得出「停靠」
 const SCRIPT: Step[] = DEMO_STOPS.flatMap((_, i) => [
-  { bus: at(i, true), hold: TRAVEL + 2300 },
-  ...(i < DEMO_STOPS.length - 1 ? [{ bus: at(i, false), hold: TRAVEL + 1300 }] : []),
+  { bus: at(i, true), hold: TRAVEL + 2000 },
+  ...(i < DEMO_STOPS.length - 1 ? [{ bus: at(i, false), hold: TRAVEL + 1000 }] : []),
 ]);
 
 /** 依劇本推進；App 切到背景時暫停。一輪結束先淡出，換新的一輪再淡入（不倒著滑回起點） */
@@ -190,7 +190,7 @@ function Demo() {
   // 圖例和車、站點同一刻換
   const shown = step.bus.onStop ? "stop" : "move";
   // 沒輪到的說明只淡到 75%：再淡文字對比就低於 4.5:1
-  const row = (on: boolean) => cn("flex items-center gap-3 text-start transition-opacity duration-300", on ? "opacity-100" : "opacity-75");
+  const row = (on: boolean) => cn("flex items-center gap-3 text-start transition-opacity", on ? "opacity-100" : "opacity-75");
   return (
     <div className="flex items-center gap-4">
       <div className={cn("transition-opacity", getLang() === "en" ? "w-[188px]" : "w-[164px]")} style={{ opacity: fading ? 0 : 1, transitionDuration: `${FADE}ms` }}>

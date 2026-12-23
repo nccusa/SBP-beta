@@ -198,7 +198,7 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
                   <a
                     href={it.href}
                     aria-label={it.label}
-                    className="numo-card flex w-full flex-col items-start gap-2 px-4 py-3 outline-none transition-shadow duration-200 hover:shadow-[var(--sh-card),0_6px_22px_-4px_#00000033] focus-visible:ring-2 focus-visible:ring-ring"
+                    className="numo-card flex w-full flex-col items-start gap-2 px-4 py-3 outline-none transition-shadow hover:shadow-[var(--sh-card),0_6px_22px_-4px_#00000033] focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span className="flex items-center gap-2">
                       <RouteBadge no={it.no} live={it.live} off={it.off} size="sm" />

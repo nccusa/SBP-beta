@@ -1,5 +1,6 @@
 // 測試頁裡「手機」的內容（preview-phone.html）：正式頁的 App 原封不動，外面由 world.ts 餵資料、由 scenes.ts 的劇本操作。
 import { nextFrame, realTimeout, finishAll, advance, resetWorld, servedCount, setBuses, setPlace, setRate } from "./world";
+import "./times";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import "@/styles.css";
@@ -12,6 +13,8 @@ export type PhoneEvent = { say?: string; /** 起始畫面擺好了 */ ready?: bo
 export type Phone = {
   /** start：等它完成才開演（兩支手機同時開始） */
   play: (id: string, on: (e: PhoneEvent) => void, start: Promise<void>) => void;
+  /** 每段動畫的時間，照這支手機目前用的 */
+  specs: Record<string, [string, string][]>;
   rate: (r: number) => void;
   theme: (t: "light" | "dark") => void;
 };
@@ -120,6 +123,7 @@ async function play(id: string, on: (e: PhoneEvent) => void, start: Promise<void
 
 window.phone = {
   play: (id, on, start) => void play(id, on, start),
+  specs: Object.fromEntries(SCENES.map((s) => [s.id, s.spec])),
   rate: setRate,
   theme: (t) => void (document.documentElement.dataset.theme = t),
 };

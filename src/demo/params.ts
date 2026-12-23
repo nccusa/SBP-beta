@@ -11,7 +11,7 @@ type NumKey = { [K in keyof Params]: Params[K] extends number ? K : never }[keyo
 export const DEPART: Slider[] = [
   { key: "shrink", label: "藍點縮回", min: 80, max: 1200, step: 20, unit: "ms" },
   { key: "drawDelay", label: "描線延遲", min: 0, max: 1000, step: 20, unit: "ms", hint: "藍點開始縮回後多久才開始畫線" },
-  { key: "drive", label: "行駛時間", min: 1, max: 12, step: 0.1, unit: "秒", hint: "線從這站畫到下一站" },
+  { key: "drive", label: "行駛時間", min: 0.2, max: 12, step: 0.1, unit: "秒", hint: "線從這站畫到下一站" },
   { key: "lineWidth", label: "藍線粗細", min: 2, max: 8, step: 0.5, unit: "px" },
   { key: "dwell", label: "停站時間", min: 0.5, max: 8, step: 0.1, unit: "秒", hint: "示範頁循環用，正式頁不用" },
 ];

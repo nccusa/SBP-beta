@@ -1,5 +1,6 @@
 // 動畫清單：每一段的起始畫面、演出步驟與時間。時間全部讀正式頁的常數，改了參數這裡會跟著變。
 import { FADE, EXIT_MS } from "@/components/bus/motion";
+import { TIME } from "@/components/bus/time";
 import { MOTION } from "@/components/bus/transitions";
 import { TUNING as T } from "@/components/bus/tuning";
 import type { Dir } from "@/data";
@@ -22,7 +23,7 @@ export type Stage = {
 };
 export type Scene = { id: string; group: string; name: string; when: string; spec: [string, string][]; setup: Setup; play: (s: Stage) => Promise<void> };
 
-const ms = (n: number) => `${n} ms`;
+const ms = (n: number) => `${Math.round(n)} ms`;
 const { dur, shift, leave, enter, fade } = MOTION.dir;
 const DIR_SPEC: [string, string][] = [
   ["選取塊、卡片下緣", ms(dur)],
@@ -46,7 +47,7 @@ export const SCENES: Scene[] = [
       for (let i = 0; i < 3; i++) {
         s.say(`離開${stops[i]}`);
         s.buses([at(stops[i], false)]);
-        await s.wait(T.drive * 1000 + 300);
+        await s.wait(T.drive * 1000 + 900);
         s.say(`抵達${stops[i + 1]}`);
         s.buses([at(stops[i + 1])]);
         await s.wait(1700);
@@ -59,7 +60,7 @@ export const SCENES: Scene[] = [
     async play(s) {
       s.say("離開百年樓，往藝文中心");
       s.buses([at("百年樓", false)]);
-      await s.wait(T.drive * 1000 + 300);
+      await s.wait(T.drive * 1000 + 900);
     },
   },
   {
@@ -77,7 +78,7 @@ export const SCENES: Scene[] = [
     async play(s) {
       s.say("2 路、3 路離站");
       s.buses([at("百年樓", false), at("好漢坡", false, "up", "B", "2")]);
-      await s.wait(T.drive * 1000 + 300);
+      await s.wait(T.drive * 1000 + 900);
       s.say("2 路、3 路到站");
       s.buses([at("藝文中心"), at("自強一二三舍", true, "up", "B", "2")]);
       await s.wait(1700);
@@ -85,7 +86,7 @@ export const SCENES: Scene[] = [
   },
   {
     id: "soon", group: "公車", name: "倒數變成「進站中」", when: "下一站剩一分鐘內",
-    spec: [["膠囊換字", ms(FADE)], ["數字滾動", "260 ms"]], setup: { hash: "route-3", buses: [at("山居學習中心", false, "down")] },
+    spec: [["膠囊換字", ms(FADE)], ["數字滾動", ms(FADE)]], setup: { hash: "route-3", buses: [at("山居學習中心", false, "down")] },
     async play(s) {
       s.say("過了一分鐘");
       s.advance(60);
@@ -108,7 +109,7 @@ export const SCENES: Scene[] = [
   },
   {
     id: "turn", group: "公車", name: "折返", when: "車離開折返站，改由返程接手",
-    spec: [["去程的車淡出", ms(FADE)], ["返程亮點延遲", ms(EXIT_MS / 2)], ["亮點淡入", ms(FADE)]], setup: { hash: "route-3", buses: [at("山居學習中心")] },
+    spec: [["去程的車淡出", ms(FADE)], ["返程亮點延遲", ms(FADE)], ["亮點淡入", ms(FADE)]], setup: { hash: "route-3", buses: [at("山居學習中心")] },
     async play(s) {
       s.say("離開山居學習中心，去程不再顯示");
       s.buses([at("山居學習中心", false)]);
@@ -151,7 +152,7 @@ export const SCENES: Scene[] = [
   },
   {
     id: "here", group: "首頁", name: "標出離你最近的站", when: "位置比畫面晚到",
-    spec: [["箭頭落下", `${MOTION.here.drop}px・${ms(MOTION.here.dur)}`], ["藍底淡入", ms(MOTION.here.dur / 2)]], setup: { geo: true, buses: [at("百年樓")] },
+    spec: [["箭頭落下", `${MOTION.here.drop}px・${ms(MOTION.here.dur)}`], ["藍底淡入", ms(MOTION.here.fade)]], setup: { geo: true, buses: [at("百年樓")] },
     async play(s) {
       s.say("位置來了：好漢坡");
       s.place(STOP_COORDS["好漢坡"]);
@@ -160,7 +161,7 @@ export const SCENES: Scene[] = [
   },
   {
     id: "digits", group: "首頁", name: "倒數數字", when: "每過一分鐘",
-    spec: [["變動的那一位滾上來", "260 ms"]], setup: { buses: [at("百年樓")] },
+    spec: [["變動的那一位滾上來", ms(FADE)]], setup: { buses: [at("百年樓")] },
     async play(s) {
       for (let i = 0; i < 2; i++) {
         s.say("過了一分鐘");
@@ -222,7 +223,7 @@ export const SCENES: Scene[] = [
   },
   {
     id: "fold", group: "操作", name: "展開更早的班次", when: "按「更早的幾個小時」",
-    spec: [["下方讓位", ms(MOTION.fold.dur)], ["每列淡入", `${ms(MOTION.fold.fade)}，間隔 ${ms(MOTION.fold.stagger)}`]], setup: { hash: "route-3", scroll: "details summary" },
+    spec: [["下方讓位", ms(MOTION.fold.dur)], ["讓到哪一列，那一列淡入", ms(MOTION.fold.fade)]], setup: { hash: "route-3", scroll: "details summary" },
     async play(s) {
       s.say("展開");
       await s.tap("details summary");
@@ -234,7 +235,7 @@ export const SCENES: Scene[] = [
   },
   {
     id: "day", group: "操作", name: "切換平日、假日", when: "在班表與規定頁",
-    spec: [["卡片移到新位置", ms(MOTION.day.dur)], ["新卡片淡入", `${ms(MOTION.day.fade)}・上移 ${MOTION.day.rise}px`]], setup: { hash: "info" },
+    spec: [["選取塊", ms(MOTION.day.dur)], ["舊的卡片退場", `0～${ms(MOTION.day.leave)}`], ["新的卡片進場", `上移 ${MOTION.day.rise}px・${Math.round(MOTION.day.leave)}～${ms(MOTION.day.leave + MOTION.day.fade)}`]], setup: { hash: "info" },
     async play(s) {
       s.say("切到假日");
       await s.tap(dirTab(2));
@@ -246,7 +247,7 @@ export const SCENES: Scene[] = [
   },
   {
     id: "guide", group: "介紹頁", name: "標誌彈出、換卡", when: "第一次打開網站",
-    spec: [["標誌彈出", "600 ms"], ["卡片滑入", `${MOTION.guide.shift}px・${ms(MOTION.guide.dur)}`], ["淡入", ms(MOTION.guide.fade)]], setup: { guide: true },
+    spec: [["標誌彈出", ms(TIME.move)], ["卡片滑入", `${MOTION.guide.shift}px・${ms(MOTION.guide.dur)}`], ["淡入", ms(MOTION.guide.fade)]], setup: { guide: true },
     async play(s) {
       s.say("第一張：標誌彈出");
       await s.open({ guide: true });

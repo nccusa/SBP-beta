@@ -6,7 +6,7 @@ export function RouteBadge({ no, live, off, size = "md", className }: { no: stri
     <span
       aria-hidden="true"
       className={cn(
-        "grid shrink-0 place-items-center rounded-full border border-edge font-bold text-text-primary shadow-tag tnum transition-colors duration-300",
+        "grid shrink-0 place-items-center rounded-full border border-edge font-bold text-text-primary shadow-tag tnum transition-colors",
         size === "md" ? "size-9 text-base" : "size-7 text-sm",
         live ? "bg-next" : "bg-surface",
         off && "text-text-tertiary",

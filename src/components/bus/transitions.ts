@@ -12,39 +12,37 @@
 //   系統開了「減少動態效果」：全部直接切換。
 import { flushSync } from "react-dom";
 import { prefersReducedMotion } from "./motion";
+import { GLIDE, GLIDE_POINTS, SPRING, SWIFT, TIME } from "./time";
 
-const IOS = "cubic-bezier(.32,.72,0,1)";
-/** 換方向用：慢慢起步、慢慢停。IOS 起步太快，選取塊、卡片下緣走長距離時前 0.1 秒就走掉大半，看起來像用跳的 */
-const GLIDE_POINTS = [0.45, 0, 0.2, 1] as const;
-const GLIDE = `cubic-bezier(${GLIDE_POINTS.join()})`;
-const SPRING = "cubic-bezier(.34,1.35,.64,1)";
+/** 一進一出的動作裡，淡出、淡入各佔全長的比例 */
+const PART = Math.min(0.6, TIME.fade / TIME.move);
 
-/** 時間是 ms，距離是 px */
+/** 時間一律來自 TIME（time.ts）；距離是 px */
 export const MOTION = {
-  /** 進路線頁：標題從列表移到頁首，走過之後（wait）新頁內容才淡入、上移 rise。返回：首頁原樣出現，剛才那一列從 scale 放開 */
-  nav: { dur: 380, wait: 70, fade: 180, rise: 12, scale: 0.97 },
+  /** 進路線頁：標題從列表移到頁首，一離開原位（wait）新頁內容就淡入、上移 rise。返回：首頁原樣出現，剛才那一列從 scale 放開 */
+  nav: { dur: TIME.move, wait: TIME.tap, fade: TIME.fade, rise: 12, scale: 0.97 },
   /** 按下去：縮小到 scale，放開彈回；路線列的箭頭前移 nudge */
-  press: { scale: 0.95, down: 90, up: 320, nudge: 4 },
-  /** 展開更早的班次 */
-  fold: { dur: 300, stagger: 24, fade: 160 },
+  press: { scale: 0.95, down: TIME.tap, up: TIME.fade, nudge: 4 },
+  /** 展開更早的班次：下方讓出位置，讓到哪一列，那一列才淡入 */
+  fold: { dur: TIME.move, fade: TIME.fade },
   /** 切換平日、假日 */
-  day: { dur: 340, fade: 200, rise: 12 },
+  day: { dur: TIME.move, leave: TIME.move * (0.95 - PART), fade: TIME.fade, rise: 12 },
   /**
-   * 切換去程、返程（dur、shift 是 Sami 2026-12-22 選的）。選取塊帶著整件事走，其他東西不會先換完：
+   * 切換去程、返程（shift 是 Sami 2026-12-22 選的）。選取塊帶著整件事走，其他東西不會先換完：
    *   一直在的（選取塊、路線軸、你所在的站、卡片下緣、下面的區塊）從頭移到尾，同一個時間與曲線
    *   舊的站名、車：選取塊離開時退場（前 leave）；新的：選取塊快到時進場（從 enter 開始，花 fade）
    *   tint：標籤換色，落在選取塊經過的那一段
    * 比例都是相對 dur
    */
-  dir: { dur: 550, shift: 12, leave: 0.38, enter: 0.34, fade: 0.5, tint: { delay: 0.16, dur: 0.4 } },
+  dir: { dur: TIME.move, shift: 12, leave: PART, enter: 0.95 - PART, fade: PART, tint: { delay: 0.18, dur: PART } },
   /** 定位決定方向時，下面的區塊讓位 */
-  settle: { dur: 300 },
+  settle: { dur: TIME.move },
   /** 打開網站：站點本來就在，路線由上往下連起來；每條路線間隔 routes */
-  intro: { dur: 460, routes: 60 },
+  intro: { dur: TIME.move, routes: TIME.step },
   /** 介紹頁換卡 */
-  guide: { dur: 320, fade: 200, shift: 28 },
+  guide: { dur: TIME.move, fade: TIME.fade, shift: 28 },
   /** 標出離你最近的站：箭頭落下 drop */
-  here: { dur: 420, drop: 14 },
+  here: { dur: TIME.move, fade: TIME.fade, drop: 14 },
 };
 
 const shown = (el: Element) => el.getClientRects().length > 0;
@@ -54,22 +52,20 @@ const onScreen = (r: DOMRect) => r.bottom > 0 && r.top < innerHeight && r.height
 /** 每個元素同時只有一個位移動畫；換新的之前先收掉舊的 */
 const moving = new WeakMap<Element, Animation>();
 const stop = (el: Element) => moving.get(el)?.cancel();
-function move(el: HTMLElement, from: string, dur: number, easing = IOS) {
+function move(el: HTMLElement, from: string, dur: number, easing = GLIDE) {
   stop(el);
   moving.set(el, el.animate({ transform: [from, "none"] }, { duration: dur, easing }));
 }
-/** from：接在別的內容後面換上來的從 SOFT 開始，畫面不會有一瞬間是空的；原本沒有東西的地方才從 0 開始 */
-const SOFT = 0.35;
-function appear(el: Element, dur: number, { delay = 0, from = 0, easing = "ease-out" } = {}) {
+function appear(el: Element, dur: number, { delay = 0, easing = "ease-out" } = {}) {
   // 只給起點，終點用元素自己的樣式（正在離開的車本來就是透明的）
-  el.animate([{ opacity: from, offset: 0 }], { duration: dur, delay, easing, fill: "backwards" });
+  el.animate([{ opacity: 0, offset: 0 }], { duration: dur, delay, easing, fill: "backwards" });
 }
 
 /**
  * 切換畫面，並依「前後都在／只在新畫面」處理 list 裡看得到的元素。
  * key：同一個東西前後的名字；預設是元素本身（沒有被換掉的 DOM）。enter：只在新畫面的怎麼出現。
  */
-function relate(change: () => void, list: () => HTMLElement[], dur: number, key: (el: HTMLElement) => unknown = (el) => el, enter?: (el: HTMLElement) => void, easing = IOS) {
+function relate(change: () => void, list: () => HTMLElement[], dur: number, key: (el: HTMLElement) => unknown = (el) => el, enter?: (el: HTMLElement) => void) {
   const before = new Map<unknown, DOMRect>();
   for (const el of list()) {
     const r = el.getBoundingClientRect(); // 播到一半時就是目前看到的位置
@@ -83,7 +79,7 @@ function relate(change: () => void, list: () => HTMLElement[], dur: number, key:
   for (const { el, r } of after) {
     const b = before.get(key(el));
     if (b) {
-      if ((onScreen(b) || onScreen(r)) && Math.abs(b.top - r.top) > 0.5 && Math.abs(b.left - r.left) < 1) move(el, `translateY(${b.top - r.top}px)`, dur, easing);
+      if ((onScreen(b) || onScreen(r)) && Math.abs(b.top - r.top) > 0.5 && Math.abs(b.left - r.left) < 1) move(el, `translateY(${b.top - r.top}px)`, dur);
     } else if (onScreen(r)) enter?.(el);
   }
 }
@@ -123,19 +119,34 @@ export function navigate(from: string, to: string, change: () => void) {
   }
   if (!a || !b) return;
   title.style.cssText += ";position:relative;z-index:10;transform-origin:0 0";
-  move(title, `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.height / b.height})`, MOTION.nav.dur);
+  move(title, `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.height / b.height})`, MOTION.nav.dur, SWIFT);
 }
 
 // ── 平日、假日 ──
 
-/** 路線卡平日與假日是不同的元素，用標題認 */
-const cardKey = (c: HTMLElement) => c.querySelector("h2,h3")?.textContent ?? "days";
+/** 會跟著平日、假日換掉的（data-day）；乘車規定、定位這些卡片一直都在，只讓位 */
+const daily = () => all("main [data-day]").filter((el) => onScreen(el.getBoundingClientRect()));
+const steady = () => all("main .numo-card").filter((el) => !el.closest("[data-day]"));
+let leavingDay: Animation[] = [];
+/** 選取塊先走（由呼叫的人立刻換），舊的退完才換內容，新的在選取塊快到時進場。退到一半又換：從目前的樣子接著退 */
 export function switchDay(change: () => void) {
   if (prefersReducedMotion()) return flushSync(change);
-  relate(change, () => all("main .numo-card"), MOTION.day.dur, cardKey, (el) => {
-    appear(el, MOTION.day.fade, { from: SOFT });
-    move(el, `translateY(${MOTION.day.rise}px)`, MOTION.day.dur);
-  });
+  const { dur, leave, fade, rise } = MOTION.day;
+  const seen = daily().map((el) => [el, Number(getComputedStyle(el).opacity)] as const);
+  leavingDay.forEach((a) => a.cancel());
+  const out = seen.map(([el, o]) => el.animate({ opacity: [o, 0] }, { duration: leave, easing: "ease-in", fill: "forwards" }));
+  leavingDay = out;
+  const swap = () => {
+    relate(change, steady, dur - leave);
+    out.forEach((a) => a.cancel());
+    leavingDay = [];
+    for (const el of daily()) {
+      appear(el, fade);
+      move(el, `translateY(${rise}px)`, dur - leave);
+    }
+  };
+  if (out.length) out[0].onfinish = swap;
+  else swap();
 }
 
 // ── 按下去的回饋 ──
@@ -169,14 +180,21 @@ export function toggleFold(summary: HTMLElement): boolean {
   const body = summary.nextElementSibling;
   if (!box || !body || prefersReducedMotion()) return false;
   const card = box.closest(".numo-card");
-  // 會被推開的：同一張卡裡接在後面的，以及後面的卡片。清單本身是新出現的，等讓出位置才淡入
+  // 會被推開的：同一張卡裡接在後面的，以及後面的卡片。清單本身是新出現的，等讓出那一列的位置才淡入
   const below = () => {
     const out: HTMLElement[] = [];
     for (let n = box.nextElementSibling; n; n = n.nextElementSibling) out.push(n as HTMLElement);
     return [...out, ...all("main .numo-card").filter((c) => card && card.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)];
   };
   relate(() => (box.open = !box.open), below, MOTION.fold.dur);
-  if (box.open) [...body.children].forEach((c, i) => appear(c as HTMLElement, MOTION.fold.fade, { delay: 60 + i * MOTION.fold.stagger }));
+  if (!box.open) return true;
+  const { dur, fade } = MOTION.fold;
+  const area = body.getBoundingClientRect();
+  for (const c of body.children) {
+    const r = c.getBoundingClientRect();
+    const delay = dur * when((r.top + r.height / 2 - area.top) / area.height);
+    appear(c, Math.max(fade / 2, Math.min(fade, dur - delay)), { delay });
+  }
   return true;
 }
 
@@ -238,7 +256,7 @@ function moveEdge(card: HTMLElement, from: number, dur: number) {
 function resize(change: () => void, dur: number) {
   const old = chart();
   const from = old && bottomOf(old);
-  relate(change, under, dur, undefined, undefined, GLIDE);
+  relate(change, under, dur);
   edge?.el.remove();
   if (old) old.style.position = "";
   edge = null;
@@ -403,7 +421,7 @@ export function intro() {
   if (prefersReducedMotion()) return;
   all("[data-track]").forEach((t, k) => {
     t.style.transformOrigin = "top";
-    t.animate({ transform: ["scaleY(0)", "none"] }, { duration: MOTION.intro.dur, delay: k * MOTION.intro.routes, easing: IOS, fill: "backwards" });
+    t.animate({ transform: ["scaleY(0)", "none"] }, { duration: MOTION.intro.dur, delay: k * MOTION.intro.routes, easing: GLIDE, fill: "backwards" });
   });
 }
 
@@ -424,7 +442,7 @@ export function markHere() {
   if (prefersReducedMotion()) return;
   for (const pill of all("[data-here]")) {
     pill.style.transformOrigin = "left";
-    appear(pill, MOTION.here.dur * 0.5);
+    appear(pill, MOTION.here.fade);
     move(pill, "scale(.85)", MOTION.here.dur, SPRING);
     pill.nextElementSibling?.animate({ transform: [`translateY(${-MOTION.here.drop}px)`, "none"] }, { duration: MOTION.here.dur, easing: SPRING });
   }

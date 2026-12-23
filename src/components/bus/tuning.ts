@@ -1,5 +1,8 @@
 // 動畫參數：示範頁（anim-demo.html）與正式頁共用，兩邊讀同一份 TUNING，時間線程式也是同一份（timeline.ts）。
 // 2026-12-14 Sami 指定的這一組：離站 shrink→描線（drive，inOut）→淡藍；到站 grow＋overshoot→外圈擴散（once）→retract 收線。
+// 2026-12-24 時間改用全站共用的 TIME（time.ts）；回彈、擴散大小等樣子不變。
+import { TIME } from "./time";
+
 export type Ripple = "none" | "once" | "pulse" | "double";
 export type Curve = "linear" | "inOut" | "out" | "in";
 
@@ -36,19 +39,19 @@ export type Params = {
 
 export const TUNING: Params = {
   dwell: 2.6,
-  shrink: 320,
+  shrink: TIME.fade,
   drawDelay: 0,
-  drive: 4.2,
+  drive: TIME.move / 1000,
   curve: "inOut",
   lineWidth: 4,
-  grow: 520,
+  grow: TIME.move,
   growDelay: 0,
   overshoot: 0.45,
-  retract: 450,
-  paleFade: 420,
+  retract: TIME.move,
+  paleFade: TIME.fade,
   paleDelay: 0,
   ripple: "once",
-  rippleDur: 900,
+  rippleDur: TIME.move,
   rippleScale: 2.4,
   rippleGap: 1600,
   keepRing: true,
