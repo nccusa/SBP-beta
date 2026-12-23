@@ -319,6 +319,12 @@
   pre {
     font-family: var(--font-mono);
   }
+  /* 按鈕、切換器、收合列是拿來點的：放在可選取的頁面（班表與規定）裡也不反白 */
+  button,
+  summary,
+  [role="radiogroup"] {
+    @apply select-none;
+  }
   p, dd, li {
     text-wrap: pretty;
   }

@@ -21,7 +21,7 @@ function FoldSummary({ className, children }: { className?: string; children: Re
     <summary
       onClick={fold}
       className={cn(
-        "flex w-fit cursor-pointer select-none list-none items-center gap-1 rounded-lg py-2 text-xs font-medium text-text-secondary outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden",
+        "flex w-fit cursor-pointer list-none items-center gap-1 rounded-lg py-2 text-xs font-medium text-text-secondary outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden",
         className,
       )}
     >
