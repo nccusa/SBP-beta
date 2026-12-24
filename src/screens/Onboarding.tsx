@@ -46,9 +46,9 @@ export function Onboarding({ onDone }: Props) {
       title: tr("怎麼看這張圖", "How to read the map"),
       body: (
         <>
-          {tr("每條直線是一條路線，左邊是站名。", "Each line is a route.")}
+          {clauses(tr("每條直線是一條路線，|左邊是站名。", "Each line is a route."))}
           <br />
-          {tr("上方切換去程（上山）或返程（下山）。", "Switch uphill or downhill at the top.")}
+          {clauses(tr("上方切換去程（上山）|或返程（下山）。", "Switch uphill or downhill |at the top."))}
         </>
       ),
     },
@@ -78,12 +78,14 @@ export function Onboarding({ onDone }: Props) {
 
   return (
     // 高度用 svh（扣掉 Safari 網址列後的可視高度），按鈕固定在底部，插圖區吃剩下的空間。
-    // App 外層已處理 safe area，這裡不重複加；桌機同樣在 560px 的欄內置中
+    // 內容放不下時整頁變高、可以捲動，插圖不縮，才不會蓋到標題。
+    // 夠寬但很矮（split：摺疊手機展開橫放、手機橫放）：左半插圖，右半文字和按鈕，中間的空隙正好在摺線上
+    // App 外層已處理 safe area，這裡不重複加；桌機同樣在欄內置中
     <main
       aria-labelledby="ob-title"
-      className="flex h-[calc(100svh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[520px] flex-col overflow-hidden px-6 pb-5 pt-3"
+      className="flex min-h-[calc(100svh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col overflow-x-clip px-6 pb-5 pt-3 short:pb-3 split:grid split:grid-cols-[auto_minmax(0,1fr)] split:grid-rows-[auto_1fr_auto] split:gap-x-6 split:pt-2 split:min-[700px]:grid-cols-2"
     >
-      <div className="flex h-10 shrink-0 items-center justify-between">
+      <div className="flex h-10 shrink-0 items-center justify-between split:col-span-2">
         <LangButton />
         {!last && (
           <Button onClick={() => guideStep(() => setStep(cards.length - 1))}>
@@ -92,31 +94,33 @@ export function Onboarding({ onDone }: Props) {
         )}
       </div>
 
-      <div key={step} data-guide-card className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 text-center">
-        <div className="grid min-h-0 place-items-center" aria-hidden="true">
+      <div key={step} data-guide-card className="flex flex-1 flex-col items-center justify-center gap-5 text-center short:gap-3 split:col-span-full split:row-span-2 split:row-start-2 split:grid split:grid-cols-subgrid split:grid-rows-subgrid split:gap-y-0">
+        <div className="grid shrink-0 place-items-center split:row-span-2" aria-hidden="true">
           {card.art}
         </div>
-        <h1 id="ob-title" className="text-[28px] font-bold leading-tight text-text-primary">
-          {card.title}
-        </h1>
-        <div className="max-w-[320px] text-base leading-[1.6] text-text-secondary">{card.body}</div>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] justify-items-center gap-5 short:gap-3 split:content-center">
+          <h1 id="ob-title" className="text-[28px] font-bold leading-tight text-text-primary split:text-2xl split:lg:text-[28px]">
+            {card.title}
+          </h1>
+          <div className="max-w-[320px] text-base leading-[1.6] text-text-secondary split:max-w-[400px] split:text-balance">{card.body}</div>
+        </div>
       </div>
 
-      <div className="grid shrink-0 gap-3 pt-4">
+      <div className="grid shrink-0 gap-3 pt-4 short:pt-3 split:col-start-2 split:row-start-3">
         <ol aria-label={tr(`第 ${step + 1} 張，共 ${cards.length} 張`, `Page ${step + 1} of ${cards.length}`)} className="mb-1 flex justify-center gap-2">
           {cards.map((_, i) => (
             <li key={i} aria-hidden="true" className={cn("h-2 rounded-full transition-all duration-(--move) ease-(--glide)", i === step ? "w-6 bg-primary" : "w-2 bg-placeholder")} />
           ))}
         </ol>
         {last ? (
-          <>
+          <div className="grid gap-3 split:grid-cols-2">
             <Button size="cta" tone="primary" icon={<LocateFixed className="size-5" aria-hidden="true" />} onClick={() => onDone("on")}>
               {tr("允許定位", "Allow location")}
             </Button>
             <Button size="cta" onClick={() => onDone("off")}>
               {tr("先不要", "Not now")}
             </Button>
-          </>
+          </div>
         ) : (
           <Button size="cta" tone="primary" onClick={() => guideStep(() => setStep(step + 1))}>
             {tr("下一步", "Next")}
@@ -126,6 +130,14 @@ export function Onboarding({ onDone }: Props) {
     </main>
   );
 }
+
+/** 用 | 分開的子句：放不下時從這裡換行，不從詞中間斷開 */
+const clauses = (text: string) =>
+  text.split("|").map((t) => (
+    <span key={t} className="inline-block whitespace-pre-wrap">
+      {t}
+    </span>
+  ));
 
 function Point({ children }: { children: ReactNode }) {
   return (
@@ -189,7 +201,7 @@ function Demo() {
   const row = (on: boolean) => cn("flex items-center gap-3 text-start transition-opacity", on ? "opacity-100" : "opacity-75");
   return (
     <div className="flex items-center gap-4">
-      <div className={cn("transition-opacity", getLang() === "en" ? "w-[188px]" : "w-[164px]")} style={{ opacity: fading ? 0 : 1, transitionDuration: `${FADE}ms` }}>
+      <div className={cn("transition-opacity", getLang() === "en" ? "w-[188px]" : "w-[176px]")} style={{ opacity: fading ? 0 : 1, transitionDuration: `${FADE}ms` }}>
         <StationRouteMatrix key={round} routes={[{ r: DEMO_ROUTE, c: DEMO_C }]} stations={{ up: DEMO_STOPS, down: [] }} dir="up" vehicles={buildVehicles([DEMO_ROUTE], [step.bus])} known now={600} />
       </div>
       <ul role="list" className="grid gap-4 text-sm text-text-primary">

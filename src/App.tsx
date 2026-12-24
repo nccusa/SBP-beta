@@ -30,8 +30,8 @@ const INITIAL_OVERRIDE: Override = TEST_AT
   ? { on: true, mins: Number(TEST_AT[1]) * 60 + Number(TEST_AT[2]), day: dayParam(new URLSearchParams(location.search).get("day")) }
   : { on: false, mins: 720, day: "weekday" };
 
-/** 寬螢幕（≥ 1024px）：左邊固定收合側邊欄（寬版排版 A2），各頁改成寬版 */
-const WIDE = "(min-width: 1024px)";
+/** 寬螢幕（≥ 1024px，或摺疊手機展開橫放；和 styles.css 的 lg 一致）：左邊固定收合側邊欄（寬版排版 A2），各頁改成寬版 */
+const WIDE = "(min-width: 1024px), (min-width: 900px) and (min-height: 480px)";
 function useWide() {
   const [wide, setWide] = useState(() => matchMedia(WIDE).matches);
   useEffect(() => {
@@ -200,13 +200,13 @@ export default function App() {
   }
 
   // 自動適應：手機（360～430px）滿版，版面不變。
-  //   平板直放（768～1023）：仍是單欄；首頁放寬到 720px，讓三張路線摘要能橫排
-  //   寬螢幕（≥ 1024）：左邊收合側邊欄，右邊各頁改寬版（首頁最寬 1200、路線頁 1100、班表與規定 1100）；介紹頁維持 560px 置中
+  //   平板直放、摺疊手機展開直放（640～1023）：仍是單欄；首頁放寬到 720px，讓三張路線摘要能橫排
+  //   寬螢幕（≥ 1024，或摺疊手機展開橫放）：左邊收合側邊欄，右邊各頁改寬版（首頁最寬 1200、路線頁 1100、班表與規定 1100）；介紹頁維持 560px 置中，畫面很矮時左右並排、放寬到 960px
   // 左右與上下都留 safe area（瀏海、圓角、橫放時的側邊）
   const width = guide
-    ? "max-w-[560px]"
+    ? "max-w-[560px] split:max-w-[960px]"
     : page === "home"
-      ? "max-w-[560px] md:max-w-[720px] lg:max-w-[1200px]"
+      ? "max-w-[560px] sm:max-w-[720px] lg:max-w-[1200px]"
       : "max-w-[560px] lg:max-w-[1100px]";
   const column = (
     // 寬螢幕的內容貼齊左側側邊欄（不整塊置中，大螢幕上才不會和側邊欄隔一大段）

@@ -3,6 +3,34 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
+  版面切換點。摺疊 iPhone（Duo）展開橫放時，Safari 的可視範圍約 951×585，多開分頁再少約 50：寬度夠放兩欄，但很矮。
+    lg     寬版（側邊欄＋兩欄）。900～1023 要有 480 以上的高度才用，一般手機橫放（高約 400）維持單欄。App.tsx 的 WIDE 要一致
+    fold   寬版裡較窄的那一段：兩欄的空隙放在畫面正中間，半開時內容不會壓在摺線上
+    short  介紹頁用：很矮（摺疊手機闔上、分割畫面），間距收緊，一頁放得下
+    split  介紹頁用：夠寬但很矮，插圖和文字改成左右並排
+*/
+@custom-variant lg {
+  @media (min-width: 1024px), (min-width: 900px) and (min-height: 480px) {
+    @slot;
+  }
+}
+@custom-variant fold {
+  @media (min-width: 900px) and (max-width: 1023.98px) and (min-height: 480px) {
+    @slot;
+  }
+}
+@custom-variant short {
+  @media (max-height: 640px) {
+    @slot;
+  }
+}
+@custom-variant split {
+  @media (min-width: 560px) and (max-height: 640px) {
+    @slot;
+  }
+}
+
+/*
   Figma「Open NCCU iOS」設計 token
   灰階色票以 --figma-* 命名；識別色（藍）以用途命名，不照 Figma iOS 稿的綠色；
   元件只用 @theme 產生的工具類，頁面不寫死色碼。
