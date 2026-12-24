@@ -11,12 +11,12 @@ import { LiveNotice } from "@/components/bus/LiveNotice";
 import { Footer } from "@/components/bus/Footer";
 import { CardLink, RouteBadge, SegmentedControl, Tag, TagRow } from "@/components/ui";
 import { intro, settleDir, switchDir } from "@/components/bus/transitions";
-import { ROUTE_NOS, routeHref, routeStatus } from "@/components/bus/model";
+import { ROUTE_NOS, notRunning, routeHref, routeStatus } from "@/components/bus/model";
 import { mergedStops, routeTitle } from "@/components/bus/realtime";
 import type { Dir, Route } from "@/data";
 import { comma, queueText, stopName, tr } from "@/i18n";
 import type { Live } from "@/live";
-import type { Computed } from "@/logic";
+import type { Computed, Day } from "@/logic";
 import { MARK_METERS, STOP_COORDS, dirForStop, getGeoPref, getLastDir, setLastDir, locateOnce, nearestStop } from "@/geo";
 
 const params = new URLSearchParams(location.search);
@@ -29,7 +29,7 @@ const POS_PARAM = params.has("test") ? /^(-?[\d.]+),(-?[\d.]+)$/.exec(params.get
 
 type Props = {
   computed: { r: Route; c: Computed }[];
-  isWeekend: boolean;
+  day: Day;
   now: number;
   /** 已整理好的車輛位置（vehicles.ts）：路線圖、路線摘要、右欄路線頁、方向切換器都讀這一份 */
   vehicles: Vehicles;
@@ -42,7 +42,7 @@ type Props = {
 /** 等定位決定方向的時間上限 */
 const WAIT_MS = 900;
 
-export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatus, testSlot, justAllowed }: Props) {
+export function StationsOverview({ computed, day, now, vehicles, liveStatus, testSlot, justAllowed }: Props) {
   // 有開定位：先等位置決定方向再畫（最多 WAIT_MS），第一眼就是對的方向，不會先畫去程再換成返程。
   // 等不到就用上次看的方向；之後位置才到，也不在使用者眼前換，只在切換器上標出建議的方向
   const locating = !DIR_PARAM && (AT_PARAM || POS_PARAM ? false : getGeoPref() === "on");
@@ -112,8 +112,8 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
   const routes = computed.map(({ r }) => r);
   const stations = { up: mergedStops(routes, "up"), down: mergedStops(routes, "down") };
 
-  // 三條路線都列出來；今天不行駛的（假日 1 路）也列，點進去看平日班表
-  const none = isWeekend ? tr("假日不行駛", "Weekdays only") : tr("平日不行駛", "No weekday service");
+  // 三條路線都列出來；今天不行駛的（假日、寒假的 1 路）也列，點進去看平日班表
+  const none = notRunning(day).tag;
   const rows: (BusRouteListItem & { no: string; live: boolean; off: boolean })[] = ROUTE_NOS.map((no) => {
     const today = computed.find(({ r }) => r.no === no);
     const st = today ? routeStatus(today.r, today.c, now) : null;

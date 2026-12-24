@@ -1,4 +1,4 @@
-import { BUS_DATA, HOLIDAYS, HOLIDAYS_UNTIL, INFO, type Info, type Route } from "./data";
+import { BUS_DATA, HOLIDAYS, HOLIDAYS_UNTIL, INFO, SUSPENDED, TIMETABLES, WINTER, type DayKind, type Info, type Route, type Season } from "./data";
 
 export const toMins = (t: string) => {
   const [h, m] = t.split(":").map(Number);
@@ -7,15 +7,39 @@ export const toMins = (t: string) => {
 export const pad = (n: number) => String(n).padStart(2, "0");
 export const fmt = (mins: number) => `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`;
 
+/** 今天照哪一份班表。春節停駛那幾天 season 是 term：寒假班表已經結束，要看的是恢復行駛後的學期班表 */
+export type Day = { kind: DayKind; season: Season; suspended: boolean };
+/** 每一種日子只有一個物件，換分鐘時不會讓畫面以為換了一天。測試模式的 &day= 也用這些名稱 */
+export const DAYS = {
+  weekday: { kind: "weekday", season: "term", suspended: false },
+  weekend: { kind: "weekend", season: "term", suspended: false },
+  winter: { kind: "weekday", season: "winter", suspended: false },
+  "winter-weekend": { kind: "weekend", season: "winter", suspended: false },
+  suspended: { kind: "weekday", season: "term", suspended: true },
+  "suspended-weekend": { kind: "weekend", season: "term", suspended: true },
+} satisfies Record<string, Day>;
+export type DayKey = keyof typeof DAYS;
+export const dayParam = (v: string | null): DayKey => (v && Object.hasOwn(DAYS, v) ? (v as DayKey) : "weekday");
+
+const within = (date: string, r: { from: string; until: string }) => date >= r.from && date <= r.until;
+export function dayOn(date: string): Day {
+  const dow = new Date(`${date}T00:00:00Z`).getUTCDay();
+  const weekend = dow === 0 || dow === 6 || HOLIDAYS.has(date);
+  if (within(date, SUSPENDED)) return DAYS[weekend ? "suspended-weekend" : "suspended"];
+  if (within(date, WINTER)) return DAYS[weekend ? "winter-weekend" : "winter"];
+  return DAYS[weekend ? "weekend" : "weekday"];
+}
+/** 班表頁要列哪幾份：寒假班表結束前都能查 */
+export const seasonsOn = (date: string): Season[] => (date <= WINTER.until ? ["term", "winter"] : ["term"]);
+
 /**
  * 現在的臺北時間與日別。班表是臺北時間，所以不看手機的時區（臺灣沒有日光節約時間，固定 +8）。
  * 國定假日（data.ts 的 HOLIDAYS）和星期六、日一樣行駛假日班表。
  */
-export function taipeiClock(ms: number): { date: string; mins: number; isWeekend: boolean } {
+export function taipeiClock(ms: number): { date: string; mins: number; day: Day } {
   const d = new Date(ms + 8 * 3600_000);
   const date = d.toISOString().slice(0, 10);
-  const day = d.getUTCDay();
-  return { date, mins: d.getUTCHours() * 60 + d.getUTCMinutes(), isWeekend: day === 0 || day === 6 || HOLIDAYS.has(date) };
+  return { date, mins: d.getUTCHours() * 60 + d.getUTCMinutes(), day: dayOn(date) };
 }
 
 if (import.meta.env.DEV && taipeiClock(Date.now()).date > HOLIDAYS_UNTIL) console.warn(`data.ts：國定假日只列到 ${HOLIDAYS_UNTIL}，請依新學年的行事曆更新 HOLIDAYS`);
@@ -81,11 +105,18 @@ export type Computed = {
   diff: number;
   bus: string | null;
   later: string[];
+  /** 春節停駛 */
+  suspended?: boolean;
 };
 
-export function compute(route: Route, isWeekend: boolean, now: number): Computed {
-  const right = !isWeekend && !route.isDemand && !(route.no === "3" && now >= QUEUE_SWITCH);
+/** 今天行駛的路線 */
+export const routesOn = (day: Day) => TIMETABLES[day.season].routes[day.kind];
+
+export function compute(route: Route, day: Day, now: number): Computed {
+  // 寒假和假日一樣，2、3 路共用一組班次，都排左側
+  const right = day.kind === "weekday" && day.season === "term" && !route.isDemand && !(route.no === "3" && now >= QUEUE_SWITCH);
   const queue = right ? "右側隊伍" : "左側隊伍";
+  if (day.suspended) return { queue, isClosed: true, notYet: false, diff: 0, bus: null, later: [], suspended: true };
   if (!route.times) {
     const [s, e] = serviceHours(route);
     return { queue, isClosed: now < s || now > e, notYet: now < s, diff: 0, bus: null, later: [] };
@@ -115,7 +146,7 @@ export function liveWindow(r: Route, now: number): boolean {
 }
 
 export const timesOf = (id: string) =>
-  [...BUS_DATA.weekday, ...BUS_DATA.weekend].find((r) => r.id === id)?.times ?? [];
+  Object.values(TIMETABLES).flatMap((t) => [...t.routes.weekday, ...t.routes.weekend]).find((r) => r.id === id)?.times ?? [];
 
 // 不該從中間斷開的詞
 const WORDS = ["教職員工", "退休人員", "校友", "行政院人事行政總處", "公車動態系統", "欣欣客運", "總務處", "折返站", "無障礙公車", "各班車", "停班", "公告"];

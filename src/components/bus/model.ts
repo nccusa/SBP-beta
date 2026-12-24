@@ -3,9 +3,9 @@
 //   long：路線列表、班表卡用的一句話（4 分後發車、約 5 分鐘一班、末班已過、今日不行駛）
 //   big／small：路線頁第一站旁的大字
 // 以前這三處各寫了一套判斷（headLabel、statusTag、departureOf），用字與邊界條件都不一致，現在統一從這裡取。
-import { BUS_DATA, INFO, INFO_WK, type Info, type Route } from "@/data";
+import { INFO, SUSPENDED, TIMETABLES, type DayKind, type Info, type Route, type Season } from "@/data";
 import { dataText, tr } from "@/i18n";
-import { demandNow, waitMins, type Computed } from "@/logic";
+import { demandNow, waitMins, type Computed, type Day } from "@/logic";
 import type { TagTone } from "@/components/ui";
 
 export type RouteStatus = {
@@ -26,6 +26,7 @@ const ended = () => off(tr("末班已過", "Service ended"), tr("末班已過", 
 
 export function routeStatus(r: Route, c: Computed | null, now: number): RouteStatus {
   if (!c) return off(tr("今日不行駛", "No service today"));
+  if (c.suspended) return off(tr("春節停駛", "No service (Lunar New Year)"), tr("停駛", "No service"));
   if (r.isDemand) {
     if (c.isClosed) return c.notYet ? off(tr("尚未營運", "Not started yet"), tr("尚未營運", "Not started")) : ended();
     const { mins: n, text } = demandNow(now);
@@ -53,10 +54,32 @@ export function soonestRoute(computed: { r: Route; c: Computed }[], now: number)
 }
 
 /** 某路線在某種日子的行駛資料與班表資訊；那天不行駛就是 undefined */
-export function routeOn(no: string, weekend: boolean): { r: Route; info: Info } | undefined {
-  const r = BUS_DATA[weekend ? "weekend" : "weekday"].find((x) => x.no === no);
-  const info = (weekend ? INFO_WK : INFO).find((i) => i.no === no);
+export function routeOn(no: string, kind: DayKind, season: Season = "term"): { r: Route; info: Info } | undefined {
+  const t = TIMETABLES[season];
+  const r = t.routes[kind].find((x) => x.no === no);
+  const info = t.info[kind].find((i) => i.no === no);
   return r && info ? { r, info } : undefined;
+}
+
+/** 路線頁要給哪一份班表：今天的；今天不行駛就給同一季另一種日子的，再沒有（寒假 1 路）就給學期平日的 */
+export const schedFor = (no: string, { kind, season }: Day) => routeOn(no, kind, season) ?? routeOn(no, kind === "weekend" ? "weekday" : "weekend", season) ?? routeOn(no, "weekday");
+
+const md = (date: string, plus = 0) => {
+  const d = new Date(Date.parse(date) + plus * 86400_000);
+  return tr(`${d.getUTCMonth() + 1}/${d.getUTCDate()}`, d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }));
+};
+
+/** 今天不行駛的說法：tag 用在列表，title 用在路線頁的說明卡 */
+export function notRunning({ kind, season, suspended }: Day): { tag: string; title: string; back?: string } {
+  if (suspended)
+    return {
+      tag: tr("春節停駛", "No service"),
+      title: tr("春節停駛", "No service during Lunar New Year"),
+      back: tr(`${md(SUSPENDED.from)}–${md(SUSPENDED.until)} 停駛，${md(SUSPENDED.until, 1)} 起照學期班表行駛。`, `No buses ${md(SUSPENDED.from)}–${md(SUSPENDED.until)}. The semester timetable resumes on ${md(SUSPENDED.until, 1)}.`),
+    };
+  if (season === "winter") return { tag: tr("寒假不行駛", "Not in winter break"), title: tr("寒假不行駛", "No service during winter break") };
+  if (kind === "weekend") return { tag: tr("假日不行駛", "Weekdays only"), title: tr("假日不行駛", "No service on weekends and holidays") };
+  return { tag: tr("平日不行駛", "No weekday service"), title: tr("平日不行駛", "No service on weekdays") };
 }
 
 /** 路線網址用編號（#route-2），平日假日同一頁 */

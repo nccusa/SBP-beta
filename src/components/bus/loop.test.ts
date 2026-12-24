@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BUS_DATA } from "@/data";
 import { simulate } from "@/loop/sim";
-import { compute } from "@/logic";
+import { DAYS, compute } from "@/logic";
 import { clipLoop, loopSpots, loopTarget, rowMarks, sideLoop } from "./loop";
 import { marksOf } from "./realtime";
 import { parkedBuses, routeVehicles } from "./vehicles";
@@ -86,7 +86,7 @@ describe("模擬資料", () => {
 });
 
 it("發車的那一分鐘車已經開走，就不再補一台停著的車", () => {
-  const computed = [{ r: r2, c: compute(r2, false, 10 * 60 + 20) }];
+  const computed = [{ r: r2, c: compute(r2, DAYS.weekday, 10 * 60 + 20) }];
   expect(parkedBuses(computed, null)).toHaveLength(1);
   expect(parkedBuses(computed, [{ id: "A", no: "2", dir: "up", stop: "行政大樓", onStop: false }])).toEqual([]);
 });

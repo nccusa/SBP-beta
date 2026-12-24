@@ -1,5 +1,5 @@
 // 班表與規定（#info，舊網址 #ride 也到這裡）：規劃行程、第一次搭車時看的一頁。
-//   平日／假日切換 → 各路線班表卡（同路線頁那張，多列停靠站、標題連回路線頁）
+//   學期中／寒假切換（寒假班表結束前才有）、平日／假日切換 → 各路線班表卡（同路線頁那張，多列停靠站、標題連回路線頁）
 //   → 所有路線共通的乘車規定 → 定位與隱私 → 資料來源
 // 以前「班次資訊」「乘車資訊」分成兩頁、路線列表又各連一次，現在合成一頁。
 import { useEffect, useState, type ReactNode } from "react";
@@ -11,17 +11,21 @@ import { LangButton } from "@/components/bus/LangButton";
 import { Phr } from "@/components/bus/Phr";
 import { switchDay } from "@/components/bus/transitions";
 import { RideRules, Sources } from "@/components/bus/RideRules";
-import { HOLI, INFO, INFO_WK, MODE_NOTE, WEEKDAYS } from "@/data";
+import { TIMETABLES, type DayKind, type Season } from "@/data";
+import type { Day } from "@/logic";
 import { dataText, listSep, stopName, tr } from "@/i18n";
 import { GA_ID } from "@/analytics";
 import { DOWN_STOPS, MARK_METERS, getGeoPref, locateOnce, setGeoPref, type GeoPref } from "@/geo";
 
-export type Mode = "weekday" | "weekend";
+/** 正在看哪一份班表 */
+export type View = { season: Season; kind: DayKind };
 
 type Props = {
-  mode: Mode;
-  today: Mode;
-  onMode: (m: Mode) => void;
+  view: View;
+  day: Day;
+  /** 可以查的班表；只有一份就不放切換器 */
+  seasons: Season[];
+  onView: (v: View) => void;
   now: number;
   /** 從舊網址 #ride 進來時直接捲到乘車規定 */
   focus?: "rules";
@@ -31,16 +35,19 @@ type Props = {
   testSlot?: ReactNode;
 };
 
-export function ScheduleInfo({ mode, today, onMode, now, focus, onGuide, onBack, testSlot }: Props) {
-  const [tab, setTab] = useState<Mode>(); // 選取塊先走，內容退場後才換
-  const pick = (m: Mode) => {
-    setTab(m);
+export function ScheduleInfo({ view, day, seasons, onView, now, focus, onGuide, onBack, testSlot }: Props) {
+  const [tab, setTab] = useState<View>(); // 選取塊先走，內容退場後才換
+  const pick = (part: Partial<View>) => {
+    const v = { ...(tab ?? view), ...part };
+    setTab(v);
     switchDay(() => {
       setTab(undefined);
-      onMode(m);
+      onView(v);
     });
   };
-  const list = mode === "weekend" ? INFO_WK : INFO;
+  const { season, kind } = view;
+  const { info, days, note } = TIMETABLES[season];
+  const isToday = !day.suspended && season === day.season && kind === day.kind;
   useEffect(() => {
     if (focus) document.getElementById(`${focus}-title`)?.scrollIntoView();
   }, [focus]);
@@ -54,11 +61,22 @@ export function ScheduleInfo({ mode, today, onMode, now, focus, onGuide, onBack,
       {testSlot}
       <main className="flex select-text flex-col gap-5 px-4 pb-4 pt-3">
         {/* 寬螢幕：切換器不拉滿整頁寬 */}
-        <div className="lg:w-[360px]">
+        <div className="grid gap-3 lg:w-[360px]">
+        {seasons.length > 1 && (
+          <SegmentedControl
+            label={tr("學期中或寒假", "Semester or winter break")}
+            value={(tab ?? view).season}
+            onChange={(s) => pick({ season: s })}
+            options={[
+              { value: "term", label: tr("學期中", "Semester") },
+              { value: "winter", label: tr("寒假", "Winter break") },
+            ]}
+          />
+        )}
         <SegmentedControl
           label={tr("班表", "Timetable")}
-          value={tab ?? mode}
-          onChange={pick}
+          value={(tab ?? view).kind}
+          onChange={(k) => pick({ kind: k })}
           options={[
             { value: "weekday", label: tr("平日", "Weekday") },
             { value: "weekend", label: tr("假日", "Weekend") },
@@ -67,20 +85,20 @@ export function ScheduleInfo({ mode, today, onMode, now, focus, onGuide, onBack,
         </div>
         {/* 行駛日說明也放在卡片裡：這一頁除了頁面標題，不放卡片外的文字 */}
         <Card as="p" pad="sm" data-day="" className="text-sm leading-[1.5] text-text-secondary">
-          <span className="block font-bold text-text-primary">{mode === "weekend" ? tr("假日行駛日", "Weekend & holiday service") : tr("平日行駛日", "Weekday service")}</span>
-          {dataText(mode === "weekend" ? HOLI : WEEKDAYS)}
-          {MODE_NOTE[mode] && (
+          <span className="block font-bold text-text-primary">{kind === "weekend" ? tr("假日行駛日", "Weekend & holiday service") : tr("平日行駛日", "Weekday service")}</span>
+          {dataText(days[kind])}
+          {note[kind] && (
             <>
               {tr("。", ". ")}
-              <Phr text={dataText(MODE_NOTE[mode])} />
+              <Phr text={dataText(note[kind])} />
             </>
           )}
         </Card>
         {/* 寬螢幕：班表卡、乘車規定、定位、資料來源排成兩欄瀑布流（由上往下接著排），卡片之間不留大空洞 */}
         <div className="flex flex-col gap-5 lg:block lg:columns-2 lg:gap-5">
-          {list.map((r) => (
+          {info[kind].map((r) => (
             <div key={r.id} data-day="" className="lg:mb-5 lg:break-inside-avoid">
-              <BusRouteInfo r={r} now={now} live={mode === today} overview />
+              <BusRouteInfo r={r} now={now} live={isToday} overview />
             </div>
           ))}
           <div className="lg:mb-5 lg:break-inside-avoid">
@@ -91,7 +109,7 @@ export function ScheduleInfo({ mode, today, onMode, now, focus, onGuide, onBack,
           </div>
           {/* 資料來源也排進瀑布流，不另外橫跨兩欄（否則會黏在較長那欄底下） */}
           <div className="lg:mb-5 lg:break-inside-avoid">
-            <Sources />
+            <Sources winter={seasons.includes("winter")} />
           </div>
         </div>
       </main>

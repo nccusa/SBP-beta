@@ -1,6 +1,6 @@
 // 所有路線共通的乘車規定與資料來源。只在「班表與規定」頁完整列出；其他地方只連過來。
 import { Fragment, type ReactNode } from "react";
-import { INFO, SEMESTER, SOURCE_URL } from "@/data";
+import { INFO, SEMESTER, SOURCE_URL, WINTER_SOURCE_URL } from "@/data";
 import { Card, CardTitle, Divider, ExternalLink } from "@/components/ui";
 import { listSep, stopName, tr } from "@/i18n";
 import { Phr } from "./Phr";
@@ -52,7 +52,7 @@ export function RideRules({ titleId }: { titleId?: string }) {
 }
 
 /** 資料來源：班表、規定、即時位置、站牌座標，集中在一處 */
-export function Sources() {
+export function Sources({ winter }: { winter?: boolean }) {
   return (
     <Card as="section" pad="md" aria-labelledby="sources-title" className="grid gap-2">
       <CardTitle id="sources-title">{tr("資料來源", "Sources")}</CardTitle>
@@ -63,6 +63,14 @@ export function Sources() {
             {tr(`總務處事務組公告（${SEMESTER}）`, `Office of General Affairs notice (${SEMESTER}, in Chinese)`)}
           </ExternalLink>
         </li>
+        {winter && (
+          <li>
+            {tr("寒假班表：", "Winter break timetable: ")}
+            <ExternalLink href={WINTER_SOURCE_URL}>
+              {tr("總務處事務組公告（2026-12-18）", "Office of General Affairs notice (2026-12-18, in Chinese)")}
+            </ExternalLink>
+          </li>
+        )}
         <li>
           {tr("即時位置：", "Live positions: ")}
           <ExternalLink href="https://data.taipei/">

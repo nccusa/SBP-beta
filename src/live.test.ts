@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BUS_DATA, type Dir } from "./data";
 import { STOP, mergeGps, mockLive, parseLive, pollLive, POLL_MS, type Live, type BusData, type BusEvent, type LiveBus } from "./live";
 import { buildVehicles, busyDirs, parkedBuses, routeVehicles, withParked } from "./components/bus/vehicles";
-import { compute, toMins } from "./logic";
+import { DAYS, compute, toMins } from "./logic";
 import { groupSpots, marksOf } from "./components/bus/realtime";
 
 const NOW = Date.parse("2026-12-11T10:00:00+08:00");
@@ -62,7 +62,7 @@ describe("車輛模型", () => {
   it("離開返程終點不畫", () => expect(routeVehicles(r3, [bus("down", "行政大樓", false)]).count).toBe(0));
   it("推定停在起站的車會畫，但不算行駛中", () => {
     const now = toMins("10:18");
-    const computed = [{ r: r2, c: compute(r2, false, now) }];
+    const computed = [{ r: r2, c: compute(r2, DAYS.weekday, now) }];
     const v = buildVehicles([r2], withParked(computed, []))["2"];
     expect(v.spots.up).toEqual([{ id: "parked-2", at: 0, onStop: true, presumed: true }]);
     expect(v.count).toBe(0);

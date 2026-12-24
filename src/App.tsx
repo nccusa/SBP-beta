@@ -7,7 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { flushSync } from "react-dom";
 import { trackPage } from "./analytics";
 import { useLang } from "./i18n";
-import { fmt } from "./logic";
+import { dayParam, fmt } from "./logic";
 import { ROUTE_NOS } from "./components/bus/model";
 import { stopMomentum, watchScroll } from "./momentum";
 import { PRESSABLE, navigate, pressDown, pressUp } from "./components/bus/transitions";
@@ -18,17 +18,17 @@ import { useBuses, type Override } from "./useBuses";
 import { BusRouteRealtime } from "./screens/BusRouteRealtime";
 import { Onboarding } from "./screens/Onboarding";
 import { hasSeenOnboarding, markOnboardingSeen, setGeoPref } from "./geo";
-import { ScheduleInfo, type Mode } from "./screens/ScheduleInfo";
+import { ScheduleInfo, type View } from "./screens/ScheduleInfo";
 import { StationsOverview } from "./screens/StationsOverview";
 
 const TEST_MODE = new URLSearchParams(location.search).has("test");
 // 測試模式不擋介紹頁；?onboarding 強制顯示（截圖、討論用）
 const SHOW_ONBOARDING = new URLSearchParams(location.search).has("onboarding") || (!TEST_MODE && !hasSeenOnboarding());
-// ?test=10:15 直接以該測試時間開啟（加 &day=weekend 當作假日）（截圖、分享測試畫面用）；?test 不帶值則照舊從現在時間開始
+// ?test=10:15 直接以該測試時間開啟（加 &day= 指定日別：weekend 假日、winter 寒假平日、winter-weekend 寒假假日、suspended 春節停駛）（截圖、分享測試畫面用）；?test 不帶值則照舊從現在時間開始
 const TEST_AT = /^(\d{1,2}):(\d{2})$/.exec(new URLSearchParams(location.search).get("test") ?? "");
 const INITIAL_OVERRIDE: Override = TEST_AT
-  ? { on: true, mins: Number(TEST_AT[1]) * 60 + Number(TEST_AT[2]), weekend: new URLSearchParams(location.search).get("day") === "weekend" }
-  : { on: false, mins: 720, weekend: false };
+  ? { on: true, mins: Number(TEST_AT[1]) * 60 + Number(TEST_AT[2]), day: dayParam(new URLSearchParams(location.search).get("day")) }
+  : { on: false, mins: 720, day: "weekday" };
 
 /** 寬螢幕（≥ 1024px）：左邊固定收合側邊欄（寬版排版 A2），各頁改成寬版 */
 const WIDE = "(min-width: 1024px)";
@@ -94,10 +94,10 @@ function useHash() {
 export default function App() {
   useLang(); // 換語言時從這裡整棵重畫
   const [override, setOverride] = useState<Override>(INITIAL_OVERRIDE);
-  const { now, isWeekend, computed, live, vehicles, etas } = useBuses(override);
+  const { now, day, seasons, computed, live, vehicles, etas } = useBuses(override);
   const { hash, back, homeYRef } = useHash();
   const wide = useWide();
-  const [infoMode, setInfoMode] = useState<Mode | null>(null);
+  const [infoView, setInfoView] = useState<View | null>(null);
   const [guide, setGuide] = useState(SHOW_ONBOARDING);
   const [justAllowed, setJustAllowed] = useState(false);
   const closeGuide = (geo?: "on" | "off") => {
@@ -113,8 +113,6 @@ export default function App() {
       history.replaceState(history.state, "", u);
     }
   };
-
-  const today: Mode = isWeekend ? "weekend" : "weekday";
 
   const routeNo = /^route-(\d+)/.exec(hash)?.[1];
   const validRoute = routeNo && ROUTE_NOS.includes(routeNo) ? routeNo : undefined;
@@ -154,7 +152,7 @@ export default function App() {
         </p>
       )}
       {TEST_MODE && (
-        <TestPanel override={override} now={now} isWeekend={isWeekend} onChange={setOverride} />
+        <TestPanel override={override} now={now} day={day} onChange={setOverride} />
       )}
     </div>
   ) : null;
@@ -173,9 +171,9 @@ export default function App() {
       <BusRouteRealtime
         key={validRoute}
         no={validRoute}
-        today={computed.find(({ r }) => r.no === validRoute)}
+        today={day.suspended ? undefined : computed.find(({ r }) => r.no === validRoute)}
         now={now}
-        isWeekend={isWeekend}
+        day={day}
         vehicles={vehicles[validRoute] ?? NO_VEHICLES}
         etas={etas[validRoute]}
         testMins={override.on ? override.mins : undefined}
@@ -188,9 +186,10 @@ export default function App() {
   } else if (hash === "info" || hash === "ride") {
     screen = (
       <ScheduleInfo
-        mode={infoMode ?? today}
-        today={today}
-        onMode={setInfoMode}
+        view={infoView && seasons.includes(infoView.season) ? infoView : day}
+        day={day}
+        seasons={seasons}
+        onView={setInfoView}
         now={now}
         focus={hash === "ride" ? "rules" : undefined}
         onGuide={() => setGuide(true)}
@@ -214,7 +213,7 @@ export default function App() {
     <div className={`min-h-dvh w-full ${width} pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] ${wide && !guide ? "lg:px-4" : "mx-auto pl-[env(safe-area-inset-left)]"}`}>
       {homeSeen.current && (
         <div hidden={!atHome}>
-          <StationsOverview computed={computed} isWeekend={isWeekend} now={now} vehicles={vehicles} liveStatus={live.status} testSlot={atHome && testSlot} justAllowed={justAllowed} />
+          <StationsOverview computed={computed} day={day} now={now} vehicles={vehicles} liveStatus={live.status} testSlot={atHome && testSlot} justAllowed={justAllowed} />
         </div>
       )}
       {screen}

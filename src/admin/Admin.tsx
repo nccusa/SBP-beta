@@ -2,7 +2,7 @@
 // 只在本機用（npm run dev），不上正式網站。
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BUS_DATA, HOLIDAYS_UNTIL, INFO, type Dir, type Route } from "@/data";
-import { GRACE_MINS, LIVE_LEAD, LIVE_TAIL, QUEUE_SWITCH, fmt, isPast, liveWindow, serviceHours, taipeiClock, toMins } from "@/logic";
+import { DAYS, GRACE_MINS, LIVE_LEAD, LIVE_TAIL, QUEUE_SWITCH, dayParam, fmt, isPast, liveWindow, serviceHours, taipeiClock, toMins, type Day } from "@/logic";
 import { BASE, GPS_MAX_AGE, FETCH_TIMEOUT, KEEP_ON_ERROR, MOVING_MAX_AGE, POLL_MS, STOP, fetchRaw, mergeGps, type BusData, type LoadStat } from "@/live";
 import { busyDirs } from "@/components/bus/vehicles";
 import { MARK_TEXT, stopsOf } from "@/components/bus/realtime";
@@ -13,7 +13,8 @@ import { locateConstants } from "./constants";
 const params = new URLSearchParams(location.search);
 const TEST = /^(\d{1,2}):(\d\d)$/.exec(params.get("test") ?? "");
 const TEST_MINS = TEST ? Number(TEST[1]) * 60 + Number(TEST[2]) : null;
-const TEST_WEEKEND = params.get("day") === "weekend";
+const TEST_DAY = DAYS[dayParam(params.get("day"))];
+const dayText = (d: Day) => `${d.season === "winter" ? "寒假" : ""}${d.kind === "weekend" ? "假日" : "平日"}${d.suspended ? "，春節停駛" : ""}`;
 const POS = /^(-?[\d.]+),(-?[\d.]+)$/.exec(params.get("pos") ?? "");
 const HISTORY = 60; // 歷史摘要保留幾筆
 const RAW_KEEP = 10; // 其中最近幾筆連原始回應一起保留（供下載回放）
@@ -130,9 +131,9 @@ export function Admin() {
   const clock = useClock();
   const d = new Date(clock);
   const taipei = taipeiClock(clock);
-  const isWeekend = TEST_MINS != null ? TEST_WEEKEND : taipei.isWeekend;
+  const day = TEST_MINS != null ? TEST_DAY : taipei.day;
   const mins = TEST_MINS ?? taipei.mins;
-  const computed = useMemo(() => today(isWeekend, mins), [isWeekend, mins]);
+  const computed = useMemo(() => today(day, mins), [day, mins]);
   const computedRef = useRef(computed);
   computedRef.current = computed;
   const { hist, state, paused, setPaused, fetchNow } = usePoller(computedRef);
@@ -145,7 +146,7 @@ export function Admin() {
         <h1>開發用檢視</h1>
         <span className="note">開發用，內容皆為公開資料（臺北市公車開放資料與程式內建班表、站牌），不含任何金鑰或個人資料；定位只在這台裝置計算，不上傳。</span>
         <span className="mono">
-          {TEST_MINS != null ? `測試時間 ${fmt(TEST_MINS)}（${TEST_WEEKEND ? "假日" : "平日"}，模擬資料）` : `現在 ${d.toLocaleTimeString("zh-TW", { hour12: false })}（${isWeekend ? "假日" : "平日"}）`}
+          {TEST_MINS != null ? `測試時間 ${fmt(TEST_MINS)}（${dayText(TEST_DAY)}，模擬資料）` : `現在 ${d.toLocaleTimeString("zh-TW", { hour12: false })}（${dayText(day)}）`}
         </span>
       </header>
       <main>
@@ -155,7 +156,7 @@ export function Admin() {
         {snap && <Model snap={snap} routes={routes} />}
         {snap && <Screen snap={snap} routes={routes} />}
         <StopTable />
-        <Schedule computed={computed} mins={mins} isWeekend={isWeekend} />
+        <Schedule computed={computed} mins={mins} day={day} />
         <Geo />
         <Constants />
         <History hist={hist} />
@@ -400,10 +401,10 @@ function StopTable() {
 }
 
 // ── 7. 班表與營運判斷 ──
-function Schedule({ computed, mins, isWeekend }: { computed: ReturnType<typeof today>; mins: number; isWeekend: boolean }) {
+function Schedule({ computed, mins, day }: { computed: ReturnType<typeof today>; mins: number; day: Day }) {
   return (
-    <Section title="7. 班表與營運判斷（logic.ts compute → model.ts routeStatus）" hint="?test=HH:MM（加 &day=weekend 當假日）可模擬時間" open={false}>
-      <p className="mono">現在 {fmt(mins)}（{mins} 分）・{isWeekend ? "假日（星期六、日與國定假日）" : "平日"}（臺北時間；國定假日表到 {HOLIDAYS_UNTIL}）・今天行駛：{computed.map(({ r }) => `${r.no} 路`).join("、")}</p>
+    <Section title="7. 班表與營運判斷（logic.ts compute → model.ts routeStatus）" hint="?test=HH:MM（加 &day= 指定日別，名稱見 logic.ts DAYS）可模擬時間" open={false}>
+      <p className="mono">現在 {fmt(mins)}（{mins} 分）・{dayText(day)}（臺北時間；國定假日表到 {HOLIDAYS_UNTIL}）・今天的路線：{computed.map(({ r }) => `${r.no} 路`).join("、")}</p>
       <table>
         <thead><tr><th>路線</th><th>類型</th><th>首班／末班</th><th>下一班（發車後 {GRACE_MINS} 分鐘內仍算）</th><th>diff</th><th>isClosed</th><th>抓即時</th><th>排隊</th><th>routeStatus</th></tr></thead>
         <tbody>
