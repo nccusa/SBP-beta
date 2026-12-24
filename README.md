@@ -1,6 +1,6 @@
 # 校車在哪裡？
 
-政大校園公車 1、2、3 路的即時位置、下一班發車、排隊位置，以及平日／假日班表與乘車規定。
+政大校園公車 1、2、3 路的即時位置、下一班發車、排隊位置，以及平日／假日與寒假班表、乘車規定。
 
 網站：https://shuttdule.nccusa.tw/
 
@@ -62,7 +62,7 @@ npm run build    # 產生 dist/
 
 - **班表**（每學期）：`BUS_DATA`（發車時刻）、`INFO`／`INFO_WK`（班表卡）、`SOURCE_URL`、`SEMESTER`。
 - **國定假日**（每學年）：`HOLIDAYS`、`HOLIDAYS_UNTIL`，依政大行事曆。
-- 寒暑假、春節停駛目前沒有自動處理，總務處公告後要手動改班表。
+- **寒假與春節停駛**（每次公告）：`WINTER`、`SUSPENDED`（日期）、`WINTER_ALL`、`WINTER_YELLOW`（時刻，黃底是 2 路）、`WINTER_SOURCE_URL`。網站依日期自動換上、換回，不必在當天改。暑假還沒有做。
 
 ## 檔案
 

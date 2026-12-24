@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { BUS_DATA, HOLI, INFO, INFO_WK, MODE_NOTE, WEEKDAYS } from "./data";
+import { BUS_DATA, TIMETABLES } from "./data";
 import { STOP_EN, hasDataText, pickLang } from "./i18n";
 
 it("每一站都有英文站名", () => {
@@ -7,8 +7,8 @@ it("每一站都有英文站名", () => {
 });
 
 it("班表會顯示的文字都有英文", () => {
-  const shown = [WEEKDAYS, HOLI, ...Object.values(MODE_NOTE)];
-  for (const i of [...INFO, ...INFO_WK]) shown.push(i.days, i.note ?? "", ...i.path.map(([n]) => n), ...(i.freq ?? []).flat(), ...(i.freqNote ?? []));
+  const shown = Object.values(TIMETABLES).flatMap((t) => [...Object.values(t.days), ...Object.values(t.note)]);
+  for (const i of Object.values(TIMETABLES).flatMap((t) => [...t.info.weekday, ...t.info.weekend])) shown.push(i.days, i.note ?? "", ...i.path.map(([n]) => n), ...(i.freq ?? []).flat(), ...(i.freqNote ?? []));
   for (const s of shown) if (s) expect(hasDataText(s), s).toBe(true);
 });
 

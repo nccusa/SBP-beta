@@ -6,10 +6,10 @@ import { BusNavigationHeader } from "@/components/bus/BusNavigationHeader";
 import { Card, SegmentedControl } from "@/components/ui";
 import { LiveNotice } from "@/components/bus/LiveNotice";
 import { LoopMap, type LoopView } from "@/components/bus/LoopMap";
-import { ROUTE_NOS, routeOn, routeStatus, soonestRoute } from "@/components/bus/model";
+import { ROUTE_NOS, notRunning, routeStatus, schedFor, soonestRoute } from "@/components/bus/model";
 import { routeTitle } from "@/components/bus/realtime";
 import { NO_VEHICLES } from "@/components/bus/vehicles";
-import { toMins } from "@/logic";
+import { dayParam, toMins } from "@/logic";
 import { useBuses, type Override } from "@/useBuses";
 import { RoutePages } from "@/components/bus/RoutePages";
 import { simulate } from "./sim";
@@ -18,7 +18,7 @@ import { simulate } from "./sim";
 const query = new URLSearchParams(location.search);
 const TEST_AT = /^\d{1,2}:\d{2}$/.test(query.get("test") ?? "") ? query.get("test")! : undefined;
 // 預設平日 10:17：1 路在跑、2 路三分鐘後發車、3 路正在返程，一次看得到三種情況
-const INITIAL: Override = { on: !!TEST_AT, mins: toMins(TEST_AT ?? "10:17"), weekend: query.get("day") === "weekend" };
+const INITIAL: Override = { on: !!TEST_AT, mins: toMins(TEST_AT ?? "10:17"), day: dayParam(query.get("day")) };
 const SPEEDS = [
   [0, "暫停"],
   [1, "實際速度"],
@@ -40,7 +40,7 @@ export function LoopPage() {
   const [speed, setSpeed] = useState<number>(6);
   const [view, setView] = useState<LoopView>(query.get("view") === "clip" ? "clip" : "side");
   useClock(override.on, speed, setOverride);
-  const { now, isWeekend, computed, live, vehicles } = useBuses(override, simulate);
+  const { now, day, computed, live, vehicles } = useBuses(override, simulate);
   const [no, setNo] = useState(() => ROUTE_NOS.find((n) => location.hash === `#route-${n}`) ?? soonestRoute(computed, now));
   const select = (v: string) => {
     setNo(v);
@@ -64,10 +64,10 @@ export function LoopPage() {
         />
       );
     } else {
-      const other = routeOn(n, !isWeekend)!.info;
+      const other = schedFor(n, day)!.info;
       node = (
         <p className="px-5 py-4 text-sm leading-[1.6] text-text-secondary">
-          <span className="block text-title3 text-text-primary">{isWeekend ? "假日" : "平日"}不行駛</span>
+          <span className="block text-title3 text-text-primary">{notRunning(day).title}</span>
           {other.days} {other.hours.join("–")} 行駛。
         </p>
       );
@@ -93,7 +93,7 @@ export function LoopPage() {
           ]}
         />
         {override.on && (
-          <TimeControls now={now} isWeekend={isWeekend} onChange={setOverride}>
+          <TimeControls now={now} day={day} onChange={setOverride}>
             <select aria-label="模擬速度" className={control} value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
               {SPEEDS.map(([v, label]) => (
                 <option key={v} value={v}>

@@ -1,7 +1,7 @@
 // 開發用檢視頁的資料管線：一律呼叫正式頁用的函式（live.ts、vehicles.ts、realtime.ts、logic.ts、model.ts），
 // 只是把每一步的中間結果留下來給人看，不另寫一套判斷。
-import { BUS_DATA, type Dir, type Route } from "@/data";
-import { compute, liveWindow, type Computed } from "@/logic";
+import type { Dir, Route } from "@/data";
+import { compute, liveWindow, routesOn, type Computed, type Day } from "@/logic";
 import { STOP, ageAt, judge, mockLive, type BusData, type BusEvent, type LiveBus, type LoadStat } from "@/live";
 import { buildVehicles, loopPos, parkedBuses, withParked, type Vehicles } from "@/components/bus/vehicles";
 import { groupSpots, marksOf, mergedStops, stopsOf, type Mark } from "@/components/bus/realtime";
@@ -45,9 +45,8 @@ export type Snapshot = {
 export const DIRS: Dir[] = ["up", "down"];
 
 /** 今天（或測試日）的路線與班表判斷，跟 App.tsx 一樣 */
-export function today(isWeekend: boolean, now: number) {
-  const routes = isWeekend ? BUS_DATA.weekend : BUS_DATA.weekday;
-  return routes.map((r) => ({ r, c: compute(r, isWeekend, now) }));
+export function today(day: Day, now: number) {
+  return routesOn(day).map((r) => ({ r, c: compute(r, day, now) }));
 }
 
 const campusIds = new Set<string>();
@@ -112,7 +111,7 @@ export function snapshot(o: {
 
 /** 測試模式：和 App.tsx 一樣用 mockLive 產生位置 */
 export function mockSnapshot(computed: { r: Route; c: Computed }[], mins: number, prev?: Snapshot): Snapshot {
-  const fetched = mockLive(computed.map(({ r }) => r).filter((r) => liveWindow(r, mins)), mins);
+  const fetched = mockLive(computed.filter(({ c }) => !c.suspended).map(({ r }) => r).filter((r) => liveWindow(r, mins)), mins);
   return snapshot({ t: Date.now(), mock: true, testMins: mins, stats: [], rawGps: [], rawEvents: [], traces: [], fetched, computed, prev });
 }
 

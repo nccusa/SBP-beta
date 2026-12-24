@@ -1,7 +1,7 @@
 // 路線頁（Figma busRouteOneRealtime／Two／Three）：一條路線的全部。
 //   上：這條路線現在的車（停靠站清單＋即時位置），第一站旁是下一班、站名下是排隊位置
 //   下：這條路線的班表卡（與「班表與規定」頁同一張，只是不重複列停靠站）
-// 今天不行駛的路線（假日 1 路）也有這一頁：說明今天不行駛，下面照樣給它行駛日的班表。
+// 今天不行駛的路線（假日、寒假的 1 路，春節停駛）也有這一頁：說明今天不行駛，下面照樣給它行駛日的班表。
 import { Info } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Etas } from "@/eta";
@@ -13,19 +13,19 @@ import { Card, CardTitle, IconButton, RouteBadge } from "@/components/ui";
 import { RoutePages } from "@/components/bus/RoutePages";
 import { StationListWithProgress, listHeight } from "@/components/bus/StationListWithProgress";
 import { switchDir } from "@/components/bus/transitions";
-import { routeOn, routeStatus } from "@/components/bus/model";
+import { notRunning, routeStatus, schedFor } from "@/components/bus/model";
 import { dirLabel, routeTitle, stopsOf } from "@/components/bus/realtime";
 import { busyDirs, type RouteVehicles } from "@/components/bus/vehicles";
 import type { Dir, Route } from "@/data";
 import { dataText, queueText, stopName, tr } from "@/i18n";
-import type { Computed } from "@/logic";
+import type { Computed, Day } from "@/logic";
 
 type Props = {
   no: string;
   /** 今天有行駛時的資料；今天不行駛就是 undefined */
   today?: { r: Route; c: Computed };
   now: number;
-  isWeekend: boolean;
+  day: Day;
   /** 這條路線的車輛位置（vehicles.ts），和首頁讀同一份 */
   vehicles: RouteVehicles;
   /** 這條路線每站的預計抵達時刻（eta.ts） */
@@ -40,17 +40,17 @@ type Props = {
   wide?: boolean;
 };
 
-export function BusRouteRealtime({ no, today, now, isWeekend, vehicles, etas, testMins, liveStatus, onBack, testSlot, wide }: Props) {
+export function BusRouteRealtime({ no, today, now, day, vehicles, etas, testMins, liveStatus, onBack, testSlot, wide }: Props) {
   const title = routeTitle({ no });
-  // 班表卡：今天有行駛就給今天的，否則給另一種日子的
-  const sched = routeOn(no, isWeekend) ?? routeOn(no, !isWeekend);
+  const sched = schedFor(no, day);
+  const off = notRunning(day);
   const hours = sched?.info.hours.join("–");
   const scrollToInfo = () => document.getElementById("route-info")?.scrollIntoView({ behavior: "smooth" });
 
   const notice = (
     <Card as="p" pad="sm" role="status" className="mx-1.5 text-sm leading-[1.6] text-text-secondary">
-      <CardTitle as="span" className="block">{isWeekend ? tr("假日不行駛", "No service on weekends and holidays") : tr("平日不行駛", "No service on weekdays")}</CardTitle>
-      {sched && tr(`${sched.info.days} ${hours} 行駛，班表如下。`, `Runs ${dataText(sched.info.days)}, ${hours}. Timetable below.`)}
+      <CardTitle as="span" className="block">{off.title}</CardTitle>
+      {off.back ?? (sched && tr(`${sched.info.days} ${hours} 行駛，班表如下。`, `Runs ${dataText(sched.info.days)}, ${hours}. Timetable below.`))}
     </Card>
   );
 
