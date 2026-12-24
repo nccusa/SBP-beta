@@ -92,10 +92,13 @@ const DATA_EN: Record<string, string> = {
   "09:00–18:00 整點以外的班次，以及 18:00 之後的所有班次。": "All departures not on the hour from 09:00 to 18:00, and every departure after 18:00.",
   "假日 1 路不行駛。2、3 路共用同一組發車班距：09:00–18:00 的整點班次行駛 2 路，其餘班次行駛 3 路。":
     "Route 1 does not run. Routes 2 and 3 share one timetable: departures on the hour from 09:00 to 18:00 are Route 2, and all others are Route 3.",
-  寒假每日: "Every day during winter break",
+  寒假星期一至五: "Mon–Fri during winter break",
+  "寒假星期六、日及國定假日": "Sat, Sun and national holidays during winter break",
   "不經自強十舍，請到山居學習中心站候車。": "Does not stop at ZhiCiang Dorm No. 10; please wait at Hillside Learning Lodge.",
   "12/28–2/3 行駛，2/4–2/12 春節停駛，2/13 起照學期班表。寒假 1 路不行駛。":
     "Runs Dec 28–Feb 3. No service Feb 4–12 for Lunar New Year; the semester timetable resumes Feb 13. Route 1 does not run.",
+  "12/28–2/3 行駛，2/4–2/12 春節停駛，2/13 起照學期班表。寒假 1 路不行駛。19:00 的班次平日是 2 路，假日是 3 路。":
+    "Runs Dec 28–Feb 3. No service Feb 4–12 for Lunar New Year; the semester timetable resumes Feb 13. Route 1 does not run. The 19:00 bus is Route 2 on weekdays and Route 3 on weekends and holidays.",
 };
 export const dataText = (zh: string) => (lang === "en" ? (DATA_EN[zh] ?? zh) : zh);
 export const hasDataText = (zh: string) => zh in DATA_EN;

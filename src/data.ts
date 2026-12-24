@@ -152,7 +152,8 @@ export const MODE_NOTE = {
 // 來源：總務處事務組 2026-12-18【115學年度寒假校內公車公告】（WINTER_SOURCE_URL）。
 // 公告把結束日寫成 116/12/12、恢復日寫成 115/2/13；依括號裡的星期核對，是 2027-02-12（五）與 2027-02-13（六）。
 // 星期一到日同一組時刻，黃底是 2 路、其餘是 3 路，1 路不行駛。
-// 公告備註 2 說週末與國定假日只有 08:00–18:00 整點行駛 2 路；Sami 2026-12-24 決定黃底一律列 2 路，不分平日假日。
+// 星期六、日與國定假日的 19:00 行駛 3 路，其他黃底班次仍是 2 路（Sami 2026-12-24 決定）。
+// 公告備註 2 的寫法不同：週末與國定假日只有 08:00–18:00 整點延駛。
 
 /** 寒假班表實際行駛的日期（含頭尾） */
 export const WINTER = { from: "2026-12-28", until: "2027-02-03" };
@@ -162,27 +163,35 @@ export const SUSPENDED = { from: "2027-02-04", until: "2027-02-12" };
 const WINTER_ALL = ["08:00", "08:20", "08:40", "09:00", "09:20", "09:40", "10:00", "10:20", "10:40", "11:00", "11:20", "11:40", "12:00", "12:20", "13:00", "13:20", "13:40", "14:00", "14:20", "14:40", "15:00", "15:20", "15:40", "16:00", "16:20", "16:40", "17:00", "17:20", "17:40", "18:00", "18:20", "19:00", "19:20", "19:40", "20:00", "20:20", "20:40", "21:00", "21:20", "21:40", "22:00", "22:15", "22:30", "23:00"];
 /** 公告表格裡黃底的班次 */
 const WINTER_YELLOW = ["08:00", "08:20", "08:40", "09:00", "10:00", "11:00", "12:00", "13:00", "13:20", "14:00", "15:00", "16:00", "17:00", "17:20", "17:40", "18:00", "19:00"];
-const WINTER_ROUTES: Route[] = [
-  { id: "2-W", no: "2", name: "政大 2 路", dest: "往 六期運動場", stops: up(PATH_2), down: dn(PATH_2), turn: "六期運動場", times: WINTER_YELLOW },
-  { id: "3-W", no: "3", name: "政大 3 路", dest: "往 山居學習中心", stops: up(PATH_3), down: dn(PATH_3), turn: "山居學習中心", times: WINTER_ALL.filter((t) => !WINTER_YELLOW.includes(t)) },
+const WINTER_YELLOW_WK = WINTER_YELLOW.filter((t) => t !== "19:00");
+
+const winterRoutes = (id: string, two: string[]): Route[] => [
+  { id: `2-${id}`, no: "2", name: "政大 2 路", dest: "往 六期運動場", stops: up(PATH_2), down: dn(PATH_2), turn: "六期運動場", times: two },
+  { id: `3-${id}`, no: "3", name: "政大 3 路", dest: "往 山居學習中心", stops: up(PATH_3), down: dn(PATH_3), turn: "山居學習中心", times: WINTER_ALL.filter((t) => !two.includes(t)) },
 ];
-const WINTER_DAYS = "寒假每日";
-const WINTER_INFO: Info[] = [
-  { id: "w2-W", no: "2", name: "政大 2 路", days: WINTER_DAYS, hours: ["08:00", "19:00"], ends: ["行政大樓", "六期運動場"], path: PATH_2, turn: "六期運動場", timesFrom: "2-W", note: RETURN_2 },
-  { id: "w3-W", no: "3", name: "政大 3 路", days: WINTER_DAYS, hours: ["09:20", "23:00"], ends: ["行政大樓", "山居學習中心"], path: PATH_3, turn: "山居學習中心", timesFrom: "3-W", note: "不經自強十舍，請到山居學習中心站候車。" },
+const WINTER_ROUTES: Record<DayKind, Route[]> = { weekday: winterRoutes("W", WINTER_YELLOW), weekend: winterRoutes("WWK", WINTER_YELLOW_WK) };
+
+const NOTE_3_WINTER = "不經自強十舍，請到山居學習中心站候車。";
+const winterInfo = (id: string, days: string, hours2: [string, string], hours3: [string, string], note2: string): Info[] => [
+  { id: `w2-${id}`, no: "2", name: "政大 2 路", days, hours: hours2, ends: ["行政大樓", "六期運動場"], path: PATH_2, turn: "六期運動場", timesFrom: `2-${id}`, note: note2 },
+  { id: `w3-${id}`, no: "3", name: "政大 3 路", days, hours: hours3, ends: ["行政大樓", "山居學習中心"], path: PATH_3, turn: "山居學習中心", timesFrom: `3-${id}`, note: NOTE_3_WINTER },
 ];
-const WINTER_NOTE = "12/28–2/3 行駛，2/4–2/12 春節停駛，2/13 起照學期班表。寒假 1 路不行駛。";
+const WINTER_WEEKDAYS = "寒假星期一至五";
+const WINTER_HOLI = "寒假星期六、日及國定假日";
+const WINTER_DATES = "12/28–2/3 行駛，2/4–2/12 春節停駛，2/13 起照學期班表。寒假 1 路不行駛。";
 
 /** 一份班表：路線、班表卡、行駛日與說明 */
 export type Timetable = { routes: Record<DayKind, Route[]>; info: Record<DayKind, Info[]>; days: Record<DayKind, string>; note: Record<DayKind, string> };
 export const TIMETABLES: Record<Season, Timetable> = {
   term: { routes: BUS_DATA, info: { weekday: INFO, weekend: INFO_WK }, days: { weekday: WEEKDAYS, weekend: HOLI }, note: MODE_NOTE },
-  // 每天同一份，平日假日不分
   winter: {
-    routes: { weekday: WINTER_ROUTES, weekend: WINTER_ROUTES },
-    info: { weekday: WINTER_INFO, weekend: WINTER_INFO },
-    days: { weekday: WINTER_DAYS, weekend: WINTER_DAYS },
-    note: { weekday: WINTER_NOTE, weekend: WINTER_NOTE },
+    routes: WINTER_ROUTES,
+    info: {
+      weekday: winterInfo("W", WINTER_WEEKDAYS, ["08:00", "19:00"], ["09:20", "23:00"], RETURN_2),
+      weekend: winterInfo("WWK", WINTER_HOLI, ["08:00", "18:00"], ["09:20", "23:00"], RETURN_2),
+    },
+    days: { weekday: WINTER_WEEKDAYS, weekend: WINTER_HOLI },
+    note: { weekday: WINTER_DATES, weekend: `${WINTER_DATES}19:00 的班次平日是 2 路，假日是 3 路。` },
   },
 };
 

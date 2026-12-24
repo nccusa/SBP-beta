@@ -14,6 +14,7 @@ export const DAYS = {
   weekday: { kind: "weekday", season: "term", suspended: false },
   weekend: { kind: "weekend", season: "term", suspended: false },
   winter: { kind: "weekday", season: "winter", suspended: false },
+  "winter-weekend": { kind: "weekend", season: "winter", suspended: false },
   suspended: { kind: "weekday", season: "term", suspended: true },
   "suspended-weekend": { kind: "weekend", season: "term", suspended: true },
 } satisfies Record<string, Day>;
@@ -25,7 +26,7 @@ export function dayOn(date: string): Day {
   const dow = new Date(`${date}T00:00:00Z`).getUTCDay();
   const weekend = dow === 0 || dow === 6 || HOLIDAYS.has(date);
   if (within(date, SUSPENDED)) return DAYS[weekend ? "suspended-weekend" : "suspended"];
-  if (within(date, WINTER)) return DAYS.winter; // 每天同一份班表
+  if (within(date, WINTER)) return DAYS[weekend ? "winter-weekend" : "winter"];
   return DAYS[weekend ? "weekend" : "weekday"];
 }
 /** 班表頁要列哪幾份：寒假班表結束前都能查 */
