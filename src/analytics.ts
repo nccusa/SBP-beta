@@ -2,11 +2,16 @@
 //
 // 站內換畫面只改網址 hash，GA 的報表看不到 # 後面，所以換畫面時自己送一次 page_view，
 // 並把網址換成看得懂的路徑（/SBP-beta/route-1）。
+//
+// 網站在學生會的網域 nccusa.tw（2026-12-24 從 rnccu.github.io 搬來）。之後改用子網域也會照算，不用再改這裡。
 
 /** GA4 評估 ID。這是公開資訊，不是金鑰；留空就完全不載入 GA */
 export const GA_ID: string = "G-P2THHJ7BED";
 
-const SITE = { host: "rnccu.github.io", base: "/SBP-beta/" };
+/** 正式網站：nccusa.tw（放在 /SBP-beta/ 底下）和它的子網域（放在最上層） */
+const DOMAIN = "nccusa.tw";
+const isSite = (hostname: string) => hostname === DOMAIN || hostname.endsWith("." + DOMAIN);
+const baseOf = (hostname: string) => (hostname === DOMAIN ? "/SBP-beta/" : "/");
 
 const TITLES: Record<string, string> = {
   home: "首頁",
@@ -22,12 +27,12 @@ type Loc = Pick<Location, "hostname" | "origin" | "search">;
 /** 只統計正式網站；本機、測試模式（?test）與動畫測試頁裡的手機畫面（?preview）不算 */
 export function shouldTrack(id: string, loc: Loc) {
   const q = new URLSearchParams(loc.search);
-  return /^G-[A-Z0-9]+$/.test(id) && loc.hostname === SITE.host && !q.has("test") && !q.has("preview");
+  return /^G-[A-Z0-9]+$/.test(id) && isSite(loc.hostname) && !q.has("test") && !q.has("preview");
 }
 
 /** 送給 GA 的網址；只保留 utm_ 參數（分享連結的來源），其他參數不送 */
 export function pageUrl(page: string, loc: Loc, withCampaign: boolean) {
-  const url = new URL(SITE.base + (page === "home" ? "" : page), loc.origin);
+  const url = new URL(baseOf(loc.hostname) + (page === "home" ? "" : page), loc.origin);
   if (withCampaign) {
     for (const [k, v] of new URLSearchParams(loc.search)) if (k.startsWith("utm_")) url.searchParams.append(k, v);
   }
