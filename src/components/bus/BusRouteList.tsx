@@ -1,6 +1,7 @@
 // Figma busRouteList（1:888）：一張卡片裝多列 realtimeBusRow，列之間用新擬態分隔線
 import { Fragment, type ReactNode } from "react";
 import chevronRight from "@/assets/bus/chevron-right.svg";
+import { Card, Divider, LinkArea } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 export type BusRouteListItem = {
@@ -17,15 +18,15 @@ export type BusRouteListItem = {
 
 export function BusRouteList({ items }: { items: BusRouteListItem[] }) {
   return (
-    <ul role="list" className="numo-card flex flex-col gap-2.5 px-6 py-4">
+    <Card as="ul" role="list" className="flex flex-col gap-2.5 px-6 py-4">
       {items.map((it, i) => (
         <Fragment key={it.key}>
-          {i > 0 && <li aria-hidden="true" className="numo-divider" />}
+          {i > 0 && <Divider as="li" />}
           <li>
-            <a
+            <LinkArea
               href={it.href}
               aria-label={it.label}
-              className="flex min-h-[86px] items-center justify-between gap-3 rounded-2xl py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-h-[86px] items-center justify-between gap-3 rounded-2xl py-1"
             >
               <span className="flex min-w-0 items-center gap-3">
                 {it.lead}
@@ -35,11 +36,11 @@ export function BusRouteList({ items }: { items: BusRouteListItem[] }) {
                 </span>
               </span>
               <img src={chevronRight} alt="" width={28} height={28} className="shrink-0 dark:invert" />
-            </a>
+            </LinkArea>
           </li>
         </Fragment>
       ))}
-    </ul>
+    </Card>
   );
 }
 

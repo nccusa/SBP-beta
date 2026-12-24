@@ -6,13 +6,13 @@
 // 起訖站、「不可坐過折返站」不再每張卡各寫一次：前者看停靠站就知道，後者放進共通規定。
 import { Fragment, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
+import { Card, CardTitle, Divider, LinkArea, RouteBadge, Tag } from "@/components/ui";
 import type { Info } from "@/data";
 import { dataText, getLang, listSep, stopName, tr } from "@/i18n";
 import { timesOf } from "@/logic";
 import { Phr } from "./Phr";
 import { cn } from "@/lib/utils";
 import { DepartureSchedule } from "./DepartureSchedule";
-import { RouteBadge } from "./RouteBadge";
 import { routeHref } from "./model";
 import { routeTitle } from "./realtime";
 
@@ -50,7 +50,7 @@ function StopsMap({ r }: { r: Info }) {
           <div key={s} className="contents">
             <span className="flex min-w-0 items-center gap-1.5 text-sm text-text-primary" style={{ height: H }}>
               <span className={cn(getLang() === "en" ? "line-clamp-2 text-[13px] leading-tight" : "truncate", s === r.turn && "font-bold")}>{stopName(s)}</span>
-              {s === r.turn && <span className="shrink-0 select-none rounded-full border border-edge bg-surface px-1.5 py-0.5 text-[10px] font-medium leading-none text-text-secondary shadow-tag">{tr("折返", "Last stop")}</span>}
+              {s === r.turn && <Tag small>{tr("折返", "Last stop")}</Tag>}
             </span>
             {cols.map(([n, list]) => {
               const idx = list.map((x) => up.indexOf(x));
@@ -101,10 +101,10 @@ export function BusRouteInfo({ r, now, live, overview, heading }: Props) {
 
   if (!overview)
     return (
-      <section aria-label={tr(`${title}班表`, `${title} timetable`)} className="numo-card grid gap-3 px-5 py-5">
-        {heading && <h2 className="text-title3 text-text-primary">{heading}</h2>}
+      <Card as="section" pad="md" aria-label={tr(`${title}班表`, `${title} timetable`)} className="grid gap-3">
+        {heading && <CardTitle>{heading}</CardTitle>}
         {schedule}
-      </section>
+      </Card>
     );
 
   const rows: { k: string; body: ReactNode }[] = [
@@ -123,30 +123,30 @@ export function BusRouteInfo({ r, now, live, overview, heading }: Props) {
   if (r.note) rows.push({ k: tr("說明", "Notes"), body: <Phr text={dataText(r.note)} /> });
 
   return (
-    <section aria-labelledby={`info-${r.id}`} className="numo-card grid gap-3 px-5 py-5">
-      <a href={routeHref(r.no)} className="-mx-1 flex select-none items-center gap-3 rounded-2xl px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <Card as="section" pad="md" aria-labelledby={`info-${r.id}`} className="grid gap-3">
+      <LinkArea href={routeHref(r.no)} className="-mx-1 flex select-none items-center gap-3 rounded-2xl px-1">
         <RouteBadge no={r.no} />
-        <h3 id={`info-${r.id}`} className="flex-1 text-title3 text-text-primary">
+        <CardTitle as="h3" id={`info-${r.id}`} className="flex-1">
           {title}
-        </h3>
+        </CardTitle>
         <span className="flex items-center text-xs font-medium text-text-secondary">
           {tr("即時動態", "Live")}
           <ChevronRight className="size-4" aria-hidden="true" />
         </span>
-      </a>
+      </LinkArea>
       <dl className="grid gap-3">
         {rows.map((row) => (
           <Fragment key={row.k}>
-            <div aria-hidden="true" className="numo-divider" />
+            <Divider />
             <InfoRow k={row.k}>{row.body}</InfoRow>
           </Fragment>
         ))}
-        <div aria-hidden="true" className="numo-divider" />
+        <Divider />
         <div className="grid gap-2">
           <dt className="text-sm font-bold leading-[1.5] text-text-primary">{r.peaks ? tr("發車時段", "Departure periods") : tr("行政大樓發車時刻", "Departures from Admin. Building")}</dt>
           <dd>{schedule}</dd>
         </div>
       </dl>
-    </section>
+    </Card>
   );
 }

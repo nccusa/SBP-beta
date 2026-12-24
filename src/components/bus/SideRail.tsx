@@ -3,12 +3,12 @@
 // 手機與平板直放沒有側邊欄，維持原本的頁首與返回鈕。
 import { BookOpen, Route as RouteIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { Divider, LinkArea, RouteBadge } from "@/components/ui";
 import { comma, tr } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { LangButton } from "./LangButton";
 import { ROUTE_NOS, routeHref, routeStatus } from "./model";
 import { routeTitle } from "./realtime";
-import { RouteBadge } from "./RouteBadge";
 import type { Vehicles } from "./vehicles";
 import type { Route } from "@/data";
 import type { Computed } from "@/logic";
@@ -59,20 +59,20 @@ export function SideRail({ page, computed, vehicles, now }: Props) {
 
 function RailLink({ href, label, status, on, tight, children }: { href: string; label: string; status?: string; on: boolean; tight?: boolean; children: ReactNode }) {
   return (
-    <a
+    <LinkArea
       href={href}
       aria-label={status ? label + comma() + status : label}
       title={label}
       aria-current={on ? "page" : undefined}
       className={cn(
-        "grid min-w-[54px] justify-items-center gap-1 smooth-rail text-text-secondary outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring",
+        "grid min-w-[54px] justify-items-center gap-1 smooth-rail text-text-secondary transition-shadow",
         tight ? "p-[9px]" : "p-[15px]",
         on ? "bg-surface shadow-segment" : "hover:shadow-tag",
       )}
     >
       {children}
-    </a>
+    </LinkArea>
   );
 }
 
-const Sep = () => <span aria-hidden="true" className="numo-divider my-1.5 w-8" />;
+const Sep = () => <Divider as="span" className="my-1.5 w-8" />;

@@ -1,11 +1,12 @@
-// Figma directionSegmentedControl（1:1702）：內凹軌道上浮起一顆選中的按鈕，沒有框線；
+// 切換器（去程／返程、平日／假日、路線）。Figma directionSegmentedControl（1:1702）：內凹軌道上浮起一顆選中的按鈕，沒有框線；
 // 文字照 Open NCCU Web 的 Segmented control，同為 14px Bold：選中用 accent-text，沒選中用次要文字色（Figma 的 #AEAEB2 對比不足）
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { tr } from "@/i18n";
 import { cn } from "@/lib/utils";
-import { FADE } from "./motion";
-import { GLIDE, TIME } from "./time";
-import { MOTION } from "./transitions";
+import { FADE } from "@/components/bus/motion";
+import { GLIDE, TIME } from "@/components/bus/time";
+import { MOTION } from "@/components/bus/transitions";
+import { FOCUS } from "./focus";
 
 type Option<T extends string> = { value: T; label: string };
 
@@ -29,7 +30,7 @@ function BusDot({ hide, bus, timing }: { hide: boolean; bus: boolean; timing: CS
   );
 }
 
-export function DirectionSegmentedControl<T extends string>({
+export function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
@@ -101,7 +102,8 @@ export function DirectionSegmentedControl<T extends string>({
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(o.value)}
             className={cn(
-              "relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full px-2.5 text-sm font-bold tracking-[0.04em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-text-primary motion-reduce:transition-none",
+              FOCUS,
+              "relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full px-2.5 text-sm font-bold tracking-[0.04em] transition-colors motion-reduce:transition-none",
               on && !pending ? "text-accent-text" : "text-text-secondary",
             )}
             style={timing}

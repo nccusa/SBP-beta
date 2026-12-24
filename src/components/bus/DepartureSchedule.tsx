@@ -3,8 +3,8 @@
 //            現在之前的小時收起來。
 //   1 路（機動發車）：沒有固定時刻，放大「目前約幾分一班」，下面列出接下來的尖峰／離峰時段。
 // 藍色只用在「下一班／目前時段」，尖峰離峰用文字與粗細區分。
-import type { MouseEvent, ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import type { MouseEvent } from "react";
+import { FoldSummary, TimeChip, Well } from "@/components/ui";
 import { tr } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { demandPeriods, fmt, headway, isPast, nextIndex, pad, periodIndex, toMins, type Period } from "@/logic";
@@ -15,22 +15,6 @@ import { toggleFold } from "./transitions";
 const fold = (e: MouseEvent<HTMLElement>) => {
   if (toggleFold(e.currentTarget)) e.preventDefault();
 };
-
-/** 收合列：文字和上下內容靠左對齊，箭頭跟在文字後面，朝下＝可展開、朝上＝可收起 */
-function FoldSummary({ className, children }: { className?: string; children: ReactNode }) {
-  return (
-    <summary
-      onClick={fold}
-      className={cn(
-        "flex w-fit cursor-pointer list-none items-center gap-1 rounded-lg py-2 text-xs font-medium text-text-secondary outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden",
-        className,
-      )}
-    >
-      <span>{children}</span>
-      <ChevronDown aria-hidden="true" className="size-4 shrink-0 transition-transform duration-(--move) ease-(--glide) group-open:rotate-180 motion-reduce:transition-none" />
-    </summary>
-  );
-}
 
 type Props = {
   /** 有班表的路線 */
@@ -50,13 +34,13 @@ export function DepartureSchedule(p: Props) {
 
 function Hero({ label, big, sub }: { label: string; big: string; sub?: string }) {
   return (
-    <div className="grid gap-0.5 smooth-card bg-surface px-4 py-3 shadow-crater">
+    <Well className="grid gap-0.5 px-4 py-3">
       <span className="text-xs text-text-secondary">{label}</span>
       <span className="flex flex-wrap items-baseline gap-x-2">
         <span className="text-[30px] font-bold leading-tight text-text-primary tnum">{big}</span>
         {sub && <span className="text-sm font-medium text-text-secondary tnum"><Digits>{sub}</Digits></span>}
       </span>
-    </div>
+    </Well>
   );
 }
 
@@ -123,7 +107,7 @@ function Times({ times, now, live }: Props & { times: string[] }) {
         <span className="text-xs font-bold text-text-secondary">{tr(`全日 ${times.length} 班`, `${times.length} departures a day`)}</span>
         {early.length > 0 && (
           <details className="group">
-            <FoldSummary>{tr(`更早的 ${early.length} 個小時`, early.length === 1 ? "Earlier hour" : `Earlier ${early.length} hours`)}</FoldSummary>
+            <FoldSummary onClick={fold}>{tr(`更早的 ${early.length} 個小時`, early.length === 1 ? "Earlier hour" : `Earlier ${early.length} hours`)}</FoldSummary>
             {grid(early)}
           </details>
         )}
@@ -135,19 +119,12 @@ function Times({ times, now, live }: Props & { times: string[] }) {
 
 function Chip({ t, state }: { t: string; state: "past" | "next" | "later" }) {
   return (
-    <span
-      className={cn(
-        "min-w-11 rounded-full px-2 py-1 text-center text-sm tnum",
-        state === "past" && "text-text-tertiary line-through decoration-text-tertiary/60",
-        state === "later" && "bg-surface text-text-primary shadow-tag",
-        state === "next" && "bg-primary font-bold text-on-primary shadow-tag-strong",
-      )}
-    >
+    <TimeChip state={state}>
       {state === "next" && <span className="sr-only">{tr("下一班 ", "Next bus ")}</span>}
       <span aria-hidden="true">{t.slice(3)}</span>
       <span className="sr-only">{t}</span>
       {state === "past" && <span className="sr-only">{tr("，已過", ", departed")}</span>}
-    </span>
+    </TimeChip>
   );
 }
 
@@ -194,7 +171,7 @@ function Periods({ hours, peaks, freq, now, live }: Props) {
       )}
       {more.length > 0 && (
         <details className="group">
-          <FoldSummary className="px-1">{tr(`之後的 ${more.length} 個時段`, more.length === 1 ? "1 more period" : `${more.length} more periods`)}</FoldSummary>
+          <FoldSummary onClick={fold} className="px-1">{tr(`之後的 ${more.length} 個時段`, more.length === 1 ? "1 more period" : `${more.length} more periods`)}</FoldSummary>
           <ol role="list" className="mt-1 grid">
             {more.map((g, k) => row(g, k === 0))}
           </ol>

@@ -6,7 +6,7 @@
 import { BUS_DATA, INFO, INFO_WK, type Info, type Route } from "@/data";
 import { dataText, tr } from "@/i18n";
 import { demandNow, waitMins, type Computed } from "@/logic";
-import type { TagTone } from "./BusInfoTags";
+import type { TagTone } from "@/components/ui";
 
 export type RouteStatus = {
   short: string;

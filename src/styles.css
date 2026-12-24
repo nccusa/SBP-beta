@@ -66,6 +66,7 @@
   --card-inner: #00183926; /* 卡片右下的內暗 */
   --button-glow: #4f90f526; /* 圓形圖示按鈕的微光 */
   --button-glow-far: #4f90f512;
+  --button-press: #4f90f599; /* 按下時內緣的藍 */
 
   /* 語意對應：全站底色、文字、主色、框線、焦點框 */
   --background: var(--figma-surface);
@@ -98,8 +99,14 @@
   --sh-card-soft: 0 2px 15px -2px #00000033;
   /* Open NCCU Web「Container」（SlotCard）：很淡的外圍落影＋左上亮、右下暗的內緣，卡片像微微鼓起的軟墊 */
   --sh-card: 0 0 10.5px #c5c5c552, 8px 8px 19.9px #9090900a, inset 4px 4px 4px #ffffffa8, inset -2px -2px 4px var(--card-inner);
-  /* Open NCCU Web「Exchage/Button/Secondary」：圓形圖示按鈕的藍色微光＋內緣 */
-  --sh-icon-button: 0 0 5.226px var(--button-glow), 0 0 10px var(--button-glow-far), inset 2px 2px 4px #ffffff80, inset -1px -1.307px 4px #d1d1d199;
+  /* 按鈕：Figma Open NCCU Web「Exchage/Button/*」「Exchage/CTA/*」。外圍是藍色微光，立體感在內緣：左上亮、右下暗 */
+  --sh-button-halo: 0 0 5.226px var(--button-glow), 0 0 10px var(--button-glow-far);
+  --sh-button: var(--sh-button-halo), inset 2px 2px 4px #ffffff80, inset -1px -1.307px 4px #d1d1d199;
+  --sh-button-primary: var(--sh-button-halo), inset 3px 3px 5.8px #ffffff8f, inset -1px -1.307px 7.3px #d1d1d1;
+  --sh-cta-secondary: var(--sh-button-halo), inset 5px 5px 4px #ffffffb3, inset -4px -4px 4px #d1d1d1b3;
+  --sh-cta-primary: var(--sh-button-halo), inset 5px 5px 7px #ffffff8f, inset -3px -3px 7.3px #42424273;
+  --sh-button-pressed: 1px 1px 2px #ffffffe6, inset 0 0 5px #00000033, inset 0 0 8.9px var(--button-press), inset 8px 8px 5px #ffffffd1, inset 2px 2px 13.1px #cfcfcf80;
+  --sh-button-primary-pressed: 1px 1px 2px #ffffffe6, inset 0 0 8.6px #00000033, inset 0 0 8.9px var(--vehicle-lo), inset 6px 7px 5px #ffffff4a, inset 2px 2px 13.1px #cfcfcf80;
 
   /* 英數 Outfit、中文 Noto Sans TC；標題與內文同一組字體 */
   --font-sans: "Outfit", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
@@ -158,7 +165,13 @@
   --sh-bus-dot: 0 1.25px 6px #00000099;
   --sh-card-soft: 0 2px 15px -2px #00000080;
   --sh-card: 0 4px 24px #00000066, inset 1px 1px 0 #ffffff0a;
-  --sh-icon-button: 0 0 8px var(--button-glow), 0 3px 10px -2px #00000099, inset 1px 1px 2px #ffffff14, inset -1px -1px 3px #00000059;
+  --sh-button-halo: 0 0 8px var(--button-glow), 0 3px 10px -2px #00000099;
+  --sh-button: var(--sh-button-halo), inset 1px 1px 2px #ffffff14, inset -1px -1px 3px #00000059;
+  --sh-button-primary: var(--sh-button-halo), inset 2px 2px 4px #ffffff40, inset -1px -1px 4px #00000059;
+  --sh-cta-secondary: var(--sh-button-halo), inset 2px 2px 3px #ffffff1a, inset -3px -3px 4px #00000059;
+  --sh-cta-primary: var(--sh-button-halo), inset 3px 3px 6px #ffffff4d, inset -3px -3px 7px #00000073;
+  --sh-button-pressed: inset 0 0 8.9px var(--button-press), inset 2px 2px 6px #000000b3;
+  --sh-button-primary-pressed: inset 2px 2px 8px #00000099, inset 0 0 8.9px var(--vehicle-lo);
 }
 
 @theme inline {
@@ -264,7 +277,7 @@
   corner-shape: var(--corner);
 }
 
-/* busComponents 共用外觀：卡片（busRouteList、stationListWithProgress）、圓形玻璃按鈕、新擬態分隔線 */
+/* busComponents 共用外觀：卡片、按鈕、內文連結、分隔線。畫面不直接用這些名稱，從 components/ui 拿元件 */
 @utility numo-card {
   background-color: var(--figma-surface);
   border-radius: var(--r-card);
@@ -274,8 +287,46 @@
      Figma 的卡片底是半透明玻璃（#F0F0F0 70%），但放在同色的頁面底上看起來一樣，這裡維持不透明，避免多一層半透明 */
   box-shadow: var(--sh-card);
 }
-/* Open NCCU Web「Icon Button」：40px 圓形、底色同頁面、藍色微光；點擊範圍往外多 2px 到 44px */
-@utility glass-button {
+/*
+  按鈕（components/ui/Button.tsx）：Figma Open NCCU Web「Button Base」5939:23748，綠換成藍。
+  材質（btn-primary／secondary、btn-cta-*）和尺寸（btn-icon／md／cta）分開，全站按鈕只由這幾個組成。
+*/
+@utility btn-secondary {
+  background-color: var(--figma-surface);
+  color: var(--figma-neutral-01);
+  box-shadow: var(--sh-button);
+  &:active {
+    color: var(--accent-text);
+    box-shadow: var(--sh-button-pressed);
+  }
+}
+@utility btn-primary {
+  background-color: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--sh-button-primary);
+  &:active {
+    box-shadow: var(--sh-button-primary-pressed);
+  }
+}
+@utility btn-cta-secondary {
+  background-color: var(--figma-surface);
+  color: var(--figma-neutral-01);
+  box-shadow: var(--sh-cta-secondary);
+  &:active {
+    color: var(--accent-text);
+    box-shadow: var(--sh-button-pressed);
+  }
+}
+@utility btn-cta-primary {
+  background-color: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--sh-cta-primary);
+  &:active {
+    box-shadow: var(--sh-button-primary-pressed);
+  }
+}
+/* 40px 高的兩種（圓形、膠囊）：點擊範圍上下左右各多 2px，到 44px */
+@utility btn-icon {
   position: relative;
   display: grid;
   place-items: center;
@@ -283,9 +334,7 @@
   height: 40px;
   flex-shrink: 0;
   border-radius: 999px;
-  background-color: var(--figma-surface);
-  box-shadow: var(--sh-icon-button);
-  color: var(--figma-neutral-01);
+  font-weight: 700;
   &::after {
     content: "";
     position: absolute;
@@ -293,11 +342,52 @@
     border-radius: inherit;
   }
 }
+@utility btn-md {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding-inline: 18px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+  }
+}
+@utility btn-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 48px;
+  padding-inline: 24px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+/* 內文裡的連結、像連結的按鈕 */
+@utility text-link {
+  font-weight: 500;
+  color: var(--figma-text-primary);
+  text-decoration-line: underline;
+  text-underline-offset: 4px;
+}
 @utility numo-divider {
   height: 2px;
   border-radius: 2px;
   background-color: var(--figma-surface);
-  box-shadow: var(--shadow-divider);
+  box-shadow: var(--sh-divider);
 }
 
 /* 毛玻璃：陰影＋背景模糊一起用 */

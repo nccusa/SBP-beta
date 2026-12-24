@@ -4,14 +4,12 @@ import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { LocateFixed } from "lucide-react";
 import { BusNavigationHeader } from "@/components/bus/BusNavigationHeader";
 import { NO_VEHICLES, busyDirs, type Vehicles } from "@/components/bus/vehicles";
-import { DirectionSegmentedControl } from "@/components/bus/DirectionSegmentedControl";
 import { StationRouteMatrix } from "@/components/bus/StationRouteMatrix";
-import { BusInfoTag, BusInfoTags } from "@/components/bus/BusInfoTags";
 import { BusRouteList, SectionTitle, type BusRouteListItem } from "@/components/bus/BusRouteList";
 import { LangButton } from "@/components/bus/LangButton";
 import { LiveNotice } from "@/components/bus/LiveNotice";
 import { Footer } from "@/components/bus/Footer";
-import { RouteBadge } from "@/components/bus/RouteBadge";
+import { CardLink, RouteBadge, SegmentedControl, Tag, TagRow } from "@/components/ui";
 import { intro, settleDir, switchDir } from "@/components/bus/transitions";
 import { ROUTE_NOS, routeHref, routeStatus } from "@/components/bus/model";
 import { mergedStops, routeTitle } from "@/components/bus/realtime";
@@ -135,11 +133,11 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
       live: lit,
       off: !st?.running,
       tags: (
-        <BusInfoTags>
-          <BusInfoTag tone={st?.tone ?? "default"}>{st ? st.long : none}</BusInfoTag>
-          {queue && <BusInfoTag>{queueText(queue)}</BusInfoTag>}
-          {live > 0 && <BusInfoTag tone="frequency">{tr(`${live} 台行駛中`, `${live} running`)}</BusInfoTag>}
-        </BusInfoTags>
+        <TagRow>
+          <Tag tone={st?.tone ?? "default"}>{st ? st.long : none}</Tag>
+          {queue && <Tag>{queueText(queue)}</Tag>}
+          {live > 0 && <Tag tone="frequency">{tr(`${live} 台行駛中`, `${live} running`)}</Tag>}
+        </TagRow>
       ),
     };
   });
@@ -157,7 +155,7 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
         {/* 寬螢幕的連線提示橫跨兩欄放最上面，不把左欄往下推，兩欄卡片頂端才會一直齊平 */}
         <LiveNotice status={liveStatus} className="hidden lg:col-span-2 lg:block lg:empty:hidden" />
         <div className="flex flex-col gap-4 lg:sticky lg:top-3">
-        <DirectionSegmentedControl
+        <SegmentedControl
           label={tr("行駛方向", "Direction")}
           value={dir}
           onChange={choose}
@@ -195,17 +193,17 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
             {rows.map((it) => {
               return (
                 <li key={it.key} className="flex">
-                  <a
+                  <CardLink
                     href={it.href}
                     aria-label={it.label}
-                    className="numo-card flex w-full flex-col items-start gap-2 px-4 py-3 outline-none transition-shadow hover:shadow-[var(--sh-card),0_6px_22px_-4px_#00000033] focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex w-full flex-col items-start gap-2 px-4 py-3"
                   >
                     <span className="flex items-center gap-2">
                       <RouteBadge no={it.no} live={it.live} off={it.off} size="sm" />
                       <span className="text-base font-bold text-text-secondary">{it.title}</span>
                     </span>
                     {it.tags}
-                  </a>
+                  </CardLink>
                 </li>
               );
             })}
@@ -221,11 +219,11 @@ export function StationsOverview({ computed, isWeekend, now, vehicles, liveStatu
               href: "#info",
               title: tr("班表與規定", "Timetable & rules"),
               tags: (
-                <BusInfoTags>
-                  <BusInfoTag>{tr("平日・假日時刻", "All timetables")}</BusInfoTag>
-                  <BusInfoTag>{tr("收費", "Fare")}</BusInfoTag>
-                  <BusInfoTag>{tr("搭乘對象", "Who can ride")}</BusInfoTag>
-                </BusInfoTags>
+                <TagRow>
+                  <Tag>{tr("平日・假日時刻", "All timetables")}</Tag>
+                  <Tag>{tr("收費", "Fare")}</Tag>
+                  <Tag>{tr("搭乘對象", "Who can ride")}</Tag>
+                </TagRow>
               ),
             },
           ]}

@@ -39,6 +39,7 @@ npm run build    # 產生 dist/
 |---|---|
 | `admin.html` | 開發用檢視：即時資料怎麼判斷成畫面 |
 | `anim-demo.html` | 公車三態動畫示範（在站、在路上、預計抵達），不接即時資料，審視動畫用 |
+| `ui.html` | 元件庫：`src/components/ui/` 的每個元件，淺色與深色並排 |
 | `preview.html` | 動畫測試：iPhone 15 外框裡跑正式頁的程式，逐段重播、放慢，淺色與深色並排。資料是假的（`src/preview/world.ts`），動畫清單在 `src/preview/scenes.ts` |
 | `loop.html` | 環線版路線圖測試 |
 

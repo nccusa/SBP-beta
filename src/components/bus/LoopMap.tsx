@@ -5,6 +5,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import busIcon from "@/assets/bus/bus.svg";
 import type { Route } from "@/data";
+import { Divider } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { ArrivalSlot, type Arrival } from "./ArrivalStatus";
 import { StopGlow, useCars } from "./BusMarker";
@@ -81,7 +82,7 @@ function SideLoop({ r, departure, queue, cars, marks }: ViewProps) {
                 note={i === T ? "（折返站）" : undefined}
                 value={at ? arrivalOf(at.mark) : i === 0 ? { tone: "idle", ...departure } : null}
               />
-              {i < T && <div aria-hidden="true" className="numo-divider absolute inset-x-0" style={{ top: ROW + 2 }} />}
+              {i < T && <Divider className="absolute inset-x-0" style={{ top: ROW + 2 }} />}
             </li>
           );
         })}
@@ -147,7 +148,7 @@ function ClipLoop({ r, departure, queue, cars, marks }: ViewProps) {
       </div>
       <ol role="list" aria-label="發車時間與即時位置" style={{ padding: `0 ${PAD.x}px ${PAD.bottom - 6}px` }}>
         <li>
-          <div aria-hidden="true" className="numo-divider" />
+          <Divider />
           <Row name={r.stops[0]} sub={queue && `排${queue}`} value={{ tone: "idle", ...departure }} />
         </li>
         {cars.map((c) => {
@@ -163,7 +164,7 @@ function ClipLoop({ r, departure, queue, cars, marks }: ViewProps) {
               className="overflow-clip transition-[height,opacity] [overflow-clip-margin:20px] starting:h-0 starting:opacity-0 motion-reduce:transition-none"
               style={{ height: c.exit ? 0 : ROW + 2, opacity: c.exit ? 0 : 1, transitionDuration: `${FADE}ms` }}
             >
-              <div aria-hidden="true" className="numo-divider" />
+              <Divider />
               <Row name={stop(c.onStop ? c.at : c.at + 1)} sub={sub} value={arrivalOf(mark)} />
             </li>
           );

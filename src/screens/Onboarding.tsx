@@ -3,6 +3,7 @@
 import { LocateFixed } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import logo from "@/assets/logo-buswhere.svg";
+import { Button, Well } from "@/components/ui";
 import { LangButton } from "@/components/bus/LangButton";
 import { Phr } from "@/components/bus/Phr";
 import { StopGlow } from "@/components/bus/BusMarker";
@@ -21,10 +22,6 @@ type Props = {
   /** geo：使用者在最後一張的選擇；略過則為 undefined */
   onDone: (geo?: "on" | "off") => void;
 };
-
-const btn = "flex h-12 w-full cursor-pointer items-center justify-center rounded-full text-base font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring";
-const primary = cn(btn, "border border-edge bg-primary text-on-primary shadow-pill-active");
-const quiet = cn(btn, "text-text-secondary");
 
 export function Onboarding({ onDone }: Props) {
   // ?onboarding=2 直接打開第 2 張（截圖、討論用）
@@ -57,9 +54,9 @@ export function Onboarding({ onDone }: Props) {
     },
     {
       art: (
-        <span className="grid size-28 place-items-center rounded-full bg-surface shadow-crater">
+        <Well round className="grid size-28 place-items-center">
           <LocateFixed className="size-12 text-accent-text" strokeWidth={2} aria-hidden="true" />
-        </span>
+        </Well>
       ),
       title: tr("用位置幫你選方向", "Use your location"),
       body: (
@@ -89,9 +86,9 @@ export function Onboarding({ onDone }: Props) {
       <div className="flex h-10 shrink-0 items-center justify-between">
         <LangButton />
         {!last && (
-          <button type="button" className="cursor-pointer px-2 text-sm font-medium text-text-secondary" onClick={() => guideStep(() => setStep(cards.length - 1))}>
+          <Button onClick={() => guideStep(() => setStep(cards.length - 1))}>
             {tr("略過", "Skip")}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -105,26 +102,25 @@ export function Onboarding({ onDone }: Props) {
         <div className="max-w-[320px] text-base leading-[1.6] text-text-secondary">{card.body}</div>
       </div>
 
-      <div className="grid shrink-0 gap-2 pt-4">
-        <ol aria-label={tr(`第 ${step + 1} 張，共 ${cards.length} 張`, `Page ${step + 1} of ${cards.length}`)} className="mb-2 flex justify-center gap-2">
+      <div className="grid shrink-0 gap-3 pt-4">
+        <ol aria-label={tr(`第 ${step + 1} 張，共 ${cards.length} 張`, `Page ${step + 1} of ${cards.length}`)} className="mb-1 flex justify-center gap-2">
           {cards.map((_, i) => (
             <li key={i} aria-hidden="true" className={cn("h-2 rounded-full transition-all duration-(--move) ease-(--glide)", i === step ? "w-6 bg-primary" : "w-2 bg-placeholder")} />
           ))}
         </ol>
         {last ? (
           <>
-            <button type="button" className={primary} onClick={() => onDone("on")}>
-              <LocateFixed className="me-2 size-5" aria-hidden="true" />
+            <Button size="cta" tone="primary" icon={<LocateFixed className="size-5" aria-hidden="true" />} onClick={() => onDone("on")}>
               {tr("允許定位", "Allow location")}
-            </button>
-            <button type="button" className={quiet} onClick={() => onDone("off")}>
+            </Button>
+            <Button size="cta" onClick={() => onDone("off")}>
               {tr("先不要", "Not now")}
-            </button>
+            </Button>
           </>
         ) : (
-          <button type="button" className={primary} onClick={() => guideStep(() => setStep(step + 1))}>
+          <Button size="cta" tone="primary" onClick={() => guideStep(() => setStep(step + 1))}>
             {tr("下一步", "Next")}
-          </button>
+          </Button>
         )}
       </div>
     </main>
