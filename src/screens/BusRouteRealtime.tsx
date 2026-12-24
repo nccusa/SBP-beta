@@ -36,7 +36,7 @@ type Props = {
   /** 手機的返回鈕；寬螢幕由左側側邊欄換頁，不給 */
   onBack?: () => void;
   testSlot?: ReactNode;
-  /** 寬螢幕（≥ 1024）：頁首改成左對齊的路線名，停靠站與班表左右並排 */
+  /** 寬螢幕（styles.css 的 lg）：頁首改成左對齊的路線名，停靠站與班表左右並排 */
   wide?: boolean;
 };
 
@@ -62,7 +62,7 @@ export function BusRouteRealtime({ no, today, now, isWeekend, vehicles, etas, te
           <h1 className="text-[22px] font-bold leading-tight text-text-primary">{title}</h1>
         </header>
         {testSlot}
-        <main className="grid grid-cols-[minmax(0,1fr)_minmax(320px,1fr)] items-start gap-6 px-4 pb-10 pt-4">
+        <main className="grid grid-cols-[minmax(0,1fr)_minmax(320px,1fr)] fold:grid-cols-[calc(50vw-128px)_minmax(0,1fr)] items-start gap-6 px-4 pb-10 pt-4">
           <div className="flex flex-col gap-4">
             {today ? (
               <>
