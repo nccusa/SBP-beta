@@ -297,7 +297,7 @@ function SafariBar({ dark }: { dark: boolean }) {
   return (
     <div aria-hidden="true" className="border-t" style={{ height: TOOLBAR, borderColor: dark ? "#ffffff1a" : "#0000001a", background: dark ? "#1c1c1e" : "#f8f8f8" }}>
       <div className="mx-4 mt-2 grid h-[46px] place-items-center rounded-[14px] text-[17px]" style={{ background: dark ? "#3a3a3c" : "#fff", boxShadow: "0 2px 10px #0000001a" }}>
-        rnccu.github.io
+        shuttdule.nccusa.tw
       </div>
       <div className="flex justify-between px-6 pt-2.5 text-[#007aff]">
         {icons.map((x, i) => (
