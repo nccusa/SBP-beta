@@ -75,6 +75,22 @@
 | Body 1 | 400 · 16 / 1.5（內文預設） | `text-body1` |
 | Body 2 | 400 · 14 / 1.5 | `text-body2` |
 
+### 元件庫（`src/components/ui/`）
+
+按鈕、連結、卡片、標籤只在這裡定義，畫面和 `components/bus/` 一律 `import { … } from "@/components/ui"`，不自己寫 `<button>`、`<a>` 或卡片樣式（`styles.test.ts` 會擋）。要調整外觀就改元件或 `styles.css` 的對應變數，全站一起變。`npm run dev` 開 `ui.html` 可以看到所有元件的淺色與深色。
+
+| 元件 | 用在 | 外觀在 `styles.css` |
+|---|---|---|
+| `Button size="cta"` | 一個畫面最主要的動作：下一步、允許定位、先不要 | `btn-cta`、`btn-cta-primary／secondary`、`--sh-cta-*` |
+| `Button`（md）、`IconButton` | 其他動作：略過、開啟定位、返回、資訊、切換語言；都是 40px 高 | `btn-md`、`btn-icon`、`btn-primary／secondary`、`--sh-button*` |
+| `TextButton`、`ExternalLink` | 內文裡的小動作、外部連結 | `text-link` |
+| `LinkArea`、`CardLink` | 整塊可點的列、圓牌；整張可點的卡片 | — |
+| `Card`、`CardTitle`、`Divider`、`Well`、`FoldSummary` | 卡片、標題、分隔線、內凹框、收合列 | `numo-card`、`numo-divider`、`--sh-crater` |
+| `SegmentedControl` | 去程／返程、平日／假日 | `--sh-segment*` |
+| `RouteBadge`、`Tag`、`TimeChip` | 路線圓牌、資訊標籤、班表時刻（只顯示資訊，不是按鈕） | `--sh-tag*` |
+
+按鈕照 Figma Open NCCU Web「Button Base」（5939:23748），綠換成藍：沒有框線，外圍是很淡的藍色微光，立體感在內緣（左上亮、右下暗），按下時內凹。
+
 ### 畫面與元件（依 Figma Open NCCU iOS「校園公車」）
 
 | 畫面 | 網址 | Figma |
@@ -84,7 +100,7 @@
 | 環線版測試頁 | `loop.html` | 用既有元件組成；環線本身不在 Figma |
 | 班表與規定 | `#info`（`#ride` 捲到乘車規定） | 由 busRouteInfo 1:1713 組成 |
 
-元件在 `src/components/bus/`，檔名對應 Figma 元件：BusNavigationHeader、BusRouteList（realtimeBusRow）、BusInfoTags、DirectionSegmentedControl、StationListWithProgress（含 busStatusBar、realtimeBusState、busRouteProgressWithState）、BusTypeIndicator、ArrivalStatus、BusRouteInfo、DepartureSchedule。路線軸上的車一律用 `BusMarker.tsx` 的 `Cars`，首頁、路線頁、介紹頁的動畫相同。
+元件在 `src/components/bus/`，檔名對應 Figma 元件：BusNavigationHeader、BusRouteList（realtimeBusRow）、StationListWithProgress（含 busStatusBar、realtimeBusState、busRouteProgressWithState）、BusTypeIndicator、ArrivalStatus、BusRouteInfo、DepartureSchedule。路線軸上的車一律用 `BusMarker.tsx` 的 `Cars`，首頁、路線頁、介紹頁的動畫相同。
 
 停靠藍點（`BusMarker.tsx` 的 `StopGlow`）照 Figma realtimeBusState「Location=station, Status=in」畫（藍點用 CSS 陰影，不用 SVG 濾鏡，手機放大才不會有鋸齒）：`--vehicle` 藍點帶新擬態陰影，外圈是兩層白→藍的半透明柔光（不是實線外框）；到站擴散（`Ripple.ts`）也用同樣的柔光。首頁站距小，停靠中的車旁邊那段若有行駛中的車，停靠短條那一側不畫，避免兩段疊出接縫。藍條整趟是同一截：長度固定 34px（Figma 停靠是 36）、只往前移動，不在途中改長短；位置對齊螢幕像素。
 
@@ -138,7 +154,7 @@ Figma 有、本版不做：我的動線（個人課表卡）、鬧鐘提醒、�
 
 | 畫面上的東西 | 用的元件 |
 |---|---|
-| 三條路線的切換 | DirectionSegmentedControl，按下直接換頁（不滑動） |
+| 三條路線的切換 | SegmentedControl，按下直接換頁（不滑動） |
 | 站點 | StationListWithProgress 的 StopDot；站距窄時縮成 14px（Figma StationDot） |
 | 車 | StopGlow 放大到 24px，裡面放公車圖示 |
 | 狀態 | ArrivalSlot 三態：停靠中（車在站）／將進站（車正開往，淡藍）；在路上的那段由藍線表示 |

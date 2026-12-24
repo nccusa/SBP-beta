@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BUS_DATA, type Route } from "@/data";
 import { cn } from "@/lib/utils";
-import { DirectionSegmentedControl } from "@/components/bus/DirectionSegmentedControl";
+import { Divider, SegmentedControl } from "@/components/ui";
 import { rowsOf, sideLoop } from "@/components/bus/loop";
 import { ROW, StopDot } from "@/components/bus/StationListWithProgress";
 import { ARRIVE, CURVES, DEFAULTS, DEPART, RIPPLE, RIPPLES, loadParams, saveParams, type Curve, type Params, type Ripple, type Slider } from "./params";
@@ -91,7 +91,7 @@ export function AnimDemo() {
         <p className="mt-1 text-xs leading-[1.6] text-text-secondary">示範用，不接即時資料。</p>
       </header>
       <div className="px-4">
-        <DirectionSegmentedControl label="路線" value={no} onChange={setNo} options={ROUTES.map((x) => ({ value: x.no, label: `${x.no} 路` }))} />
+        <SegmentedControl label="路線" value={no} onChange={setNo} options={ROUTES.map((x) => ({ value: x.no, label: `${x.no} 路` }))} />
       </div>
       {/* 換路線、換模式時整張重來；參數即時生效，不重來 */}
       <Demo key={`${no}-${mode}`} r={r} mode={mode} speed={Number(speed)} p={params} onReady={(c) => (ctl.current = c)} onPhase={setPhase} />
@@ -111,7 +111,7 @@ export function AnimDemo() {
   );
   const playback = (
     <Panel title="播放">
-      <DirectionSegmentedControl
+      <SegmentedControl
         label="播放"
         value={mode}
         onChange={setMode}
@@ -121,7 +121,7 @@ export function AnimDemo() {
         ]}
       />
       {manual}
-      <DirectionSegmentedControl
+      <SegmentedControl
         label="速度"
         value={speed}
         onChange={setSpeed}
@@ -136,7 +136,7 @@ export function AnimDemo() {
   );
   const ripple = (
     <Panel title="到站外圈擴散">
-      <DirectionSegmentedControl label="外圈擴散" value={params.ripple} onChange={(v: Ripple) => set("ripple", v)} options={RIPPLES} />
+      <SegmentedControl label="外圈擴散" value={params.ripple} onChange={(v: Ripple) => set("ripple", v)} options={RIPPLES} />
       <p className="px-1 text-xs leading-[1.6] text-text-secondary">{RIPPLES.find((x) => x.value === params.ripple)!.desc}</p>
       <label className="flex items-center justify-between text-sm text-text-primary">
         保留固定外框
@@ -426,7 +426,7 @@ function Demo({ r, mode, speed, p, onReady, onPhase }: { r: Route; mode: Mode; s
                     <span className={cn("text-base text-text-primary", here ? "font-bold" : "font-medium")}>{name}</span>
                     <span className="sr-only">{here ? "公車在站" : ""}</span>
                   </div>
-                  {i < T && <div aria-hidden="true" className="numo-divider absolute inset-x-0" style={{ top: ROW + 2 }} />}
+                  {i < T && <Divider className="absolute inset-x-0" style={{ top: ROW + 2 }} />}
                 </li>
               );
             })}

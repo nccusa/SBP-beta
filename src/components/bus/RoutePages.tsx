@@ -1,7 +1,7 @@
 // 幾張頁面（三條路線、或去程／返程）用上方切換器換頁。沒有左右滑動、沒有換頁動畫：按下去就直接換成那一頁。
 // 每一頁一直都在（沒選中的用 hidden 藏起來），所以換頁不會重建、車的動畫狀態不會重來。
 import type { ReactNode } from "react";
-import { DirectionSegmentedControl } from "@/components/bus/DirectionSegmentedControl";
+import { SegmentedControl } from "@/components/ui";
 import { tr } from "@/i18n";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +39,7 @@ export function RoutePages({
     <>
       {!hideControl && (
         <div className={flush ? undefined : "px-4"}>
-          <DirectionSegmentedControl
+          <SegmentedControl
             label={tr("路線", "Route")}
             value={value}
             onChange={onChange}

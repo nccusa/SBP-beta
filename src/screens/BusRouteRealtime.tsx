@@ -7,9 +7,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Etas } from "@/eta";
 import { LiveNotice } from "@/components/bus/LiveNotice";
 import type { Live as LiveState } from "@/live";
-import { BusNavigationHeader, GlassIconButton } from "@/components/bus/BusNavigationHeader";
+import { BusNavigationHeader } from "@/components/bus/BusNavigationHeader";
 import { BusRouteInfo } from "@/components/bus/BusRouteInfo";
-import { RouteBadge } from "@/components/bus/RouteBadge";
+import { Card, CardTitle, IconButton, RouteBadge } from "@/components/ui";
 import { RoutePages } from "@/components/bus/RoutePages";
 import { StationListWithProgress, listHeight } from "@/components/bus/StationListWithProgress";
 import { switchDir } from "@/components/bus/transitions";
@@ -48,10 +48,10 @@ export function BusRouteRealtime({ no, today, now, isWeekend, vehicles, etas, te
   const scrollToInfo = () => document.getElementById("route-info")?.scrollIntoView({ behavior: "smooth" });
 
   const notice = (
-    <p role="status" className="numo-card mx-1.5 px-5 py-4 text-sm leading-[1.6] text-text-secondary">
-      <span className="block text-title3 text-text-primary">{isWeekend ? tr("假日不行駛", "No service on weekends and holidays") : tr("平日不行駛", "No service on weekdays")}</span>
+    <Card as="p" pad="sm" role="status" className="mx-1.5 text-sm leading-[1.6] text-text-secondary">
+      <CardTitle as="span" className="block">{isWeekend ? tr("假日不行駛", "No service on weekends and holidays") : tr("平日不行駛", "No service on weekdays")}</CardTitle>
       {sched && tr(`${sched.info.days} ${hours} 行駛，班表如下。`, `Runs ${dataText(sched.info.days)}, ${hours}. Timetable below.`)}
-    </p>
+    </Card>
   );
 
   if (wide) {
@@ -91,9 +91,9 @@ export function BusRouteRealtime({ no, today, now, isWeekend, vehicles, etas, te
         meta={sched && `${dataText(sched.info.days)} ${hours}${tr("・", " · ")}${sched.info.ends.map(stopName).join(" ⇄ ")}`}
         action={
           sched && (
-            <GlassIconButton label={tr(`${title}班表`, `${title} timetable`)} onClick={scrollToInfo}>
+            <IconButton label={tr(`${title}班表`, `${title} timetable`)} onClick={scrollToInfo}>
               <Info className="size-5" strokeWidth={2} aria-hidden="true" />
-            </GlassIconButton>
+            </IconButton>
           )
         }
       />
@@ -167,7 +167,7 @@ function Live({ today: { r, c }, now, v, etas, testMins, status }: { today: { r:
 
   // 去程、返程兩頁，按切換器直接換頁（沒有滑動）
   const busy = busyDirs([v]);
-  const slide = (d: Dir) => ({ value: d, label: dirLabel(r, d), busy: busy[d], node: <div className="numo-card">{page(d).node}</div> });
+  const slide = (d: Dir) => ({ value: d, label: dirLabel(r, d), busy: busy[d], node: <Card>{page(d).node}</Card> });
 
   return (
     <>

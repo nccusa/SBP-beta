@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { control, TimeControls } from "@/TestPanel";
 import { BusNavigationHeader } from "@/components/bus/BusNavigationHeader";
-import { DirectionSegmentedControl } from "@/components/bus/DirectionSegmentedControl";
+import { Card, SegmentedControl } from "@/components/ui";
 import { LiveNotice } from "@/components/bus/LiveNotice";
 import { LoopMap, type LoopView } from "@/components/bus/LoopMap";
 import { ROUTE_NOS, routeOn, routeStatus, soonestRoute } from "@/components/bus/model";
@@ -72,7 +72,7 @@ export function LoopPage() {
         </p>
       );
     }
-    return { value: n, label: routeTitle({ no: n }), busy: v.count > 0, node: <div className="numo-card">{node}</div> };
+    return { value: n, label: routeTitle({ no: n }), busy: v.count > 0, node: <Card>{node}</Card> };
   });
 
   return (
@@ -83,7 +83,7 @@ export function LoopPage() {
       </main>
 
       <section aria-label="測試用" className="mx-4 mt-auto grid gap-3 rounded-lg border border-dashed border-neutral-02 p-4">
-        <DirectionSegmentedControl
+        <SegmentedControl
           label="資料來源"
           value={override.on ? "sim" : "real"}
           onChange={(v) => setOverride((o) => ({ ...o, on: v === "sim" }))}
@@ -103,7 +103,7 @@ export function LoopPage() {
             </select>
           </TimeControls>
         )}
-        <DirectionSegmentedControl
+        <SegmentedControl
           label="版型"
           value={view}
           onChange={setView}

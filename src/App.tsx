@@ -132,10 +132,14 @@ export default function App() {
       const el = (e.target as HTMLElement).closest<HTMLElement>(PRESSABLE);
       if (el) pressDown(el);
     };
+    // iPhone 的 Safari 要有 touchstart 監聽，按鈕按下的樣式（:active）才會出現
+    const touch = () => {};
+    addEventListener("touchstart", touch, { passive: true });
     addEventListener("pointerdown", down);
     addEventListener("pointerup", pressUp);
     addEventListener("pointercancel", pressUp);
     return () => {
+      removeEventListener("touchstart", touch);
       removeEventListener("pointerdown", down);
       removeEventListener("pointerup", pressUp);
       removeEventListener("pointercancel", pressUp);

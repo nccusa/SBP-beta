@@ -5,6 +5,7 @@
 // 版面：CSS grid 只用來定位（每列等高 ROW）；每條路線的軸線與標示畫在一個絕對定位的覆蓋層，
 // 用 gridColumn／gridRow 對齊到那條軸。旁白讀的是站點清單，每站列出各路線狀態（sr-only），覆蓋層對旁白隱藏。
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { Card, LinkArea, RouteBadge } from "@/components/ui";
 import type { Dir, Route } from "@/data";
 import { busCount, comma, getLang, stopName, tr } from "@/i18n";
 import type { Computed } from "@/logic";
@@ -12,7 +13,6 @@ import type { Vehicles } from "./vehicles";
 import { cn } from "@/lib/utils";
 import { groupSpots, markText, marksOf, stopsOf, type BusSpot, type Mark } from "./realtime";
 import { routeHref, routeStatus } from "./model";
-import { RouteBadge } from "./RouteBadge";
 import { Cars } from "./BusMarker";
 import { RoutePages } from "./RoutePages";
 import { Digits } from "./Digits";
@@ -62,10 +62,10 @@ export function StationRouteMatrix({ routes, stations, dir, vehicles, known, now
         const head = routeStatus(r, c, now);
         return (
           <span key={r.id} className="grid justify-items-center gap-1">
-            <a href={routeHref(r.no)} className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <LinkArea href={routeHref(r.no)} className="rounded-full">
               <RouteBadge no={r.no} live={!!vehicles[r.no]?.spots[d].length} off={!head.running} />
               <span className="sr-only">{[tr(`${r.no} 路`, `Route ${r.no}`), head.sr, tr("看詳細", "see details")].join(comma())}</span>
-            </a>
+            </LinkArea>
             <span aria-hidden="true" className="text-sm font-bold leading-none text-text-secondary tnum">
               <Digits>{head.short}</Digits>
             </span>
@@ -80,12 +80,12 @@ export function StationRouteMatrix({ routes, stations, dir, vehicles, known, now
     label: d === "up" ? tr("去程", "Uphill") : tr("返程", "Downhill"),
     busy: false,
     node: (
-      <div className="numo-card pt-4">
+      <Card className="pt-4">
         {badges(d)}
         <div className={pending ? "invisible" : undefined}>
         <Chart routes={routes} stations={stations[d]} dir={d} vehicles={vehicles} known={known} here={here} grid={grid} />
         </div>
-      </div>
+      </Card>
     ),
   });
   const slides = stations.down.length ? [slide("up"), slide("down")] : [slide("up")];
