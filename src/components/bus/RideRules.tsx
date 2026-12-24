@@ -1,6 +1,7 @@
 // 所有路線共通的乘車規定與資料來源。只在「班表與規定」頁完整列出；其他地方只連過來。
 import { Fragment, type ReactNode } from "react";
 import { INFO, SEMESTER, SOURCE_URL } from "@/data";
+import { Card, CardTitle, Divider, ExternalLink } from "@/components/ui";
 import { listSep, stopName, tr } from "@/i18n";
 import { Phr } from "./Phr";
 import { OpenDataCredit } from "./OpenDataCredit";
@@ -33,12 +34,12 @@ const ride = (): { k: string; body: ReactNode }[] => [
 /** 乘車規定卡：標題在卡片裡（班表與規定頁除了頁面標題，文字都收在卡片內） */
 export function RideRules({ titleId }: { titleId?: string }) {
   return (
-    <section aria-labelledby={titleId} className="numo-card grid scroll-mt-4 gap-3 px-5 py-5">
-      <h2 id={titleId} className="text-title3 text-text-primary">{tr("乘車規定", "Riding rules")}</h2>
+    <Card as="section" pad="md" aria-labelledby={titleId} className="grid scroll-mt-4 gap-3">
+      <CardTitle id={titleId}>{tr("乘車規定", "Riding rules")}</CardTitle>
       <dl className="grid gap-3">
         {ride().map((r, i) => (
           <Fragment key={r.k}>
-            {i > 0 && <div aria-hidden="true" className="numo-divider" />}
+            {i > 0 && <Divider />}
             <div className="grid gap-1">
               <dt className="text-sm font-bold leading-[1.5] text-text-primary">{r.k}</dt>
               <dd className="text-sm leading-[1.5] text-text-secondary">{r.body}</dd>
@@ -46,41 +47,37 @@ export function RideRules({ titleId }: { titleId?: string }) {
           </Fragment>
         ))}
       </dl>
-    </section>
+    </Card>
   );
 }
-
-const link = "font-medium text-text-primary underline underline-offset-4";
-
-const NewWindow = () => <span className="sr-only">{tr("（另開新視窗）", " (opens in a new window)")}</span>;
 
 /** 資料來源：班表、規定、即時位置、站牌座標，集中在一處 */
 export function Sources() {
   return (
-    <section aria-labelledby="sources-title" className="numo-card grid gap-2 px-5 py-5">
-      <h2 id="sources-title" className="text-title3 text-text-primary">{tr("資料來源", "Sources")}</h2>
+    <Card as="section" pad="md" aria-labelledby="sources-title" className="grid gap-2">
+      <CardTitle id="sources-title">{tr("資料來源", "Sources")}</CardTitle>
       <ul role="list" className="grid gap-1 text-xs leading-[1.5] text-text-secondary">
         <li>
           {tr("班表與規定：", "Timetable and rules: ")}
-          <a className={link} href={SOURCE_URL} target="_blank" rel="noopener">
-            {tr(`總務處事務組公告（${SEMESTER}）`, `Office of General Affairs notice (${SEMESTER}, in Chinese)`)}<NewWindow />
-          </a>
+          <ExternalLink href={SOURCE_URL}>
+            {tr(`總務處事務組公告（${SEMESTER}）`, `Office of General Affairs notice (${SEMESTER}, in Chinese)`)}
+          </ExternalLink>
         </li>
         <li>
           {tr("即時位置：", "Live positions: ")}
-          <a className={link} href="https://data.taipei/" target="_blank" rel="noopener">
-            {tr("臺北市公車動態資訊（開放資料）", "Taipei City bus open data")}<NewWindow />
-          </a>
+          <ExternalLink href="https://data.taipei/">
+            {tr("臺北市公車動態資訊（開放資料）", "Taipei City bus open data")}
+          </ExternalLink>
           {tr("，約有 1 分鐘延遲，僅供參考。", ". About 1 minute behind; for reference only.")}
         </li>
         <li>
           {tr("站牌位置：", "Stop locations: ")}
-          <a className={link} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">
-            {tr("© OpenStreetMap 貢獻者", "© OpenStreetMap contributors")}<NewWindow />
-          </a>
+          <ExternalLink href="https://www.openstreetmap.org/copyright">
+            {tr("© OpenStreetMap 貢獻者", "© OpenStreetMap contributors")}
+          </ExternalLink>
         </li>
         <OpenDataCredit />
       </ul>
-    </section>
+    </Card>
   );
 }

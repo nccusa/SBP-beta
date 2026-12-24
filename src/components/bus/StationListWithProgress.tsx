@@ -3,6 +3,7 @@
 // 版面照 Figma：每列 58px、列間 10px＋2px 分隔線＋10px，所以相鄰兩站中心相距 80px。
 // Figma 的 busRouteProgress 是固定 4 站的 SVG；本專案各路線站數不同，改用同樣的內凹陰影以 CSS 逐站組出。
 import type { CSSProperties, ReactNode } from "react";
+import { Divider } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { Cars } from "./BusMarker";
 import { BusTypeIndicator, TAG_DOCK, TAG_GAP, TAG_MAX_W } from "./BusTypeIndicator";
@@ -105,7 +106,7 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
                 </span>
                 <ArrivalSlot value={arrival} />
               </div>
-              {i < stops.length - 1 && <div aria-hidden="true" className="numo-divider my-2.5" />}
+              {i < stops.length - 1 && <Divider className="my-2.5" />}
             </div>
           </li>
         );

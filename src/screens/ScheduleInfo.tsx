@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { LocateFixed } from "lucide-react";
 import { BusNavigationHeader } from "@/components/bus/BusNavigationHeader";
 import { BusRouteInfo } from "@/components/bus/BusRouteInfo";
-import { DirectionSegmentedControl } from "@/components/bus/DirectionSegmentedControl";
+import { Button, Card, CardTitle, SegmentedControl, TextButton } from "@/components/ui";
 import { LangButton } from "@/components/bus/LangButton";
 import { Phr } from "@/components/bus/Phr";
 import { switchDay } from "@/components/bus/transitions";
@@ -55,7 +55,7 @@ export function ScheduleInfo({ mode, today, onMode, now, focus, onGuide, onBack,
       <main className="flex select-text flex-col gap-5 px-4 pb-4 pt-3">
         {/* 寬螢幕：切換器不拉滿整頁寬 */}
         <div className="lg:w-[360px]">
-        <DirectionSegmentedControl
+        <SegmentedControl
           label={tr("班表", "Timetable")}
           value={tab ?? mode}
           onChange={pick}
@@ -66,7 +66,7 @@ export function ScheduleInfo({ mode, today, onMode, now, focus, onGuide, onBack,
         />
         </div>
         {/* 行駛日說明也放在卡片裡：這一頁除了頁面標題，不放卡片外的文字 */}
-        <p data-day="" className="numo-card px-5 py-4 text-sm leading-[1.5] text-text-secondary">
+        <Card as="p" pad="sm" data-day="" className="text-sm leading-[1.5] text-text-secondary">
           <span className="block font-bold text-text-primary">{mode === "weekend" ? tr("假日行駛日", "Weekend & holiday service") : tr("平日行駛日", "Weekday service")}</span>
           {dataText(mode === "weekend" ? HOLI : WEEKDAYS)}
           {MODE_NOTE[mode] && (
@@ -75,7 +75,7 @@ export function ScheduleInfo({ mode, today, onMode, now, focus, onGuide, onBack,
               <Phr text={dataText(MODE_NOTE[mode])} />
             </>
           )}
-        </p>
+        </Card>
         {/* 寬螢幕：班表卡、乘車規定、定位、資料來源排成兩欄瀑布流（由上往下接著排），卡片之間不留大空洞 */}
         <div className="flex flex-col gap-5 lg:block lg:columns-2 lg:gap-5">
           {list.map((r) => (
@@ -110,8 +110,8 @@ function GeoCard({ onGuide }: { onGuide: () => void }) {
     if (next === "on") void locateOnce();
   };
   return (
-    <section aria-labelledby="geo-title" className="numo-card grid gap-3 px-5 py-5 text-sm leading-[1.6] text-text-secondary">
-      <h2 id="geo-title" className="text-title3 text-text-primary">{tr("定位與隱私", "Location & privacy")}</h2>
+    <Card as="section" pad="md" aria-labelledby="geo-title" className="grid gap-3 text-sm leading-[1.6] text-text-secondary">
+      <CardTitle id="geo-title">{tr("定位與隱私", "Location & privacy")}</CardTitle>
       <p>
         <Phr text={tr(
           `打開或回到首頁時查一次你的位置：離你 ${MARK_METERS} 公尺內最近的站，會在路線圖上標出來；打開時如果在${DOWN_STOPS.join("、")}附近就顯示返程，其他地方顯示去程。位置只在這支手機上比對，不會上傳或儲存。`,
@@ -123,13 +123,7 @@ function GeoCard({ onGuide }: { onGuide: () => void }) {
           <LocateFixed className={on ? "size-4 text-accent-text" : "size-4 text-text-tertiary"} aria-hidden="true" />
           {on ? tr("已開啟", "On") : tr("未開啟", "Off")}
         </span>
-        <button
-          type="button"
-          onClick={toggle}
-          className="cursor-pointer rounded-full border border-edge bg-surface px-4 py-1.5 text-sm font-bold text-text-primary shadow-tag outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {on ? tr("關閉定位", "Turn off") : tr("開啟定位", "Turn on")}
-        </button>
+        <Button onClick={toggle}>{on ? tr("關閉定位", "Turn off") : tr("開啟定位", "Turn on")}</Button>
       </div>
       {on && <p className="text-xs">{tr("如果之前在瀏覽器按過「不允許」，要到瀏覽器的網站設定裡開啟位置權限。", "If you blocked location before, allow it again in your browser’s site settings.")}</p>}
       {GA_ID && (
@@ -140,9 +134,9 @@ function GeoCard({ onGuide }: { onGuide: () => void }) {
           )} />
         </p>
       )}
-      <button type="button" onClick={onGuide} className="w-fit cursor-pointer text-sm font-medium text-text-primary underline underline-offset-4">
+      <TextButton onClick={onGuide}>
         {tr("重新看使用說明", "Show the guide again")}
-      </button>
-    </section>
+      </TextButton>
+    </Card>
   );
 }
