@@ -2,7 +2,7 @@
 
 政大校園公車 1、2、3 路的即時位置、下一班發車、排隊位置，以及平日／假日與寒假班表、乘車規定。
 
-網站：https://rnccu.github.io/SBP-beta/
+網站：https://nccusa.tw/SBP-beta/
 
 政大學生會 NCCUSA 製作，Design by Open NCCU。
 
