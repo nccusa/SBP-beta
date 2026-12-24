@@ -47,7 +47,8 @@ export function ScheduleInfo({ view, day, seasons, onView, now, focus, onGuide, 
   };
   const { season, kind } = view;
   const { info, days, note } = TIMETABLES[season];
-  const isToday = !day.suspended && season === day.season && kind === day.kind;
+  const isToday = !day.suspended && season === day.season && (season === "winter" || kind === day.kind);
+  const picked = tab ?? view;
   useEffect(() => {
     if (focus) document.getElementById(`${focus}-title`)?.scrollIntoView();
   }, [focus]);
@@ -65,7 +66,7 @@ export function ScheduleInfo({ view, day, seasons, onView, now, focus, onGuide, 
         {seasons.length > 1 && (
           <SegmentedControl
             label={tr("學期中或寒假", "Semester or winter break")}
-            value={(tab ?? view).season}
+            value={picked.season}
             onChange={(s) => pick({ season: s })}
             options={[
               { value: "term", label: tr("學期中", "Semester") },
@@ -73,19 +74,22 @@ export function ScheduleInfo({ view, day, seasons, onView, now, focus, onGuide, 
             ]}
           />
         )}
-        <SegmentedControl
-          label={tr("班表", "Timetable")}
-          value={(tab ?? view).kind}
-          onChange={(k) => pick({ kind: k })}
-          options={[
-            { value: "weekday", label: tr("平日", "Weekday") },
-            { value: "weekend", label: tr("假日", "Weekend") },
-          ]}
-        />
+        {/* 寒假每天同一份，不分平日假日 */}
+        {picked.season === "term" && (
+          <SegmentedControl
+            label={tr("班表", "Timetable")}
+            value={picked.kind}
+            onChange={(k) => pick({ kind: k })}
+            options={[
+              { value: "weekday", label: tr("平日", "Weekday") },
+              { value: "weekend", label: tr("假日", "Weekend") },
+            ]}
+          />
+        )}
         </div>
         {/* 行駛日說明也放在卡片裡：這一頁除了頁面標題，不放卡片外的文字 */}
         <Card as="p" pad="sm" data-day="" className="text-sm leading-[1.5] text-text-secondary">
-          <span className="block font-bold text-text-primary">{kind === "weekend" ? tr("假日行駛日", "Weekend & holiday service") : tr("平日行駛日", "Weekday service")}</span>
+          <span className="block font-bold text-text-primary">{season === "winter" ? tr("寒假行駛日", "Winter break service") : kind === "weekend" ? tr("假日行駛日", "Weekend & holiday service") : tr("平日行駛日", "Weekday service")}</span>
           {dataText(days[kind])}
           {note[kind] && (
             <>

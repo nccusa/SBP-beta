@@ -24,7 +24,7 @@ import { StationsOverview } from "./screens/StationsOverview";
 const TEST_MODE = new URLSearchParams(location.search).has("test");
 // 測試模式不擋介紹頁；?onboarding 強制顯示（截圖、討論用）
 const SHOW_ONBOARDING = new URLSearchParams(location.search).has("onboarding") || (!TEST_MODE && !hasSeenOnboarding());
-// ?test=10:15 直接以該測試時間開啟（加 &day= 指定日別：weekend 假日、winter 寒假平日、winter-weekend 寒假假日、suspended 春節停駛）（截圖、分享測試畫面用）；?test 不帶值則照舊從現在時間開始
+// ?test=10:15 直接以該測試時間開啟（加 &day= 指定日別：weekend 假日、winter 寒假、suspended 春節停駛）（截圖、分享測試畫面用）；?test 不帶值則照舊從現在時間開始
 const TEST_AT = /^(\d{1,2}):(\d{2})$/.exec(new URLSearchParams(location.search).get("test") ?? "");
 const INITIAL_OVERRIDE: Override = TEST_AT
   ? { on: true, mins: Number(TEST_AT[1]) * 60 + Number(TEST_AT[2]), day: dayParam(new URLSearchParams(location.search).get("day")) }

@@ -82,7 +82,7 @@ describe("臺北時間與假日", () => {
 
 describe("寒假與春節停駛（總務處 2026-12-18 公告）", () => {
   it("依日期自動換班表，春節後換回學期班表", () => {
-    const days = { "2026-12-27": "weekend", "2026-12-28": "winter", "2027-01-01": "winter-weekend", "2027-01-02": "winter-weekend", "2027-02-03": "winter", "2027-02-04": "suspended-weekend", "2027-02-11": "suspended", "2027-02-12": "suspended", "2027-02-13": "weekend", "2027-02-15": "weekday" } as const;
+    const days = { "2026-12-27": "weekend", "2026-12-28": "winter", "2027-01-01": "winter", "2027-01-02": "winter", "2027-02-03": "winter", "2027-02-04": "suspended-weekend", "2027-02-11": "suspended", "2027-02-12": "suspended", "2027-02-13": "weekend", "2027-02-15": "weekday" } as const;
     for (const [date, key] of Object.entries(days)) expect(dayOn(date), date).toBe(DAYS[key]);
     // 臺北時間午夜換
     expect(taipeiClock(Date.parse("2026-12-27T23:59:00+08:00")).day).toBe(DAYS.weekend);
@@ -94,9 +94,8 @@ describe("寒假與春節停駛（總務處 2026-12-18 公告）", () => {
     const [two, three] = routesOn(DAYS.winter).map((r) => r.times!);
     expect(two).toEqual(["08:00", "08:20", "08:40", "09:00", "10:00", "11:00", "12:00", "13:00", "13:20", "14:00", "15:00", "16:00", "17:00", "17:20", "17:40", "18:00", "19:00"]);
     expect(two.length + three.length).toBe(44);
-    const [two6, three6] = routesOn(DAYS["winter-weekend"]).map((r) => r.times!);
-    expect(two6).toEqual(["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00"]);
-    expect([...two6, ...three6].sort()).toEqual([...two, ...three].sort());
+    // 週末與國定假日同一份（Sami 2026-12-24）
+    expect(routesOn(dayOn("2027-01-02"))).toBe(routesOn(DAYS.winter));
   });
   it("停駛期間沒有下一班、不算收班", () => {
     for (const r of routesOn(DAYS.suspended)) {

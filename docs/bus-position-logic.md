@@ -219,7 +219,7 @@ loop = 去程 stops（行政大樓 … 折返站）＋ 返程 down 去掉第一�
 
 ## 11. 測試模式
 
-- `?test=HH:MM`（加 `&day=` 指定日別：`weekend` 假日、`winter` 寒假平日、`winter-weekend` 寒假假日、`suspended` 春節停駛）：時間固定在指定時刻，位置用 `mockLive` 模擬。
+- `?test=HH:MM`（加 `&day=` 指定日別：`weekend` 假日、`winter` 寒假、`suspended` 春節停駛）：時間固定在指定時刻，位置用 `mockLive` 模擬。
   - 每條在抓取時段內的路線兩台車，相隔半圈，沿整圈每分鐘前進一步。
   - 折返站只用去程站牌回報，和真實資料一樣。
   - 例：`?test=09:59` 3 路停在山居，兩個方向都亮；`?test=10:00` 離站接上返程。

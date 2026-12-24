@@ -4,7 +4,7 @@ import { DAYS, fmt, toMins, type Day, type DayKey } from "./logic";
 import type { Override } from "./useBuses";
 
 export const control = "h-9 rounded-lg border border-neutral-02 bg-surface px-3 text-sm text-text-primary tnum";
-const DAY_LABEL: Record<DayKey, string> = { weekday: "平日", weekend: "假日", winter: "寒假平日", "winter-weekend": "寒假假日", suspended: "春節停駛", "suspended-weekend": "春節停駛（假日）" };
+const DAY_LABEL: Record<DayKey, string> = { weekday: "平日", weekend: "假日", winter: "寒假", suspended: "春節停駛", "suspended-weekend": "春節停駛（假日）" };
 const keyOf = (day: Day) => (Object.keys(DAYS) as DayKey[]).find((k) => DAYS[k] === day)!;
 const button = `${control} cursor-pointer font-medium`;
 
