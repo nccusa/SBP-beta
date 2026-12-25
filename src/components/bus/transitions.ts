@@ -12,6 +12,7 @@
 //   播到一半可以再換：從目前的位置接手。
 //   系統開了「減少動態效果」：全部直接切換。
 import { flushSync } from "react-dom";
+import { holdScroll, pinScroll, whenQuiet } from "@/momentum";
 import { prefersReducedMotion } from "./motion";
 import { GLIDE, GLIDE_POINTS, SPRING, TIME } from "./time";
 
@@ -91,84 +92,74 @@ function relate(change: () => void, list: () => HTMLElement[], dur: number, key:
 let push: { end: () => number } | null = null;
 /** 上一次被打斷時那一頁停在哪裡；下一次換頁從這裡接手 */
 let left: number | undefined;
-/** 離開首頁時它的左緣與寬度：平板上首頁比其他頁寬，返回時要照原本的寬度墊在下面 */
-let homeBox = { vw: 0, left: 0, width: 0 };
 
 /** 換頁之前先呼叫：上一次還沒走完就收尾，捲動位置與畫面才是對的 */
 export function finishPush() {
   left = push?.end();
 }
+/** 正在推進或推出：捲動位置由這裡處理，App 不要動 */
+export const isPushing = () => !!push;
 
 /**
  * 換頁（hash 空字串是首頁）。
  *   首頁 → 其他頁：新的一頁從右邊推進來，首頁往左讓 away；首頁一直都在（App 只是把它藏起來），不用複製畫面
  *   返回首頁：反過來推出去，走完才真的換頁
  *   寬螢幕換頁靠側邊欄，沒有左右的前後關係：內容淡入、上移 rise
+ * 推的時候，舊的那一頁留在文件裡（捲動的慣性只作用在它身上），新的那一頁固定在畫面上；走完、慣性也結束才換手。
  * homeY：首頁捲到哪裡
  */
 export function navigate(from: string, to: string, change: () => void, { homeY, wide }: { homeY: number; wide: boolean }) {
   const start = left;
   left = undefined;
-  if (prefersReducedMotion()) return flushSync(change);
-  const { dur, away, shade, fade, rise } = MOTION.nav;
   const home = document.querySelector<HTMLElement>("[data-home]");
-  if (wide || !home || (from !== "" && to !== "")) {
+  const y = to === "" ? homeY : 0;
+  // #ride 會自己捲到乘車規定，不固定位置
+  if (prefersReducedMotion() || wide || !home || to === "ride" || (from !== "" && to !== "")) {
     flushSync(change);
+    if (to !== "ride") holdScroll(y);
     const main = all("main")[0];
-    if (!main || to === "") return;
-    appear(main, fade);
-    return move(main, `translateY(${rise}px)`, dur);
+    if (!main || to === "" || prefersReducedMotion()) return;
+    appear(main, MOTION.nav.fade);
+    return move(main, `translateY(${MOTION.nav.rise}px)`, MOTION.nav.dur);
   }
 
-  const column = home.parentElement!;
+  const { dur, away, shade } = MOTION.nav;
   const opening = to !== "";
-  const box = column.getBoundingClientRect();
-  const pad = getComputedStyle(column);
-  // 首頁在畫面上的位置：固定在它捲到的地方，墊在下面
-  const [padTop, padLeft, padRight] = [pad.paddingTop, pad.paddingLeft, pad.paddingRight].map(parseFloat);
-  const vw = document.documentElement.clientWidth;
-  if (opening || homeBox.vw !== vw) homeBox = { vw, left: box.left + padLeft, width: box.width - padLeft - padRight };
-  const top = box.top + scrollY + padTop - homeY;
-  if (opening) flushSync(change);
-  home.style.cssText = `display:block!important;position:fixed;z-index:0;top:${top}px;left:${homeBox.left}px;width:${homeBox.width}px`;
-  home.inert = true;
-  // 那一頁的底色與左緣的影子，和它的內容一起動
-  const sheet = document.createElement("div");
-  sheet.setAttribute("aria-hidden", "true");
-  sheet.style.cssText = `position:fixed;inset:0;z-index:1;background:var(--background);box-shadow:0 0 ${shade}px #00000026`;
-  const parts = ([...column.children] as HTMLElement[]).filter((el) => el !== home);
-  home.after(sheet);
-  for (const el of parts) {
-    el.style.position = "relative";
-    el.style.zIndex = "2";
-    el.inert = !opening; // 正在離開的那一頁不能再按，免得連按兩次返回就離開網站
-  }
-
-  const out = vw + shade; // 多退一點，影子一開始不露出來
-  const x0 = start ?? (opening ? out : 0);
-  const x1 = opening ? 0 : out;
-  const slide = (el: Element, a: number, b: number) => el.animate({ transform: [`translateX(${a}px)`, `translateX(${b}px)`] }, { duration: dur, easing: GLIDE, fill: "forwards" });
-  const under = (x: number) => -away * (out - x);
-  const plays = [sheet, ...parts].map((el) => slide(el, x0, x1));
-  plays.push(slide(home, under(x0), under(x1)));
+  const plays: Animation[] = [];
+  let cancel = () => {};
   const mine = {
     end() {
-      const x = new DOMMatrix(getComputedStyle(sheet).transform).e;
-      push = null;
-      home.style.cssText = "";
-      home.inert = false;
+      const x = new DOMMatrix(getComputedStyle(page).transform).e;
+      cancel();
+      home.style.cssText = page.style.cssText = "";
+      home.inert = page.inert = false;
       if (!opening) flushSync(change);
-      for (const el of parts) {
-        el.style.position = el.style.zIndex = "";
-        el.inert = false;
-      }
       plays.forEach((a) => a.cancel());
-      sheet.remove();
+      push = null;
+      pinScroll(y);
       return x;
     },
   };
   push = mine;
-  plays[0].onfinish = () => push === mine && mine.end();
+  home.style.cssText = `display:block!important;${opening ? "" : `position:fixed;inset:${-homeY}px 0 auto;z-index:0`}`;
+  home.inert = opening;
+  if (opening) flushSync(change);
+  const page = document.querySelector<HTMLElement>("[data-page]")!;
+  // 上下多留 120px 的底色：iPhone 的狀態列、浮動網址列後面也看得到頁面，不能透出首頁
+  const edge = `min-height:calc(100lvh + 120px);z-index:1;background:var(--background);box-shadow:0 -120px var(--background),0 0 ${shade}px #00000026`;
+  page.style.cssText = `position:${opening ? "fixed;inset:0 0 auto" : "relative"};${edge}`;
+  page.inert = !opening; // 正在離開的那一頁不能再按，免得連按兩次返回就離開網站
+
+  const out = document.documentElement.clientWidth + shade; // 多退一點，影子一開始不露出來
+  const x0 = start ?? (opening ? out : 0);
+  const x1 = opening ? 0 : out;
+  const under = (x: number) => -away * (out - x);
+  const slide = (el: Element, a: number, b: number) => plays.push(el.animate({ transform: [`translateX(${a}px)`, `translateX(${b}px)`] }, { duration: dur, easing: GLIDE, fill: "forwards" }));
+  slide(page, x0, x1);
+  slide(home, under(x0), under(x1));
+  plays[0].onfinish = () => {
+    if (push === mine) cancel = whenQuiet(() => push === mine && mine.end());
+  };
 }
 
 // ── 平日、假日 ──
