@@ -246,6 +246,19 @@ export const SCENES: Scene[] = [
     },
   },
   {
+    id: "lang", group: "操作", name: "切換中文、英文", when: "按右上角的語言按鈕",
+    spec: [["按鈕的字滾上來", ms(FADE)], ["舊的字淡出", `0～${ms(MOTION.lang.leave)}`], ["新的字淡入、位置移動", `${MOTION.lang.leave}～${ms(MOTION.lang.dur)}`]],
+    setup: { buses: [at("百年樓"), at("好漢坡", false, "up", "B", "2")] },
+    async play(s) {
+      s.say("切到英文");
+      await s.tap("header button[lang]");
+      await s.wait(1300);
+      s.say("切回中文");
+      await s.tap("header button[lang]");
+      await s.wait(1000);
+    },
+  },
+  {
     id: "guide", group: "介紹頁", name: "標誌彈出、換卡", when: "第一次打開網站",
     spec: [["標誌彈出", ms(TIME.move)], ["卡片滑入", `${MOTION.guide.shift}px・${ms(MOTION.guide.dur)}`], ["淡入", ms(MOTION.guide.fade)]], setup: { guide: true },
     async play(s) {

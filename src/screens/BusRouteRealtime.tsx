@@ -50,7 +50,7 @@ export function BusRouteRealtime({ no, today, now, day, vehicles, etas, testMins
   const notice = (
     <Card as="p" pad="sm" role="status" className="mx-1.5 text-sm leading-[1.6] text-text-secondary">
       <CardTitle as="span" className="block">{off.title}</CardTitle>
-      {off.back ?? (sched && tr(`${sched.info.days} ${hours} 行駛，班表如下。`, `Runs ${dataText(sched.info.days)}, ${hours}. Timetable below.`))}
+      <span className="block">{off.back ?? (sched && tr(`${sched.info.days} ${hours} 行駛，班表如下。`, `Runs ${dataText(sched.info.days)}, ${hours}. Timetable below.`))}</span>
     </Card>
   );
 

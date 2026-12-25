@@ -61,7 +61,7 @@ export function StationRouteMatrix({ routes, stations, dir, vehicles, known, now
       {routes.map(({ r, c }) => {
         const head = routeStatus(r, c, now);
         return (
-          <span key={r.id} className="grid justify-items-center gap-1">
+          <span key={r.id} data-lane className="grid justify-items-center gap-1">
             <LinkArea href={routeHref(r.no)} className="rounded-full">
               <RouteBadge no={r.no} live={!!vehicles[r.no]?.spots[d].length} off={!head.running} />
               <span className="sr-only">{[tr(`${r.no} 路`, `Route ${r.no}`), head.sr, tr("看詳細", "see details")].join(comma())}</span>
@@ -154,6 +154,7 @@ function Chart({ routes, stations, dir, vehicles, known, here, grid }: Omit<Prop
       {cols.map(({ r, c, rows, state, spots }, k) => (
         <div
           key={r.id}
+          data-lane
           aria-hidden="true"
           className="pointer-events-none relative"
           style={{ gridColumn: k + 2, gridRow: `1 / span ${stations.length}`, height: stations.length * ROW }}

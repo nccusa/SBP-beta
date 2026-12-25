@@ -95,7 +95,7 @@ export function Onboarding({ onDone }: Props) {
       </div>
 
       <div key={step} data-guide-card className="flex flex-1 flex-col items-center justify-center gap-5 text-center short:gap-3 split:col-span-full split:row-span-2 split:row-start-2 split:grid split:grid-cols-subgrid split:grid-rows-subgrid split:gap-y-0">
-        <div className="grid shrink-0 place-items-center split:row-span-2" aria-hidden="true">
+        <div data-guide-art className="grid shrink-0 place-items-center split:row-span-2" aria-hidden="true">
           {card.art}
         </div>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] justify-items-center gap-5 short:gap-3 split:content-center">
@@ -200,7 +200,7 @@ function Demo() {
   // 沒輪到的說明只淡到 75%：再淡文字對比就低於 4.5:1
   const row = (on: boolean) => cn("flex items-center gap-3 text-start transition-opacity", on ? "opacity-100" : "opacity-75");
   return (
-    <div className="flex items-center gap-4">
+    <div data-lang className="flex items-center gap-4">
       <div className={cn("transition-opacity", getLang() === "en" ? "w-[188px]" : "w-[176px]")} style={{ opacity: fading ? 0 : 1, transitionDuration: `${FADE}ms` }}>
         <StationRouteMatrix key={round} routes={[{ r: DEMO_ROUTE, c: DEMO_C }]} stations={{ up: DEMO_STOPS, down: [] }} dir="up" vehicles={buildVehicles([DEMO_ROUTE], [step.bus])} known now={600} />
       </div>

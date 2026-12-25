@@ -9,8 +9,10 @@ export function LiveNotice({ status, className }: { status: Live["status"]; clas
     <div role="status" className={cn("empty:hidden", className)}>
       {status === "error" && (
         <Card as="p" className="px-5 py-3 text-sm leading-[1.5] text-text-secondary">
-          <span className="font-bold text-text-primary">{tr("暫時抓不到即時位置", "Live positions are unavailable")}</span>
-          {tr("，請先看發車時間。", ". Please check the departure times for now.")}
+          <span className="block">
+            <span className="font-bold text-text-primary">{tr("暫時抓不到即時位置", "Live positions are unavailable")}</span>
+            {tr("，請先看發車時間。", ". Please check the departure times for now.")}
+          </span>
         </Card>
       )}
     </div>
