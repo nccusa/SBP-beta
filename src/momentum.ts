@@ -2,7 +2,7 @@
 //
 // 手指離開後，頁面還會再滑一小段。這時點進另一頁，剩下的慣性會繼續捲新的那一頁，
 // 看起來就像一打開就跳到班表。慣性由瀏覽器控制，程式沒辦法叫它停，只能等它結束：
-//   整頁推進（navigate）：捲動中的還是舊的那一頁，新的一頁先固定在畫面上，慣性結束（whenQuiet）才換手
+//   整頁推進（navigate）：捲動中的還是舊的那一頁，新的一頁跟著捲動位置擺（看起來不動），慣性結束（whenQuiet）才換手
 //   直接換頁（寬螢幕、減少動態效果）：鎖住捲動到慣性結束（holdScroll）
 // 另外，iPhone 的 Safari 就算已經停住，換頁當下設的捲動位置也可能不算數（2026-12-25 的實機錄影），所以換手後再盯一下（pinScroll）
 /** 最後一次捲動後這麼久（ms）沒有動靜，就當作慣性結束 */
@@ -11,8 +11,10 @@ const QUIET = 120;
 const RECENT = 250;
 
 let last = -Infinity;
-const mark = () => {
+let lastWheel = -Infinity;
+const mark = (e: Event) => {
   last = performance.now();
+  if (e.type === "wheel") lastWheel = last;
 };
 
 /** 開始留意捲動；回傳停止的函式 */
@@ -125,20 +127,30 @@ export function pinScroll(y: number, ms = WATCH) {
   hold();
 }
 
+/** 鎖住捲動；回傳放開的函式 */
+function lock() {
+  const s = document.documentElement.style;
+  s.overflowY = "hidden";
+  // 捲軸佔位置的系統：鎖住時留著捲軸的寬度，版面不會左右跳
+  s.scrollbarGutter = innerWidth > document.documentElement.clientWidth ? "stable" : "";
+  return () => void (s.overflowY = s.scrollbarGutter = "");
+}
+/** 觸控板、滾輪還有慣性時鎖住捲動，沒有就不動。手指點下去時慣性已經停了，手機不用鎖 */
+export const lockWheel = () => (performance.now() - lastWheel > RECENT ? () => {} : lock());
+
 let release: (() => void) | null = null;
 /** 直接換頁之後呼叫：捲到 y；還有慣性就鎖住捲動到它結束 */
 export function holdScroll(y: number) {
   release?.(); // 鎖住期間又換一頁：改用新的位置重新鎖
-  const s = document.documentElement.style;
   let cancel = () => {};
+  let unlock = () => {};
   let over = false;
-  let locked = false;
   const free = () => {
     over = true;
     release = null;
     cancel();
-    s.overflowY = s.scrollbarGutter = "";
-    if (locked) removeEventListener("scroll", hold);
+    unlock();
+    removeEventListener("scroll", hold);
   };
   const hold = () => {
     if (Math.abs(scrollY - y) > 1) scrollTo(0, y);
@@ -146,10 +158,7 @@ export function holdScroll(y: number) {
   pinScroll(y);
   cancel = whenQuiet(free);
   if (over) return;
-  locked = true;
   release = free;
-  s.overflowY = "hidden";
-  // 捲軸佔位置的系統：鎖住時留著捲軸的寬度，版面不會左右跳
-  s.scrollbarGutter = innerWidth > document.documentElement.clientWidth ? "stable" : "";
+  unlock = lock();
   addEventListener("scroll", hold, { passive: true });
 }

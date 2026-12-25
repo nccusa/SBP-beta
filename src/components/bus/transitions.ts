@@ -12,7 +12,7 @@
 //   播到一半可以再換：從目前的位置接手。
 //   系統開了「減少動態效果」：全部直接切換。
 import { flushSync } from "react-dom";
-import { holdScroll, pinScroll, whenQuiet } from "@/momentum";
+import { holdScroll, lockWheel, pinScroll, whenQuiet } from "@/momentum";
 import { prefersReducedMotion } from "./motion";
 import { GLIDE, GLIDE_POINTS, SPRING, TIME } from "./time";
 
@@ -105,7 +105,8 @@ export const isPushing = () => !!push;
  *   首頁 → 其他頁：新的一頁從右邊推進來，首頁往左讓 away；首頁一直都在（App 只是把它藏起來），不用複製畫面
  *   返回首頁：反過來推出去，走完才真的換頁
  *   寬螢幕換頁靠側邊欄，沒有左右的前後關係：內容淡入、上移 rise
- * 推的時候，舊的那一頁留在文件裡（捲動的慣性只作用在它身上），新的那一頁固定在畫面上；走完、慣性也結束才換手。
+ * 推的時候舊的那一頁留在原本的捲動位置，新的那一頁用 absolute 疊在畫面上對的地方；走完、慣性也結束才換手。
+ * 不用 position:fixed：iPhone 的 Safari 會把它裁在狀態列和網址列之間，兩頁的上下緣會對不齊，換手時內容才突然補滿。
  * homeY：首頁捲到哪裡
  */
 export function navigate(from: string, to: string, change: () => void, { homeY, wide }: { homeY: number; wide: boolean }) {
@@ -131,6 +132,8 @@ export function navigate(from: string, to: string, change: () => void, { homeY, 
     end() {
       const x = new DOMMatrix(getComputedStyle(page).transform).e;
       cancel();
+      unlock();
+      removeEventListener("scroll", place);
       home.style.cssText = page.style.cssText = "";
       home.inert = page.inert = false;
       if (!opening) flushSync(change);
@@ -141,13 +144,18 @@ export function navigate(from: string, to: string, change: () => void, { homeY, 
     },
   };
   push = mine;
-  home.style.cssText = `display:block!important;${opening ? "" : `position:fixed;inset:${-homeY}px 0 auto;z-index:0`}`;
+  home.style.cssText = `display:block!important;${opening ? "" : "position:absolute;left:0;right:0;z-index:0"}`;
   home.inert = opening;
   if (opening) flushSync(change);
   const page = document.querySelector<HTMLElement>("[data-page]")!;
   // 上下多留 120px 的底色：iPhone 的狀態列、浮動網址列後面也看得到頁面，不能透出首頁
-  const edge = `min-height:calc(100lvh + 120px);z-index:1;background:var(--background);box-shadow:0 -120px var(--background),0 0 ${shade}px #00000026`;
-  page.style.cssText = `position:${opening ? "fixed;inset:0 0 auto" : "relative"};${edge}`;
+  page.style.cssText = `position:${opening ? "absolute;left:0;right:0" : "relative"};min-height:calc(100lvh + 120px);z-index:1;background:var(--background);box-shadow:0 -120px var(--background),0 0 ${shade}px #00000026`;
+  // 新的那一頁在畫面上的位置，等於換手後捲到 y 的樣子；文件被捲動時跟著補回來
+  const next = opening ? page : home;
+  const place = () => void (next.style.top = `${scrollY - y}px`);
+  place();
+  addEventListener("scroll", place, { passive: true });
+  const unlock = lockWheel();
   page.inert = !opening; // 正在離開的那一頁不能再按，免得連按兩次返回就離開網站
 
   const out = document.documentElement.clientWidth + shade; // 多退一點，影子一開始不露出來
