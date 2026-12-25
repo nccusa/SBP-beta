@@ -4,8 +4,8 @@ import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { tr } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { FADE } from "@/components/bus/motion";
+import { MOTION } from "@/components/bus/moves";
 import { GLIDE, TIME } from "@/components/bus/time";
-import { MOTION } from "@/components/bus/transitions";
 import { FOCUS } from "./focus";
 
 type Option<T extends string> = { value: T; label: string };
@@ -100,7 +100,7 @@ export function SegmentedControl<T extends string>({
             role="radio"
             aria-checked={on}
             tabIndex={on ? 0 : -1}
-            onClick={() => onChange(o.value)}
+            onClick={() => !on && onChange(o.value)}
             className={cn(
               FOCUS,
               "relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full px-2.5 text-sm font-bold tracking-[0.04em] transition-colors motion-reduce:transition-none",

@@ -1,8 +1,9 @@
 // Figma arrivalStatus（1:953）：站名右側的 115×45 膠囊（比 360 窄的手機縮成 102，把寬度留給站名）
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import { Digits } from "./Digits";
 import { FADE, SWAP_OUT } from "./motion";
+import { isTranslating } from "./transitions";
 import { TUNING } from "./tuning";
 
 export type ArrivalTone = "idle" | "pale" | "arriving" | "active" | "off";
@@ -38,33 +39,32 @@ function useDelayed(value: Arrival | null): Arrival | null {
   return now ? value : shown;
 }
 
+/** 正在退場的字：from 是換掉那一刻的濃淡（才淡入到一半就被換掉，要從那裡退，不能先變全濃） */
+type Old = { v: Arrival; n: number; at: number; from: number };
 /**
  * 換字：舊字淡出的同時新字淡入，疊在同一格，任何一格都看得到字（不會整顆膠囊閃一下空白）。
- * 每次換字都給兩個元素新的 key，各自從頭播；元素被搬動時動畫不會中斷在不透明度 0。
+ * 每個字從頭到尾是同一個元素：連續換好幾次時，前面的還在退場就讓它退完。
  */
 function SwapText({ value }: { value: Arrival }) {
-  const [pair, setPair] = useState<{ cur: Arrival; old?: Arrival; n: number }>({ cur: value, n: 0 });
-  if (pair.cur !== value) {
+  const [now, setNow] = useState<{ v: Arrival; n: number; at: number; old: Old[] }>({ v: value, n: 0, at: -Infinity, old: [] });
+  if (now.v !== value) {
     // 只有倒數的數字變了（「3 分後」→「2 分後」）就直接換，不做轉場
-    const same = pair.cur.tone === value.tone && pair.cur.small === value.small;
+    const same = now.v.tone === value.tone && now.v.small === value.small;
     const text = (v: Arrival) => `${v.tone}${v.big}${v.small}`;
-    if (text(pair.cur) !== text(value)) setPair({ cur: value, old: same ? undefined : pair.cur, n: pair.n + (same ? 0 : 1) });
-    else setPair({ ...pair, cur: value });
+    const at = performance.now();
+    if (same || text(now.v) === text(value) || isTranslating()) setNow({ ...now, v: value });
+    else setNow({ v: value, n: now.n + 1, at, old: [...now.old.filter((o) => at - o.at < FADE), { v: now.v, n: now.n, at, from: Math.min(1, (at - now.at) / FADE) }] });
   }
-  const text = (v: Arrival, key: string, cls: string) => (
-    <span
-      key={key}
-      className={cn("col-start-1 row-start-1", cls, v.small ? "text-[20px] font-medium tnum" : TEXT[v.tone])}
-      style={cls === "swap-out" ? SWAP_OUT : { animationDuration: `${FADE}ms` }}
-    >
+  const text = (v: Arrival, n: number, cls: string, style: CSSProperties) => (
+    <span key={n} className={cn("col-start-1 row-start-1", cls, v.small ? "text-[20px] font-medium tnum" : TEXT[v.tone])} style={style}>
       <Digits>{v.big}</Digits>
       {v.small && <span className="ms-1 text-xs font-medium">{v.small}</span>}
     </span>
   );
   return (
     <>
-      {pair.old && text(pair.old, `o${pair.n}`, "swap-out")}
-      {text(pair.cur, `c${pair.n}`, pair.n > 0 ? "swap-in" : "")}
+      {now.old.map((o) => text(o.v, o.n, "swap-out", { ...SWAP_OUT, "--from": o.from } as CSSProperties))}
+      {text(now.v, now.n, now.n > 0 ? "swap-in" : "", { animationDuration: `${FADE}ms` })}
     </>
   );
 }

@@ -122,7 +122,7 @@ function Chart({ routes, stations, dir, vehicles, known, here, grid }: Omit<Prop
                     <span
                       aria-hidden="true"
                       data-here
-                      className="absolute -inset-y-1 -start-1 -end-2 rounded-full border border-edge bg-next shadow-tag"
+                      className="absolute -inset-y-1 -start-1 -end-2 origin-left rounded-full border border-edge bg-next shadow-tag"
                     />
                     {/* 圖示和標籤左端的半圓同心：上、下、外側都離邊緣約 7px */}
                     <LocationArrow className="absolute start-[1.5px] size-3.5 text-text-primary" />
@@ -176,7 +176,7 @@ function RouteRail({ rows, state, spots, known, closed }: { rows: number[]; stat
   return (
     <div className={cn("absolute inset-0 transition-opacity", faded && (closed ? "opacity-35" : "opacity-60"))} style={{ transitionDuration: `${FADE}ms` }}>
       {/* 軌道：起訖站之間，沒停的站只有線穿過 */}
-      <span data-track className="absolute left-1/2 w-1 -translate-x-1/2 rounded-full bg-surface shadow-dimple" style={{ top: ys[0], height: ys[ys.length - 1] - ys[0] }} />
+      <span data-track className="absolute origin-top left-1/2 w-1 -translate-x-1/2 rounded-full bg-surface shadow-dimple" style={{ top: ys[0], height: ys[ys.length - 1] - ys[0] }} />
       {/* 站點；車正開往的下一站是淡藍（將進站） */}
       {rows.map((row) => (
         <StationDot key={row} top={yOf(row)} mark={state.get(row)} />

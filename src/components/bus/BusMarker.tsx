@@ -68,10 +68,13 @@ export function useCars(spots: BusSpot[], last: number, known: boolean, loop = f
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig, last, known, loop]);
   const [leaving, setLeaving] = useState<Car[]>([]);
+  /** 這一批離開的車已經放進 leaving：之後由計時器拿掉 */
+  const handed = useRef<Car[] | null>(null);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   useLayoutEffect(() => {
     prev.current = { cars: res.cur, known };
     if (!res.gone.length) return;
+    handed.current = res.gone;
     const keys = new Set(res.gone.map((g) => g.key));
     setLeaving((l) => [...l, ...res.gone]);
     const t = setTimeout(() => {
@@ -88,7 +91,7 @@ export function useCars(spots: BusSpot[], last: number, known: boolean, loop = f
   // 否則元素會先被拿掉再重新掛上，車在那一格消失、再從離場的位置冒出來
   const seen = new Set(res.cur.map((c) => c.key));
   const out = [...res.cur];
-  for (const c of [...res.gone, ...leaving]) {
+  for (const c of [...(handed.current === res.gone ? [] : res.gone), ...leaving]) {
     if (seen.has(c.key)) continue;
     seen.add(c.key);
     out.push(c);

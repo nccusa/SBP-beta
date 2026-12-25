@@ -469,6 +469,10 @@
     opacity: 0;
     transform: scale(0.6);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* ── 車的狀態色（--vehicle）──
@@ -544,14 +548,20 @@
   animation: swap ease-out backwards;
 }
 .swap-out {
-  animation: swap-out ease-in forwards;
+  animation: swap-out ease-in both;
 }
 @keyframes swap {
   from {
     opacity: 0;
   }
+  to {
+    opacity: 1; /* 終點要寫明，見 scene.ts 的 appear */
+  }
 }
 @keyframes swap-out {
+  from {
+    opacity: var(--from, 1);
+  }
   to {
     opacity: 0;
   }

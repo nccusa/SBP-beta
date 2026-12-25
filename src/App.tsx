@@ -3,14 +3,14 @@
 //   首頁（站點路線圖）→ #route-1／2／3（路線頁）→ #info（班表與規定）
 //   舊網址：#routes、#stations 回首頁；#ride 到班表與規定的乘車規定；#route-2-WK 到 2 路
 // 第一次打開先顯示介紹（Onboarding）。
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { trackPage } from "./analytics";
 import { useLang } from "./i18n";
 import { dayParam, fmt } from "./logic";
 import { ROUTE_NOS } from "./components/bus/model";
-import { holdScroll, watchScroll } from "./momentum";
-import { PRESSABLE, finishPush, isPushing, navigate, pressDown, pressUp } from "./components/bus/transitions";
+import { watchScroll } from "./momentum";
+import { navigate } from "./components/bus/stage";
+import { PRESSABLE, pressDown, pressUp } from "./components/bus/transitions";
 import { SideRail, type RailPage } from "./components/bus/SideRail";
 import { NO_VEHICLES } from "./components/bus/vehicles";
 import { TestPanel } from "./TestPanel";
@@ -18,7 +18,7 @@ import { useBuses, type Override } from "./useBuses";
 import { BusRouteRealtime } from "./screens/BusRouteRealtime";
 import { Onboarding } from "./screens/Onboarding";
 import { hasSeenOnboarding, markOnboardingSeen, setGeoPref } from "./geo";
-import { ScheduleInfo, type View } from "./screens/ScheduleInfo";
+import { ScheduleInfo, type View as Timetable } from "./screens/ScheduleInfo";
 import { StationsOverview } from "./screens/StationsOverview";
 
 const TEST_MODE = new URLSearchParams(location.search).has("test");
@@ -43,33 +43,49 @@ function useWide() {
   return wide;
 }
 
-function useHash() {
-  const [hash, setHash] = useState(() => location.hash.slice(1));
-  // 這次開啟頁面後有沒有在站內換過畫面；有的話「返回」用瀏覽器上一頁，否則直接回首頁
-  const moved = useRef(false);
-  const shown = useRef(hash);
-  // 離開首頁時捲到哪裡；返回時回到原位，點過的那一列才在原本的地方
-  const homeYRef = useRef(0);
+/** 看得到的畫面：網址決定哪一頁，使用說明蓋在最上面 */
+type View = { hash: string; guide: boolean };
+/** 目前那一頁的名字；guide 是使用說明 */
+type Page = RailPage | "guide";
+function pageOf({ hash, guide }: View): Page {
+  if (guide) return "guide";
+  const no = /^route-(\d+)/.exec(hash)?.[1];
+  return no && ROUTE_NOS.includes(no) ? `route-${no}` : hash === "info" || hash === "ride" ? "info" : "home";
+}
+
+function usePages() {
+  // gone：已經離開、換頁動畫還沒走完的頁（stage.ts）
+  const [view, setView] = useState<View & { gone: Page[] }>(() => ({ hash: location.hash.slice(1), guide: SHOW_ONBOARDING, gone: [] }));
+  // 在站內走到第幾步，記在瀏覽器的上一頁紀錄裡（history.state）：
+  // 知道這次是往前還是往回，換頁的方向才對；0 是一打開的那一頁，前面沒有站內的頁可以回
+  const at = useRef<number>(history.state?.at ?? 0);
+  const shown = useRef<View>(view);
+  const ys = useRef(new Map<string, number>());
   // iOS 側滑返回時瀏覽器自己已經演過一次換頁，不再疊一次
   const swiped = useRef(false);
-  const sync = useCallback(() => {
-    const to = location.hash.slice(1);
-    const from = shown.current;
-    if (to === from) return;
-    moved.current = true;
-    shown.current = to;
-    finishPush();
-    if (from === "") homeYRef.current = scrollY;
-    const change = () => flushSync(() => setHash(to));
-    if (swiped.current) {
-      change();
-      if (to !== "ride") holdScroll(to === "" ? homeYRef.current : 0);
-    } else navigate(from, to, change, { homeY: homeYRef.current, wide: matchMedia(WIDE).matches });
+  const go = useCallback((next: View, back: boolean) => {
+    const from = pageOf(shown.current);
+    const to = pageOf(next);
+    shown.current = next;
+    const change = (gone: string[]) => setView({ ...next, gone: gone as Page[] });
+    if (from === to) change([]);
+    else navigate({ from, to, back: back || to === "home", ys: ys.current, change, wide: matchMedia(WIDE).matches, plain: swiped.current, free: next.hash === "ride" });
     swiped.current = false;
   }, []);
+  const sync = useCallback(() => {
+    const hash = location.hash.slice(1);
+    if (hash === shown.current.hash) return;
+    // 按連結來的還沒有記號，是新的一步
+    const to: number = history.state?.at ?? at.current + 1;
+    const back = to < at.current;
+    at.current = to;
+    history.replaceState({ at: to }, "");
+    go({ ...shown.current, hash }, back);
+  }, [go]);
   useEffect(() => {
     // 捲動位置自己管：瀏覽器會在換畫面之前就先捲，舊畫面會跳一下
     history.scrollRestoration = "manual";
+    history.replaceState({ at: at.current }, "");
     const unwatch = watchScroll();
     const pop = (e: PopStateEvent) => {
       swiped.current = !!(e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition;
@@ -83,29 +99,28 @@ function useHash() {
     };
   }, [sync]);
   const back = () => {
-    if (moved.current && history.length > 1) history.back();
+    if (at.current > 0) history.back();
     else {
       history.pushState(null, "", location.pathname + location.search);
       sync();
     }
   };
-  return { hash, back, homeYRef };
+  const setGuide = (guide: boolean) => go({ ...shown.current, guide }, !guide);
+  return { ...view, page: pageOf(view), back, setGuide };
 }
 
 export default function App() {
   useLang(); // 換語言時從這裡整棵重畫
   const [override, setOverride] = useState<Override>(INITIAL_OVERRIDE);
   const { now, day, seasons, computed, live, vehicles, etas } = useBuses(override);
-  const { hash, back, homeYRef } = useHash();
+  const { hash, page, gone, back, setGuide } = usePages();
   const wide = useWide();
-  const [infoView, setInfoView] = useState<View | null>(null);
-  const [guide, setGuide] = useState(SHOW_ONBOARDING);
+  const [infoView, setInfoView] = useState<Timetable | null>(null);
   const [justAllowed, setJustAllowed] = useState(false);
   const closeGuide = (geo?: "on" | "off") => {
     markOnboardingSeen();
     if (geo) setGeoPref(geo);
     setJustAllowed(geo === "on");
-    homeYRef.current = 0;
     setGuide(false);
     // 看完就把 ?onboarding 測試參數拿掉，重新整理不會再出現
     const u = new URL(location.href);
@@ -115,16 +130,7 @@ export default function App() {
     }
   };
 
-  const routeNo = /^route-(\d+)/.exec(hash)?.[1];
-  const validRoute = routeNo && ROUTE_NOS.includes(routeNo) ? routeNo : undefined;
-  const page: RailPage = validRoute ? `route-${validRoute}` : hash === "info" || hash === "ride" ? "info" : "home";
-  // 換畫面時回到頂端；回首頁則回到離開時的位置
-  const screenKey = `${page}|${guide}`;
-  useLayoutEffect(() => {
-    if (!isPushing()) scrollTo(0, page === "home" && !guide ? homeYRef.current : 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screenKey]);
-  useEffect(() => trackPage(guide ? "guide" : page), [guide, page]);
+  useEffect(() => trackPage(page), [page]);
   // 按下去的回饋：全站的按鈕、連結共用一組監聽
   useEffect(() => {
     const down = (e: PointerEvent) => {
@@ -158,25 +164,37 @@ export default function App() {
     </div>
   ) : null;
 
-  // 首頁看過之後一直留著（藏起來）：返回時方向、位置、車都還是原本的樣子，不必重新定位、重畫
-  const atHome = page === "home" && !guide;
+  // 首頁看過之後一直留著（藏起來）：返回時方向、位置、車都還是原本的樣子，不必重新定位、重畫。
+  // 看過使用說明就重來：剛才可能允許了定位
   const homeSeen = useRef(false);
-  if (atHome) homeSeen.current = true;
-  if (guide) homeSeen.current = false;
+  if (page === "home") homeSeen.current = true;
+  if (page === "guide") homeSeen.current = false;
 
-  let screen;
-  if (guide) {
-    screen = <Onboarding onDone={closeGuide} />;
-  } else if (validRoute) {
-    screen = (
+  const screen = (name: Page): ReactNode => {
+    if (name === "guide") return <Onboarding onDone={closeGuide} />;
+    if (name === "info")
+      return (
+        <ScheduleInfo
+          view={infoView && seasons.includes(infoView.season) ? infoView : day}
+          day={day}
+          seasons={seasons}
+          onView={setInfoView}
+          now={now}
+          focus={hash === "ride" ? "rules" : undefined}
+          onGuide={() => setGuide(true)}
+          onBack={wide ? undefined : back}
+          testSlot={testSlot}
+        />
+      );
+    const no = name.slice("route-".length);
+    return (
       <BusRouteRealtime
-        key={validRoute}
-        no={validRoute}
-        today={day.suspended ? undefined : computed.find(({ r }) => r.no === validRoute)}
+        no={no}
+        today={day.suspended ? undefined : computed.find(({ r }) => r.no === no)}
         now={now}
         day={day}
-        vehicles={vehicles[validRoute] ?? NO_VEHICLES}
-        etas={etas[validRoute]}
+        vehicles={vehicles[no] ?? NO_VEHICLES}
+        etas={etas[no]}
         testMins={override.on ? override.mins : undefined}
         liveStatus={live.status}
         onBack={wide ? undefined : back}
@@ -184,43 +202,34 @@ export default function App() {
         wide={wide}
       />
     );
-  } else if (hash === "info" || hash === "ride") {
-    screen = (
-      <ScheduleInfo
-        view={infoView && seasons.includes(infoView.season) ? infoView : day}
-        day={day}
-        seasons={seasons}
-        onView={setInfoView}
-        now={now}
-        focus={hash === "ride" ? "rules" : undefined}
-        onGuide={() => setGuide(true)}
-        onBack={wide ? undefined : back}
-        testSlot={testSlot}
-      />
-    );
-  }
+  };
 
   // 自動適應：手機（360～430px）滿版，版面不變。
   //   平板直放、摺疊手機展開直放（640～1023）：仍是單欄；首頁放寬到 720px，讓三張路線摘要能橫排
   //   寬螢幕（≥ 1024，或摺疊手機展開橫放）：左邊收合側邊欄，右邊各頁改寬版（首頁最寬 1200、路線頁 1100、班表與規定 1100）；介紹頁維持 560px 置中，畫面很矮時左右並排、放寬到 960px
   // 左右與上下都留 safe area（瀏海、圓角、橫放時的側邊）
-  // 首頁和其他頁各自有寬度與留白，都是整個畫面寬：換頁時才能整頁推進、推出（transitions.ts 的 navigate）
+  // 每一頁各自有寬度與留白，都是整個畫面寬：換頁時才能整頁推進、推出（stage.ts）
+  const guide = page === "guide";
   const box = (width: string) =>
     `min-h-dvh w-full ${width} pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] ${wide && !guide ? "lg:px-4" : "mx-auto pl-[env(safe-area-inset-left)]"}`;
   const column = (
     // 寬螢幕的內容貼齊左側側邊欄（不整塊置中，大螢幕上才不會和側邊欄隔一大段）
     <>
       {homeSeen.current && (
-        <div data-home hidden={!atHome}>
+        <div data-layer="home" data-on={page === "home" || undefined} hidden={page !== "home"}>
           <div className={box("max-w-[560px] sm:max-w-[720px] lg:max-w-[1200px]")}>
-            <StationsOverview computed={computed} day={day} now={now} vehicles={vehicles} liveStatus={live.status} testSlot={atHome && testSlot} justAllowed={justAllowed} />
+            <StationsOverview computed={computed} day={day} now={now} vehicles={vehicles} liveStatus={live.status} testSlot={testSlot} justAllowed={justAllowed} />
           </div>
         </div>
       )}
-      {screen && (
-        <div data-page>
-          <div className={box(guide ? "max-w-[560px] split:max-w-[960px]" : "max-w-[560px] lg:max-w-[1100px]")}>{screen}</div>
-        </div>
+      {/* 排序固定：同一頁去了又回來，元素不搬家 */}
+      {[...gone, page].sort().map(
+        (name) =>
+          name !== "home" && (
+            <div key={name} data-layer={name} data-on={name === page || undefined}>
+              <div className={box(name === "guide" ? "max-w-[560px] split:max-w-[960px]" : "max-w-[560px] lg:max-w-[1100px]")}>{screen(name)}</div>
+            </div>
+          ),
       )}
     </>
   );
@@ -232,7 +241,10 @@ export default function App() {
           <div className="min-w-0 flex-1">{column}</div>
         </div>
       ) : (
-        column
+        // 換頁時推到畫面外的那一頁不能算進文件寬度，不然 iPhone 會把整個畫面縮小（stage.ts）
+        <div data-stage className="relative overflow-x-clip">
+          {column}
+        </div>
       )}
     </div>
   );

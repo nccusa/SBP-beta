@@ -16,12 +16,13 @@ React 19、Tailwind CSS v4、Vite。`npm run build` 只輸出正式頁：程式�
 npm install
 npm run dev      # 本機預覽
 npm run check    # 型別檢查、lint、測試
+npm run motion   # 動畫檢查：每個操作、互相打斷、亂按，用手機模擬逐格看（要有 Chrome）
 npm run build    # 產生 dist/
 ```
 
 ## 部署
 
-推到 `main` 後，`.github/workflows/deploy.yml` 會先跑 `npm run check`，通過才建置並發佈到 GitHub Pages。PR 由 `check.yml` 做同樣的檢查。
+推到 `main` 後，`.github/workflows/deploy.yml` 會先跑 `npm run check`，通過才建置並發佈到 GitHub Pages。PR 由 `check.yml` 做同樣的檢查，另外跑 `npm run motion`。
 
 `dist/` 是純靜態檔案，可以放到任何主機。`vite-plugins.ts` 會在建置時替正式頁加上內容安全政策（CSP），**加新的外部服務時要一起改那裡的 `POLICY`**，否則瀏覽器會擋下；標籤上的 `style="…"` 也會被擋，樣式用 class 或 React 的 `style`。
 
@@ -41,6 +42,7 @@ npm run build    # 產生 dist/
 | `anim-demo.html` | 公車三態動畫示範（在站、在路上、預計抵達），不接即時資料，審視動畫用 |
 | `ui.html` | 元件庫：`src/components/ui/` 的每個元件，淺色與深色並排 |
 | `preview.html` | 動畫測試：iPhone 15 外框裡跑正式頁的程式，逐段重播、放慢，淺色與深色並排。資料是假的（`src/preview/world.ts`），動畫清單在 `src/preview/scenes.ts` |
+| `motion-check.html` | 動畫自動檢查用的頁面，由 `npm run motion` 開啟 |
 | `loop.html` | 環線版路線圖測試 |
 
 ## 即時位置

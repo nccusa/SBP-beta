@@ -1,7 +1,7 @@
 // 動畫清單：每一段的起始畫面、演出步驟與時間。時間全部讀正式頁的常數，改了參數這裡會跟著變。
 import { FADE, EXIT_MS } from "@/components/bus/motion";
+import { MOTION } from "@/components/bus/moves";
 import { TIME } from "@/components/bus/time";
-import { MOTION } from "@/components/bus/transitions";
 import { TUNING as T } from "@/components/bus/tuning";
 import type { Dir } from "@/data";
 import { STOP_COORDS, type LatLon } from "@/geo";
@@ -142,7 +142,7 @@ export const SCENES: Scene[] = [
   },
   {
     id: "locate", group: "首頁", name: "定位決定方向", when: "打開時人在要下山的站",
-    spec: [["最多等", "900 ms"], ["下方區塊讓位", ms(MOTION.settle.dur)], ["路線連起來", ms(MOTION.intro.dur)]],
+    spec: [["最多等", "900 ms"], ["下方區塊讓位", ms(MOTION.settle.dur)], ["站名、車淡入", ms(MOTION.settle.fade)], ["路線連起來", ms(MOTION.intro.dur)]],
     setup: { geo: true, pos: STOP_COORDS["山居學習中心"], buses: [at("好漢坡", true, "down")] },
     async play(s) {
       s.say("人在山居學習中心，打開網站");
@@ -198,7 +198,7 @@ export const SCENES: Scene[] = [
   },
   {
     id: "open-route", group: "操作", name: "進入路線頁、返回", when: "按首頁的路線，再按返回；班表與規定也一樣",
-    spec: [["新的一頁推進來", ms(MOTION.nav.dur)], ["首頁往左讓", `${MOTION.nav.away * 100}%`], ["返回時推出去", ms(MOTION.nav.dur)]],
+    spec: [["新的一頁推進來", ms(MOTION.nav.dur)], ["原本那一頁往左讓", `${MOTION.nav.away * 100}%`], ["返回時推出去", ms(MOTION.nav.dur)]],
     setup: { buses: [at("百年樓")], scroll: row("3") },
     async play(s) {
       s.say("進入政大三路");
@@ -223,7 +223,7 @@ export const SCENES: Scene[] = [
   },
   {
     id: "fold", group: "操作", name: "展開更早的班次", when: "按「更早的幾個小時」",
-    spec: [["下方讓位", ms(MOTION.fold.dur)], ["讓到哪一列，那一列淡入", ms(MOTION.fold.fade)]], setup: { hash: "route-3", scroll: "details summary" },
+    spec: [["下方讓位", ms(MOTION.fold.dur)], ["讓到哪一列，那一列淡入", ms(MOTION.fold.fade)], ["收起", "同一段倒著走"]], setup: { hash: "route-3", scroll: "details summary" },
     async play(s) {
       s.say("展開");
       await s.tap("details summary");
@@ -260,16 +260,16 @@ export const SCENES: Scene[] = [
   },
   {
     id: "guide", group: "介紹頁", name: "標誌彈出、換卡", when: "第一次打開網站",
-    spec: [["標誌彈出", ms(TIME.move)], ["卡片滑入", `${MOTION.guide.shift}px・${ms(MOTION.guide.dur)}`], ["淡入", ms(MOTION.guide.fade)]], setup: { guide: true },
+    spec: [["標誌彈出", ms(TIME.move)], ["舊的卡片淡出", `0～${ms(MOTION.guide.leave)}`], ["新的卡片滑入", `${MOTION.guide.shift}px・${MOTION.guide.leave}～${ms(MOTION.guide.dur)}`]], setup: { guide: true },
     async play(s) {
       s.say("第一張：標誌彈出");
       await s.open({ guide: true });
       await s.wait(1400);
       s.say("第二張：路線圖示範");
-      await s.tap("main > div:last-child > button");
+      await s.tap("main > div:last-child button");
       await s.wait(6500);
       s.say("第三張：定位");
-      await s.tap("main > div:last-child > button");
+      await s.tap("main > div:last-child button");
       await s.wait(1200);
     },
   },

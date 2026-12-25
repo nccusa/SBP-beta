@@ -103,9 +103,19 @@ export function setBuses(next: Bus[], refetch = true) {
   if (refetch) dispatchEvent(new Event("online"));
 }
 export const servedCount = () => served;
+/** 抓不到即時資料（斷線）；再改回來時立刻重抓 */
+let down = false;
+export function setDown(on: boolean) {
+  down = on;
+  dispatchEvent(new Event("online"));
+}
 window.fetch = async (input, init) => {
   const url = String(input instanceof Request ? input.url : input);
   if (!url.startsWith(LIVE)) return real.fetch(input, init);
+  if (down) {
+    served++;
+    throw new TypeError("斷線");
+  }
   const rows = url.includes("GetBusData")
     ? buses.map((b) => ({ BusID: b.id, DutyStatus: "1", BusStatus: "0", DataTime: stamp() }))
     : buses.map((b) => ({ BusID: b.id, StopID: stopId(b), CarOnStop: b.onStop ? "1" : "0", DataTime: b.since }));
@@ -151,24 +161,25 @@ Object.defineProperty(navigator, "geolocation", {
 });
 
 // ── 網址紀錄：手機裡換頁不寫進瀏覽器的上一頁（兩支手機會互相搶） ──
-let trail: string[] = [];
-const go = (hash: string) => {
-  real.replaceState(null, "", hash ? `#${hash}` : location.pathname + location.search);
+let trail: { hash: string; state: unknown }[] = [];
+const go = ({ hash, state }: (typeof trail)[number]) => {
+  real.replaceState(state, "", hash ? `#${hash}` : location.pathname + location.search);
   dispatchEvent(new HashChangeEvent("hashchange"));
 };
-history.back = () => go(trail.pop() ?? "");
+history.back = () => go(trail.pop() ?? { hash: "", state: null });
 history.pushState = history.replaceState;
 document.addEventListener("click", (e) => {
   const a = (e.target as Element).closest?.<HTMLAnchorElement>('a[href^="#"]');
   if (!a) return;
   e.preventDefault();
-  trail.push(location.hash.slice(1));
-  go(a.hash.slice(1));
+  trail.push({ hash: location.hash.slice(1), state: history.state });
+  go({ hash: a.hash.slice(1), state: null });
 });
 
 /** 每一段開始前回到同一個起點 */
-export function resetWorld(o: { hash?: string; buses?: Bus[]; geo?: boolean; pos?: LatLon | null; delay?: number }) {
+export function resetWorld(o: { hash?: string; buses?: Bus[]; geo?: boolean; pos?: LatLon | null; delay?: number; down?: boolean }) {
   clock = START;
+  down = !!o.down;
   clockAt = real.now();
   buses = [];
   setBuses(o.buses ?? [], false);
@@ -176,6 +187,6 @@ export function resetWorld(o: { hash?: string; buses?: Bus[]; geo?: boolean; pos
   localStorage.setItem("sbp.onboarded", "1");
   localStorage.setItem("sbp.geo", o.geo ? "on" : "off");
   setPlace(o.pos ?? null, o.delay);
-  trail = o.hash ? [""] : [];
+  trail = [];
   real.replaceState(null, "", o.hash ? `#${o.hash}` : location.pathname + location.search);
 }

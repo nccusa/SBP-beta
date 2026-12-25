@@ -39,11 +39,17 @@ export function ScheduleInfo({ view, day, seasons, onView, now, focus, onGuide, 
   const [tab, setTab] = useState<View>(); // 選取塊先走，內容退場後才換
   const pick = (part: Partial<View>) => {
     const v = { ...(tab ?? view), ...part };
-    setTab(v);
-    switchDay(() => {
-      setTab(undefined);
-      onView(v);
-    });
+    // 換到一半又按回原本的那一份：不用換
+    const same = v.season === view.season && v.kind === view.kind;
+    setTab(same ? undefined : v);
+    switchDay(
+      same
+        ? null
+        : () => {
+            setTab(undefined);
+            onView(v);
+          },
+    );
   };
   const { season, kind } = view;
   const { info, days, note } = TIMETABLES[season];

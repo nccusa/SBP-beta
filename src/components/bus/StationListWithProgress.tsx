@@ -65,7 +65,7 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
       <span
         aria-hidden="true"
         data-track
-        className="absolute w-1 rounded-full bg-surface shadow-dimple"
+        className="absolute w-1 origin-top rounded-full bg-surface shadow-dimple"
         style={{ left: PAD.x + RAIL_X, top: PAD.top + CENTER, height: (stops.length - 1) * STEP }}
       />
       {stops.map((name, i) => {
