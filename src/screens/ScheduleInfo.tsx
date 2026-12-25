@@ -51,6 +51,11 @@ export function ScheduleInfo({ view, day, seasons, onView, now, focus, onGuide, 
   useEffect(() => {
     if (focus) document.getElementById(`${focus}-title`)?.scrollIntoView();
   }, [focus]);
+  const timetable = (r: (typeof info)[DayKind][number]) => (
+    <div key={r.id} data-day="">
+      <BusRouteInfo r={r} now={now} live={isToday} overview />
+    </div>
+  );
 
   return (
     <>
@@ -94,21 +99,14 @@ export function ScheduleInfo({ view, day, seasons, onView, now, focus, onGuide, 
             </>
           )}
         </Card>
-        {/* 寬螢幕：班表卡、乘車規定、定位、資料來源排成兩欄瀑布流（由上往下接著排），卡片之間不留大空洞 */}
-        <div className="flex flex-col gap-5 lg:block lg:columns-2 lg:gap-5">
-          {info[kind].map((r) => (
-            <div key={r.id} data-day="" className="lg:mb-5 lg:break-inside-avoid">
-              <BusRouteInfo r={r} now={now} live={isToday} overview />
-            </div>
-          ))}
-          <div className="lg:mb-5 lg:break-inside-avoid">
+        {/* 寬螢幕兩欄：左欄是前面幾條路線，右欄是最後一條路線接著規定、定位、來源；手機由上往下同一個順序。
+            不用 CSS columns：它要反覆試排才能平均兩欄，這一頁會卡 1 秒以上 */}
+        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start">
+          <div className="flex min-w-0 flex-col gap-5">{info[kind].slice(0, -1).map(timetable)}</div>
+          <div className="flex min-w-0 flex-col gap-5">
+            {info[kind].slice(-1).map(timetable)}
             <RideRules titleId="rules-title" winter={season === "winter"} />
-          </div>
-          <div className="lg:mb-5 lg:break-inside-avoid">
             <GeoCard onGuide={onGuide} />
-          </div>
-          {/* 資料來源也排進瀑布流，不另外橫跨兩欄（否則會黏在較長那欄底下） */}
-          <div className="lg:mb-5 lg:break-inside-avoid">
             <Sources winter={seasons.includes("winter")} />
           </div>
         </div>
