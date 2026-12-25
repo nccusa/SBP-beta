@@ -108,7 +108,7 @@ export function SegmentedControl<T extends string>({
             )}
             style={timing}
           >
-            <span className="relative flex min-w-0 items-center gap-1">
+            <span data-lang className="relative flex min-w-0 items-center gap-1">
               {(markerOn ? o.value === markerOn : on) && marker}
               <span className="truncate leading-[1.5]">{o.label}</span>
               {/* 小藍點的位置一直都在（沒車時透明），所以亮起來時標籤不會位移；選中的項目兩側也一樣寬 */}

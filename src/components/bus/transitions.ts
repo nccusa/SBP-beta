@@ -25,6 +25,8 @@ export const MOTION = {
   nav: { dur: TIME.move, away: 0.3, shade: 24, fade: TIME.fade, rise: 12 },
   /** 按下去：縮小到 scale，放開彈回；路線列的箭頭前移 nudge */
   press: { scale: 0.95, down: TIME.tap, up: TIME.fade, nudge: 4 },
+  /** 切換語言：舊的字原地淡出（leave），換字，新的字淡入（fade）；位置變了的東西同時移過去 */
+  lang: { dur: TIME.move, leave: TIME.move - TIME.fade, fade: TIME.fade },
   /** 展開更早的班次：下方讓出位置，讓到哪一列，那一列才淡入 */
   fold: { dur: TIME.move, fade: TIME.fade },
   /** 切換平日、假日 */
@@ -251,9 +253,15 @@ const under = () => {
 
 /** 卡片下緣的圓角高度（要小於最後一站的字到卡片下緣的距離，不蓋到字）、陰影往外的範圍、左右多蓋的寬度 */
 const EDGE = { cap: 27, shadow: 30, side: 20 };
-let edge: { el: HTMLElement; cap: HTMLElement } | null = null;
+const edges = new WeakMap<HTMLElement, { el: HTMLElement; cap: HTMLElement }>();
 /** 卡片下緣目前看起來在哪裡（播到一半時以正在移動的下緣為準） */
-const bottomOf = (card: HTMLElement) => (edge?.el.isConnected ? edge.cap : card).getBoundingClientRect().bottom;
+const bottomOf = (card: HTMLElement) => (edges.get(card)?.cap ?? card).getBoundingClientRect().bottom;
+/** 收掉還在走的下緣 */
+function dropEdge(card: HTMLElement) {
+  edges.get(card)?.el.remove();
+  edges.delete(card);
+  card.style.position = "";
+}
 /**
  * 站數不同時，卡片的下緣從舊位置移到新位置，和其他東西同一個節奏；不逐格改高度。
  * 做法：放一條不透明的「下緣」（頁面底色＋卡片的下半截），用 transform 移到定位，播完拿掉。
@@ -277,16 +285,14 @@ function moveEdge(card: HTMLElement, from: number, dur: number) {
   lower.className = "numo-card";
   lower.style.cssText = `position:absolute;left:${side}px;right:${side}px;bottom:${tail}px;height:${body + 100}px`;
   el.append(lower);
+  dropEdge(card);
   card.style.position = "relative";
   if (grow) card.append(el);
   else card.prepend(el);
   const mine = { el, cap: lower };
-  edge = mine;
+  edges.set(card, mine);
   const done = () => {
-    el.remove();
-    if (edge !== mine) return;
-    edge = null;
-    card.style.position = "";
+    if (edges.get(card) === mine) dropEdge(card);
   };
   const a = el.animate({ transform: [`translateY(${by}px)`, "none"] }, { duration: dur, easing: GLIDE });
   a.onfinish = a.oncancel = done;
@@ -296,9 +302,7 @@ function resize(change: () => void, dur: number) {
   const old = chart();
   const from = old && bottomOf(old);
   relate(change, under, dur);
-  edge?.el.remove();
-  if (old) old.style.position = "";
-  edge = null;
+  if (old) dropEdge(old);
   const card = chart();
   if (card && from !== undefined) moveEdge(card, from, dur);
   return { card, from: from ?? 0 };
@@ -452,6 +456,88 @@ export function switchDir(change: () => void, forward: boolean) {
 export function settleDir(change: () => void) {
   if (prefersReducedMotion()) return flushSync(change);
   resize(change, MOTION.settle.dur);
+}
+
+// ── 換語言 ──
+
+/** 正在換成另一種語言：數字本身沒變，不滾 */
+let translating = false;
+/** 會變的字換上時從下面滾上來（倒數的數字、語言按鈕） */
+export function rollIn(el: Element) {
+  if (translating || prefersReducedMotion()) return;
+  el.animate({ opacity: [0, 1], transform: ["translateY(0.5em)", "none"] }, { duration: TIME.fade, easing: "ease-out" });
+}
+
+/** 整塊一起換的：字的長短會帶著旁邊的圖示、時刻移動，分開換會跳一下 */
+const WHOLE = '[data-lang], dl, [data-swap="name"]';
+/** 畫面上會跟著語言換的字，各取最外層的那一個元素。沒有字母、中文的（時刻、路線號碼）不動 */
+function words(): Set<HTMLElement> {
+  const found = new Set<HTMLElement>();
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    let el = walk.currentNode.parentElement!;
+    if (!/[A-Za-z\u4e00-\u9fff]/.test(walk.currentNode.nodeValue!) || el.closest(".sr-only, [data-lang-face]")) continue;
+    // 句子裡的一小段（不拆行的詞、單位）跟著整句
+    while (getComputedStyle(el).display === "inline" && el.parentElement) el = el.parentElement;
+    el = el.closest<HTMLElement>(WHOLE) ?? el;
+    if (!found.has(el) && shown(el) && onScreen(el.getBoundingClientRect())) found.add(el);
+  }
+  for (const el of found) for (let p = el.parentElement; p; p = p.parentElement) if (found.has(p)) found.delete(el);
+  return found;
+}
+
+/** 字正在淡出、還沒換 */
+let leavingLang: { el: HTMLElement; a: Animation }[] = [];
+
+/**
+ * 換語言。畫面還是同一個，所以只有字換：舊的淡出，換字，新的淡入；路線、站點、車、按鈕、卡片都留在原地。
+ * 字變長變短而移動的卡片、路線軸用移的，卡片下緣一起走。
+ * change 是 null：換到一半又按回來，字從目前的樣子淡回來
+ */
+export function switchLang(change: (() => void) | null) {
+  const { dur, leave, fade } = MOTION.lang;
+  const was = leavingLang.map(({ el, a }) => ({ el, o: getComputedStyle(el).opacity, a }));
+  leavingLang = [];
+  if (!change || prefersReducedMotion()) {
+    was.forEach(({ a }) => a.cancel());
+    if (change) return flushSync(change);
+    for (const { el, o } of was) el.animate([{ opacity: o, offset: 0 }], { duration: fade, easing: "ease-out" });
+    return;
+  }
+  turn?.end();
+  const out = [...words()].map((el) => ({ el, a: el.animate({ opacity: [getComputedStyle(el).opacity, "0"] }, { duration: leave, easing: "ease-in", fill: "forwards" }) }));
+  was.forEach(({ a }) => a.cancel());
+  leavingLang = out;
+
+  const swap = () => {
+    leavingLang = [];
+    const blocks = () => all("main .numo-card, footer, [data-guide-art]");
+    const lanes = () => all("[data-lane]");
+    const tops = new Map(blocks().map((el) => [el, el.getBoundingClientRect()]));
+    const lefts = new Map(lanes().map((el) => [el, el.getBoundingClientRect().left]));
+    [...blocks(), ...lanes()].forEach(stop);
+    translating = true;
+    flushSync(change);
+    translating = false;
+    // 狀態膠囊自己也會做一次換字，這裡統一由下面的淡入帶
+    for (const a of document.getAnimations()) if (a instanceof CSSAnimation && a.animationName.startsWith("swap-")) a.finish();
+    // 先全部量完再開始動，只重排一次
+    const now = blocks().map((el) => ({ el, r: el.getBoundingClientRect(), b: tops.get(el) }));
+    const side = lanes().map((el) => ({ el, x: (lefts.get(el) ?? 0) - el.getBoundingClientRect().left, known: lefts.has(el) }));
+    const come = new Set([...out.map(({ el }) => el).filter((el) => el.isConnected), ...words()]);
+    out.forEach(({ a }) => a.cancel());
+    for (const el of come) appear(el, fade);
+    const shifted = now.some(({ r, b }) => b && (Math.abs(b.top - r.top) > 0.5 || Math.abs(b.height - r.height) > 0.5));
+    for (const { el, r, b } of now) {
+      if (!shifted || !b || !(onScreen(b) || onScreen(r))) continue;
+      if (Math.abs(b.height - r.height) > 0.5 && el.matches(".numo-card")) moveEdge(el, r.bottom + b.height - r.height, dur - leave);
+      // 沒移動的也給一個原地的位移：每一塊各自成一層，上一張卡片的下緣才不會蓋到下一張
+      move(el, `translateY(${b.top - r.top}px)`, dur - leave);
+    }
+    for (const { el, x, known } of side) if (known && Math.abs(x) > 0.5) move(el, `translateX(${x}px)`, dur - leave);
+  };
+  if (out.length) out[0].a.onfinish = swap;
+  else swap();
 }
 
 // ── 打開網站的進場 ──

@@ -2,15 +2,15 @@
 // 每一位的 key 帶內容（從右邊數，10 → 9 時個位對個位），換了字才會重新掛上，掛上時滾一次；
 // 不量版面、不留舊字，沒變就什麼都不做。
 import { Fragment, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
-import { FADE, prefersReducedMotion } from "./motion";
+import { rollIn } from "./transitions";
 
 function Digit({ ch, liveRef }: { ch: string; liveRef: RefObject<boolean> }) {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     // 第一次出現、或在藏起來的頁面裡，都不滾
-    if (!el || !liveRef.current || el.closest("[hidden]") || prefersReducedMotion()) return;
-    el.animate({ opacity: [0, 1], transform: ["translateY(0.5em)", "none"] }, { duration: FADE, easing: "ease-out" });
+    if (!el || !liveRef.current || el.closest("[hidden]")) return;
+    rollIn(el);
   }, [liveRef]);
   return (
     <span ref={ref} className="inline-block">

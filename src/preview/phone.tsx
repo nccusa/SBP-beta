@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import "@/styles.css";
 import "./phone.css";
 import App from "@/App";
+import { getLang, setLang } from "@/i18n";
 import { followTheme } from "@/theme";
 import { SCENES, type Setup, type Stage } from "./scenes";
 
@@ -46,6 +47,7 @@ function find(sel: string) {
 async function mount(s: Setup, check: () => void) {
   root?.unmount();
   held?.up();
+  if (getLang() !== "zh") setLang("zh");
   resetWorld(s.guide ? { hash: "info" } : s);
   const n = servedCount();
   root = createRoot(host);

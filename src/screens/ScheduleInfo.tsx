@@ -90,14 +90,17 @@ export function ScheduleInfo({ view, day, seasons, onView, now, focus, onGuide, 
         </div>
         {/* 行駛日說明也放在卡片裡：這一頁除了頁面標題，不放卡片外的文字 */}
         <Card as="p" pad="sm" data-day="" className="text-sm leading-[1.5] text-text-secondary">
-          <span className="block font-bold text-text-primary">{kind === "weekend" ? tr("假日行駛日", "Weekend & holiday service") : tr("平日行駛日", "Weekday service")}</span>
-          {dataText(days[kind])}
-          {note[kind] && (
-            <>
-              {tr("。", ". ")}
-              <Phr text={dataText(note[kind])} />
-            </>
-          )}
+          {/* 內容自己一層：換語言時字淡出淡入，卡片留著 */}
+          <span className="block">
+            <span className="block font-bold text-text-primary">{kind === "weekend" ? tr("假日行駛日", "Weekend & holiday service") : tr("平日行駛日", "Weekday service")}</span>
+            {dataText(days[kind])}
+            {note[kind] && (
+              <>
+                {tr("。", ". ")}
+                <Phr text={dataText(note[kind])} />
+              </>
+            )}
+          </span>
         </Card>
         {/* 寬螢幕兩欄：左欄是前面幾條路線，右欄是最後一條路線接著規定、定位、來源；手機由上往下同一個順序。
             不用 CSS columns：它要反覆試排才能平均兩欄，這一頁會卡 1 秒以上 */}

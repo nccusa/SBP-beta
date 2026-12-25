@@ -1,13 +1,20 @@
 // 中英雙語。介面文字在使用的地方用 tr("中文", "English") 並排寫，兩種語言一起改、不會漏；
 // data.ts 的班表文字與站名以中文為準（站名同時是資料的 key），英文集中在這裡，顯示時才換。
 //
-// 語言的順序：網址 ?lang=en／zh → 上次的選擇 → 瀏覽器語言（中文以外都給英文）。
+// 語言的順序：網址 ?lang=en／zh → 這次打開時切換的 → 記住的 → 瀏覽器語言（中文以外都給英文）。
+// 切換一次只影響這次（重新整理也算這次）；連續兩次打開都切到同一種，才記住，下次直接用它打開。
+// 從 ?lang= 連結進來不是使用者自己切的，只影響這次。
 // 只有正式頁（main.tsx）會呼叫 initLang；後台、測試頁一律中文。
 import { useSyncExternalStore } from "react";
 import { readStore, writeStore } from "./lib/storage";
 
 export type Lang = "zh" | "en";
+/** localStorage：記住的語言；sessionStorage：這次打開正在用的 */
 const KEY = "sbp.lang";
+/** localStorage：上次打開時切過去、還沒記住的語言 */
+const TRIED = "sbp.langTried";
+/** sessionStorage：這次打開之前的狀態，重新整理不會被算成下一次 */
+const START = "sbp.langStart";
 
 let lang: Lang = "zh";
 const subs = new Set<() => void>();
@@ -18,9 +25,20 @@ export const tr = (zh: string, en: string) => (lang === "en" ? en : zh);
 export const listSep = () => tr("、", ", ");
 export const comma = () => tr("，", ", ");
 
-export function pickLang(param: string | null, saved: string | null, preferred: string): Lang {
-  for (const v of [param, saved]) if (v === "zh" || v === "en") return v;
-  return /^zh\b/i.test(preferred) ? "zh" : "en";
+const isLang = (v: string | null): v is Lang => v === "zh" || v === "en";
+
+/** chosen 由前到後，第一個有效的就用；都沒有才看瀏覽器語言 */
+export function pickLang(chosen: (string | null)[], preferred: string): Lang {
+  return chosen.find(isLang) ?? (/^zh\b/i.test(preferred) ? "zh" : "en");
+}
+
+/**
+ * 切到 next 之後要記什麼。只看這次打開之前的狀態（home：原本會用哪一種打開；tried：上次切過去的），
+ * 所以同一次打開裡來回切幾次都只算最後的結果；切回原本那一種就重新算。
+ */
+export function remember(home: Lang, tried: string | null, next: Lang): { saved: Lang; tried: Lang | "" } {
+  if (next === home) return { saved: home, tried: "" };
+  return tried === next ? { saved: next, tried: "" } : { saved: home, tried: next };
 }
 
 function apply() {
@@ -30,17 +48,27 @@ function apply() {
   document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute("content", tr("校車在哪裡", "NCCU Bus"));
 }
 
+/** 這次打開之前的狀態（remember 的 home、tried） */
+let start: { home: Lang; tried: string | null } = { home: "zh", tried: null };
+
 export function initLang() {
   const param = new URLSearchParams(location.search).get("lang");
-  lang = pickLang(param, readStore("localStorage", KEY), navigator.language);
-  // 從 ?lang= 進來也記住，之後不帶參數打開仍是同一種
-  if (param === lang) writeStore("localStorage", KEY, lang);
+  const [home, tried] = readStore("sessionStorage", START)?.split(",") ?? [];
+  start = isLang(home ?? null)
+    ? { home: home as Lang, tried: tried || null }
+    : { home: pickLang([readStore("localStorage", KEY)], navigator.language), tried: readStore("localStorage", TRIED) };
+  writeStore("sessionStorage", START, `${start.home},${start.tried ?? ""}`);
+  lang = pickLang([param, readStore("sessionStorage", KEY), start.home], navigator.language);
+  if (param === lang) writeStore("sessionStorage", KEY, lang);
   apply();
 }
 
 export function setLang(next: Lang) {
   lang = next;
-  writeStore("localStorage", KEY, next);
+  writeStore("sessionStorage", KEY, next);
+  const r = remember(start.home, start.tried, next);
+  writeStore("localStorage", KEY, r.saved);
+  writeStore("localStorage", TRIED, r.tried);
   // 網址上的 ?lang= 已經過時，拿掉；不然重新整理又換回去
   const u = new URL(location.href);
   if (u.searchParams.has("lang")) {

@@ -27,7 +27,8 @@ export function Button({ onClick, children, tone = "secondary", size = "md", ico
   return (
     <button type="button" onClick={onClick} className={cn(LOOK[size][tone], BASE)}>
       {icon}
-      {children}
+      {/* 字自己一個元素：換語言時只有字淡出淡入，按鈕留在原地 */}
+      <span>{children}</span>
     </button>
   );
 }
