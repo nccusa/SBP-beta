@@ -9,8 +9,8 @@ import { trackPage } from "./analytics";
 import { useLang } from "./i18n";
 import { dayParam, fmt } from "./logic";
 import { ROUTE_NOS } from "./components/bus/model";
-import { stopMomentum, watchScroll } from "./momentum";
-import { PRESSABLE, finishPush, navigate, pressDown, pressUp } from "./components/bus/transitions";
+import { holdScroll, watchScroll } from "./momentum";
+import { PRESSABLE, finishPush, isPushing, navigate, pressDown, pressUp } from "./components/bus/transitions";
 import { SideRail, type RailPage } from "./components/bus/SideRail";
 import { NO_VEHICLES } from "./components/bus/vehicles";
 import { TestPanel } from "./TestPanel";
@@ -60,15 +60,11 @@ function useHash() {
     shown.current = to;
     finishPush();
     if (from === "") homeYRef.current = scrollY;
-    // 回首頁時舊的那一頁還在往外推，先只擋慣性，換過去之後才固定在首頁原本的位置
-    // #ride 會自己捲到乘車規定，不固定位置
-    stopMomentum(to === "" || to === "ride" ? undefined : 0);
-    const change = () => {
-      flushSync(() => setHash(to));
-      if (to === "") stopMomentum(homeYRef.current);
-    };
-    if (swiped.current) change();
-    else navigate(from, to, change, { homeY: homeYRef.current, wide: matchMedia(WIDE).matches });
+    const change = () => flushSync(() => setHash(to));
+    if (swiped.current) {
+      change();
+      if (to !== "ride") holdScroll(to === "" ? homeYRef.current : 0);
+    } else navigate(from, to, change, { homeY: homeYRef.current, wide: matchMedia(WIDE).matches });
     swiped.current = false;
   }, []);
   useEffect(() => {
@@ -125,7 +121,7 @@ export default function App() {
   // 換畫面時回到頂端；回首頁則回到離開時的位置
   const screenKey = `${page}|${guide}`;
   useLayoutEffect(() => {
-    scrollTo(0, page === "home" && !guide ? homeYRef.current : 0);
+    if (!isPushing()) scrollTo(0, page === "home" && !guide ? homeYRef.current : 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screenKey]);
   useEffect(() => trackPage(guide ? "guide" : page), [guide, page]);
@@ -208,21 +204,25 @@ export default function App() {
   //   平板直放、摺疊手機展開直放（640～1023）：仍是單欄；首頁放寬到 720px，讓三張路線摘要能橫排
   //   寬螢幕（≥ 1024，或摺疊手機展開橫放）：左邊收合側邊欄，右邊各頁改寬版（首頁最寬 1200、路線頁 1100、班表與規定 1100）；介紹頁維持 560px 置中，畫面很矮時左右並排、放寬到 960px
   // 左右與上下都留 safe area（瀏海、圓角、橫放時的側邊）
-  const width = guide
-    ? "max-w-[560px] split:max-w-[960px]"
-    : page === "home"
-      ? "max-w-[560px] sm:max-w-[720px] lg:max-w-[1200px]"
-      : "max-w-[560px] lg:max-w-[1100px]";
+  // 首頁和其他頁各自有寬度與留白，都是整個畫面寬：換頁時才能整頁推進、推出（transitions.ts 的 navigate）
+  const box = (width: string) =>
+    `min-h-dvh w-full ${width} pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] ${wide && !guide ? "lg:px-4" : "mx-auto pl-[env(safe-area-inset-left)]"}`;
   const column = (
     // 寬螢幕的內容貼齊左側側邊欄（不整塊置中，大螢幕上才不會和側邊欄隔一大段）
-    <div className={`min-h-dvh w-full ${width} pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] ${wide && !guide ? "lg:px-4" : "mx-auto pl-[env(safe-area-inset-left)]"}`}>
+    <>
       {homeSeen.current && (
         <div data-home hidden={!atHome}>
-          <StationsOverview computed={computed} day={day} now={now} vehicles={vehicles} liveStatus={live.status} testSlot={atHome && testSlot} justAllowed={justAllowed} />
+          <div className={box("max-w-[560px] sm:max-w-[720px] lg:max-w-[1200px]")}>
+            <StationsOverview computed={computed} day={day} now={now} vehicles={vehicles} liveStatus={live.status} testSlot={atHome && testSlot} justAllowed={justAllowed} />
+          </div>
         </div>
       )}
-      {screen}
-    </div>
+      {screen && (
+        <div data-page>
+          <div className={box(guide ? "max-w-[560px] split:max-w-[960px]" : "max-w-[560px] lg:max-w-[1100px]")}>{screen}</div>
+        </div>
+      )}
+    </>
   );
   return (
     <div className="min-h-dvh select-none">
