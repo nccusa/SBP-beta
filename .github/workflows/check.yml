@@ -18,3 +18,15 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+  # 動畫逐格檢查（src/check）：每個操作、互相打斷、亂按。用執行環境內建的 Chrome
+  motion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run motion

@@ -50,7 +50,7 @@ export function FoldSummary({ onClick, className = "", children }: { onClick: (e
       className={`flex w-fit cursor-pointer list-none items-center gap-1 rounded-lg py-2 text-xs font-medium text-text-secondary [&::-webkit-details-marker]:hidden ${className} ${FOCUS}`}
     >
       <span>{children}</span>
-      <ChevronDown aria-hidden="true" className="size-4 shrink-0 transition-transform duration-(--move) ease-(--glide) group-open:rotate-180 motion-reduce:transition-none" />
+      <ChevronDown aria-hidden="true" className="size-4 shrink-0 transition-transform duration-(--move) ease-(--glide) group-[[open]:not([data-shut])]:rotate-180 motion-reduce:transition-none" />
     </summary>
   );
 }

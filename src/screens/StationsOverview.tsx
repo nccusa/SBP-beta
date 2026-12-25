@@ -6,6 +6,7 @@ import { BusNavigationHeader } from "@/components/bus/BusNavigationHeader";
 import { NO_VEHICLES, busyDirs, type Vehicles } from "@/components/bus/vehicles";
 import { StationRouteMatrix } from "@/components/bus/StationRouteMatrix";
 import { BusRouteList, SectionTitle, type BusRouteListItem } from "@/components/bus/BusRouteList";
+import { Fade } from "@/components/bus/Fade";
 import { LangButton } from "@/components/bus/LangButton";
 import { LiveNotice } from "@/components/bus/LiveNotice";
 import { Footer } from "@/components/bus/Footer";
@@ -136,7 +137,7 @@ export function StationsOverview({ computed, day, now, vehicles, liveStatus, tes
         <TagRow>
           <Tag tone={st?.tone ?? "default"}>{st ? st.long : none}</Tag>
           {queue && <Tag>{queueText(queue)}</Tag>}
-          {live > 0 && <Tag tone="frequency">{tr(`${live} 台行駛中`, `${live} running`)}</Tag>}
+          <Fade>{live > 0 && <Tag tone="frequency">{tr(`${live} 台行駛中`, `${live} running`)}</Tag>}</Fade>
         </TagRow>
       ),
     };

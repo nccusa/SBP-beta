@@ -1,4 +1,4 @@
-// 幾張頁面（三條路線、或去程／返程）用上方切換器換頁。沒有左右滑動、沒有換頁動畫：按下去就直接換成那一頁。
+// 幾張頁面（三條路線、或去程／返程）用上方切換器換頁。這裡只負責換；去程、返程的過渡由 switchDir（transitions.ts）帶。
 // 每一頁一直都在（沒選中的用 hidden 藏起來），所以換頁不會重建、車的動畫狀態不會重來。
 import type { ReactNode } from "react";
 import { SegmentedControl } from "@/components/ui";

@@ -1,7 +1,7 @@
 // 第一次打開時的介紹：三張卡，最後一張說明為什麼用定位，按「允許定位」才會跳出瀏覽器的權限詢問。
 // 看過後記在這台裝置（localStorage）；班表與規定頁的「定位與隱私」可以再打開。
 import { LocateFixed } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import logo from "@/assets/logo-buswhere.svg";
 import { Button, Well } from "@/components/ui";
 import { LangButton } from "@/components/bus/LangButton";
@@ -74,6 +74,12 @@ export function Onboarding({ onDone }: Props) {
     },
   ];
   const last = step === cards.length - 1;
+  // 舊的那一張退場時又按了一次：直接換成再下一張
+  const goal = useRef(step);
+  const go = (n: number) => {
+    goal.current = Math.min(n, cards.length - 1);
+    guideStep(() => setStep(goal.current), goal.current === cards.length - 1);
+  };
   const card = cards[step];
 
   return (
@@ -88,9 +94,9 @@ export function Onboarding({ onDone }: Props) {
       <div className="flex h-10 shrink-0 items-center justify-between split:col-span-2">
         <LangButton />
         {!last && (
-          <Button onClick={() => guideStep(() => setStep(cards.length - 1))}>
-            {tr("略過", "Skip")}
-          </Button>
+          <div data-guide-end>
+            <Button onClick={() => go(cards.length - 1)}>{tr("略過", "Skip")}</Button>
+          </div>
         )}
       </div>
 
@@ -113,7 +119,7 @@ export function Onboarding({ onDone }: Props) {
           ))}
         </ol>
         {last ? (
-          <div className="grid gap-3 split:grid-cols-2">
+          <div data-guide-end className="grid gap-3 split:grid-cols-2">
             <Button size="cta" tone="primary" icon={<LocateFixed className="size-5" aria-hidden="true" />} onClick={() => onDone("on")}>
               {tr("允許定位", "Allow location")}
             </Button>
@@ -122,9 +128,11 @@ export function Onboarding({ onDone }: Props) {
             </Button>
           </div>
         ) : (
-          <Button size="cta" tone="primary" onClick={() => guideStep(() => setStep(step + 1))}>
-            {tr("下一步", "Next")}
-          </Button>
+          <div data-guide-end className="grid">
+            <Button size="cta" tone="primary" onClick={() => go(goal.current + 1)}>
+              {tr("下一步", "Next")}
+            </Button>
+          </div>
         )}
       </div>
     </main>
