@@ -197,8 +197,8 @@ export const SCENES: Scene[] = [
     },
   },
   {
-    id: "open-route", group: "操作", name: "進入路線頁、返回", when: "按首頁的路線，再按返回",
-    spec: [["標題移到頁首", ms(MOTION.nav.dur)], ["內容淡入", `等 ${ms(MOTION.nav.wait)}・${ms(MOTION.nav.fade)}`], ["返回時那一列回彈", ms(MOTION.press.up)]],
+    id: "open-route", group: "操作", name: "進入路線頁、返回", when: "按首頁的路線，再按返回；班表與規定也一樣",
+    spec: [["新的一頁推進來", ms(MOTION.nav.dur)], ["首頁往左讓", `${MOTION.nav.away * 100}%`], ["返回時推出去", ms(MOTION.nav.dur)]],
     setup: { buses: [at("百年樓")], scroll: row("3") },
     async play(s) {
       s.say("進入政大三路");

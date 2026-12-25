@@ -3,6 +3,7 @@
 // 元素之間的關係決定怎麼動：
 //   前後都在的     從舊位置移到新位置（只用 transform），不淡出淡入
 //   只在新畫面的   淡入
+//   整頁換掉       整頁推進、推出（navigate）
 //   只在舊畫面的   直接離開；不複製殘影，也不會有兩份畫面疊在一起
 //
 // 效能規則
@@ -12,15 +13,15 @@
 //   系統開了「減少動態效果」：全部直接切換。
 import { flushSync } from "react-dom";
 import { prefersReducedMotion } from "./motion";
-import { GLIDE, GLIDE_POINTS, SPRING, SWIFT, TIME } from "./time";
+import { GLIDE, GLIDE_POINTS, SPRING, TIME } from "./time";
 
 /** 一進一出的動作裡，淡出、淡入各佔全長的比例 */
 const PART = Math.min(0.6, TIME.fade / TIME.move);
 
 /** 時間一律來自 TIME（time.ts）；距離是 px */
 export const MOTION = {
-  /** 進路線頁：標題從列表移到頁首，一離開原位（wait）新頁內容就淡入、上移 rise。返回：首頁原樣出現，剛才那一列從 scale 放開 */
-  nav: { dur: TIME.move, wait: TIME.tap, fade: TIME.fade, rise: 12, scale: 0.97 },
+  /** 換頁：新的一頁從右邊推進來（shade 是左緣影子的寬度），首頁往左讓畫面寬的 away；返回反過來。寬螢幕改用淡入 fade、上移 rise */
+  nav: { dur: TIME.move, away: 0.3, shade: 24, fade: TIME.fade, rise: 12 },
   /** 按下去：縮小到 scale，放開彈回；路線列的箭頭前移 nudge */
   press: { scale: 0.95, down: TIME.tap, up: TIME.fade, nudge: 4 },
   /** 展開更早的班次：下方讓出位置，讓到哪一列，那一列才淡入 */
@@ -84,42 +85,90 @@ function relate(change: () => void, list: () => HTMLElement[], dur: number, key:
   }
 }
 
-// ── 進出路線頁 ──
+// ── 換頁 ──
 
-/** 最後按下的元素 */
-let pressed: HTMLElement | null = null;
-const rowTitle = (hash: string) => all(`ul.numo-card a[href="#${hash}"] span.text-xl`)[0];
-/** 文字本身的外框（標題元素會撐滿整列） */
-function textBox(el: HTMLElement) {
-  const r = document.createRange();
-  r.selectNodeContents(el);
-  return r.getBoundingClientRect();
+/** 還沒走完的推進或推出。end 立刻收尾，並回傳那一頁當時離左緣多遠 */
+let push: { end: () => number } | null = null;
+/** 上一次被打斷時那一頁停在哪裡；下一次換頁從這裡接手 */
+let left: number | undefined;
+/** 離開首頁時它的左緣與寬度：平板上首頁比其他頁寬，返回時要照原本的寬度墊在下面 */
+let homeBox = { vw: 0, left: 0, width: 0 };
+
+/** 換頁之前先呼叫：上一次還沒走完就收尾，捲動位置與畫面才是對的 */
+export function finishPush() {
+  left = push?.end();
 }
 
-export function navigate(from: string, to: string, change: () => void) {
+/**
+ * 換頁（hash 空字串是首頁）。
+ *   首頁 → 其他頁：新的一頁從右邊推進來，首頁往左讓 away；首頁一直都在（App 只是把它藏起來），不用複製畫面
+ *   返回首頁：反過來推出去，走完才真的換頁
+ *   寬螢幕換頁靠側邊欄，沒有左右的前後關係：內容淡入、上移 rise
+ * homeY：首頁捲到哪裡
+ */
+export function navigate(from: string, to: string, change: () => void, { homeY, wide }: { homeY: number; wide: boolean }) {
+  const start = left;
+  left = undefined;
   if (prefersReducedMotion()) return flushSync(change);
-  if (to === "") {
-    // 返回：首頁一直都在，不必再演一次；只讓剛才進去的那一列回彈，看得出自己從哪裡回來
+  const { dur, away, shade, fade, rise } = MOTION.nav;
+  const home = document.querySelector<HTMLElement>("[data-home]");
+  if (wide || !home || (from !== "" && to !== "")) {
     flushSync(change);
-    const row = rowTitle(from)?.closest<HTMLElement>("a");
-    if (row && onScreen(row.getBoundingClientRect())) move(row, `scale(${MOTION.nav.scale})`, MOTION.press.up, SPRING);
-    return;
+    const main = all("main")[0];
+    if (!main || to === "") return;
+    appear(main, fade);
+    return move(main, `translateY(${rise}px)`, dur);
   }
-  // 按的就是那一列時，標題才移過去；從圓牌、側邊欄進來沒有對應的標題
-  const row = rowTitle(to);
-  const a = row && pressed?.contains(row) ? textBox(row) : undefined;
-  flushSync(change);
-  const main = all("main")[0];
-  const title = all("header h1")[0];
-  const b = a && title && textBox(title);
-  if (main) {
-    const { dur, wait, fade, rise } = MOTION.nav;
-    appear(main, fade, { delay: b ? wait : 0 });
-    move(main, `translateY(${rise}px)`, dur);
+
+  const column = home.parentElement!;
+  const opening = to !== "";
+  const box = column.getBoundingClientRect();
+  const pad = getComputedStyle(column);
+  // 首頁在畫面上的位置：固定在它捲到的地方，墊在下面
+  const [padTop, padLeft, padRight] = [pad.paddingTop, pad.paddingLeft, pad.paddingRight].map(parseFloat);
+  const vw = document.documentElement.clientWidth;
+  if (opening || homeBox.vw !== vw) homeBox = { vw, left: box.left + padLeft, width: box.width - padLeft - padRight };
+  const top = box.top + scrollY + padTop - homeY;
+  if (opening) flushSync(change);
+  home.style.cssText = `display:block!important;position:fixed;z-index:0;top:${top}px;left:${homeBox.left}px;width:${homeBox.width}px`;
+  home.inert = true;
+  // 那一頁的底色與左緣的影子，和它的內容一起動
+  const sheet = document.createElement("div");
+  sheet.setAttribute("aria-hidden", "true");
+  sheet.style.cssText = `position:fixed;inset:0;z-index:1;background:var(--background);box-shadow:0 0 ${shade}px #00000026`;
+  const parts = ([...column.children] as HTMLElement[]).filter((el) => el !== home);
+  home.after(sheet);
+  for (const el of parts) {
+    el.style.position = "relative";
+    el.style.zIndex = "2";
+    el.inert = !opening; // 正在離開的那一頁不能再按，免得連按兩次返回就離開網站
   }
-  if (!a || !b) return;
-  title.style.cssText += ";position:relative;z-index:10;transform-origin:0 0";
-  move(title, `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.height / b.height})`, MOTION.nav.dur, SWIFT);
+
+  const out = vw + shade; // 多退一點，影子一開始不露出來
+  const x0 = start ?? (opening ? out : 0);
+  const x1 = opening ? 0 : out;
+  const slide = (el: Element, a: number, b: number) => el.animate({ transform: [`translateX(${a}px)`, `translateX(${b}px)`] }, { duration: dur, easing: GLIDE, fill: "forwards" });
+  const under = (x: number) => -away * (out - x);
+  const plays = [sheet, ...parts].map((el) => slide(el, x0, x1));
+  plays.push(slide(home, under(x0), under(x1)));
+  const mine = {
+    end() {
+      const x = new DOMMatrix(getComputedStyle(sheet).transform).e;
+      push = null;
+      home.style.cssText = "";
+      home.inert = false;
+      if (!opening) flushSync(change);
+      for (const el of parts) {
+        el.style.position = el.style.zIndex = "";
+        el.inert = false;
+      }
+      plays.forEach((a) => a.cancel());
+      sheet.remove();
+      return x;
+    },
+  };
+  push = mine;
+  plays[0].onfinish = () => push === mine && mine.end();
 }
 
 // ── 平日、假日 ──
@@ -154,7 +203,6 @@ export function switchDay(change: () => void) {
 export const PRESSABLE = 'a[href],button,[role="radio"],summary';
 const held = new Map<HTMLElement, Animation>();
 export function pressDown(el: HTMLElement) {
-  pressed = el;
   if (prefersReducedMotion() || held.has(el)) return;
   // 整列寬的元素縮放幅度減半，不然兩端會移動太多
   const s = el.offsetWidth > 200 ? (1 + MOTION.press.scale) / 2 : MOTION.press.scale;
