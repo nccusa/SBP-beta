@@ -10,7 +10,7 @@ import { useLang } from "./i18n";
 import { dayParam, fmt } from "./logic";
 import { ROUTE_NOS } from "./components/bus/model";
 import { stopMomentum, watchScroll } from "./momentum";
-import { PRESSABLE, navigate, pressDown, pressUp } from "./components/bus/transitions";
+import { PRESSABLE, finishPush, navigate, pressDown, pressUp } from "./components/bus/transitions";
 import { SideRail, type RailPage } from "./components/bus/SideRail";
 import { NO_VEHICLES } from "./components/bus/vehicles";
 import { TestPanel } from "./TestPanel";
@@ -58,12 +58,17 @@ function useHash() {
     if (to === from) return;
     moved.current = true;
     shown.current = to;
+    finishPush();
     if (from === "") homeYRef.current = scrollY;
+    // 回首頁時舊的那一頁還在往外推，先只擋慣性，換過去之後才固定在首頁原本的位置
     // #ride 會自己捲到乘車規定，不固定位置
-    stopMomentum(to === "" ? homeYRef.current : to === "ride" ? undefined : 0);
-    const change = () => flushSync(() => setHash(to));
+    stopMomentum(to === "" || to === "ride" ? undefined : 0);
+    const change = () => {
+      flushSync(() => setHash(to));
+      if (to === "") stopMomentum(homeYRef.current);
+    };
     if (swiped.current) change();
-    else navigate(from, to, change);
+    else navigate(from, to, change, { homeY: homeYRef.current, wide: matchMedia(WIDE).matches });
     swiped.current = false;
   }, []);
   useEffect(() => {
@@ -212,7 +217,7 @@ export default function App() {
     // 寬螢幕的內容貼齊左側側邊欄（不整塊置中，大螢幕上才不會和側邊欄隔一大段）
     <div className={`min-h-dvh w-full ${width} pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] ${wide && !guide ? "lg:px-4" : "mx-auto pl-[env(safe-area-inset-left)]"}`}>
       {homeSeen.current && (
-        <div hidden={!atHome}>
+        <div data-home hidden={!atHome}>
           <StationsOverview computed={computed} day={day} now={now} vehicles={vehicles} liveStatus={live.status} testSlot={atHome && testSlot} justAllowed={justAllowed} />
         </div>
       )}
