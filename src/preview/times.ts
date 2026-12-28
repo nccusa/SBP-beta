@@ -3,8 +3,8 @@ import { TIME } from "@/components/bus/time";
 
 const own = window.frameElement as HTMLElement | null;
 const picked = (own?.dataset.times ?? "").split(",").map(Number);
-if (picked.length === 3 && picked.every((n) => n > 0)) {
-  [TIME.tap, TIME.fade, TIME.move] = picked;
+if (picked.length === 4 && picked.every((n) => n > 0)) {
+  [TIME.tap, TIME.fade, TIME.move, TIME.page] = picked;
   const s = document.documentElement.style;
   s.setProperty("--fade", `${TIME.fade}ms`);
   s.setProperty("--move", `${TIME.move}ms`);

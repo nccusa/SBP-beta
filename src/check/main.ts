@@ -50,9 +50,15 @@ async function open(name: Start) {
 /** 打開之後過了多久。兩邊都在同一刻比，倒數的數字才會一樣 */
 let opened = 0;
 const LONG = 4600;
+/** 比之前這麼久對一次時：夠數字滾完，又短到中間幾乎不會再跨過一分鐘 */
+const SYNC = 400;
 async function settle() {
   speed(6);
-  await wait(opened + LONG - clock());
+  await wait(opened + LONG - SYNC - clock());
+  // 路線頁的倒數每 5 秒對一次時，從那一頁打開時算起，所以兩邊可能差幾秒，剛好跨過一分鐘就不一樣。
+  // 哪裡會跨過要看站間秒數，那份資料每天自動更新。比之前讓兩邊都對一次時（和切回分頁時一樣）
+  if (location.hash.startsWith("#route")) document.dispatchEvent(new Event("visibilitychange"));
+  await wait(SYNC);
   speed(1);
 }
 

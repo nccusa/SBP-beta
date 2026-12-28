@@ -1,4 +1,4 @@
-// 每一種操作怎麼用全站的三個時間（time.ts）。做法在 stage.ts（換頁）、scene.ts 與 transitions.ts（頁內）。
+// 每一種操作怎麼用全站的四個時間（time.ts）。做法在 stage.ts（換頁）、scene.ts 與 transitions.ts（頁內）。
 import { TIME } from "./time";
 
 /** 一進一出的動作裡，淡出、淡入各佔全長的比例 */
@@ -6,8 +6,8 @@ const PART = Math.min(0.6, TIME.fade / TIME.move);
 
 /** 時間一律來自 TIME（time.ts）；距離是 px */
 export const MOTION = {
-  /** 換頁：新的一頁從右邊推進來（shade 是左緣影子的寬度），首頁往左讓畫面寬的 away；返回反過來。寬螢幕改用淡入 fade、上移 rise */
-  nav: { dur: TIME.move, away: 0.3, shade: 24, fade: TIME.fade, rise: 12 },
+  /** 換頁：新的一頁從右邊推進來（shade 是左緣影子的寬度），原本那一頁往左讓畫面寬的 away；返回反過來。寬螢幕只上移 rise（lift）、淡入 fade，距離短，用一般的時間 */
+  nav: { dur: TIME.page, away: 0.3, shade: 24, lift: TIME.move, fade: TIME.fade, rise: 12 },
   /** 按下去：縮小到 scale，放開彈回；路線列的箭頭前移 nudge */
   press: { scale: 0.95, down: TIME.tap, up: TIME.fade, nudge: 4 },
   /** 切換語言：舊的字原地淡出（leave），換字，新的字淡入（fade）；位置變了的東西同時移過去 */

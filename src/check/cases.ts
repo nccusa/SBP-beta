@@ -73,7 +73,7 @@ const after = (start: Start, a: Tap): Tap[] => {
   return { home: ["route2", "route3", "second", "first", "lang", "leave"], "home-low": ["route3", "info", "leave"], route: ["back", "second", "first", "leave"], "route-low": ["fold", "leave"], "info-route": [], info: ["back", "route1", "second", "first", "lang", "leave"], guide: ["next", "lang"], down: ["online", "route2", "second", "lang"], failing: ["online", "route2", "second", "lang"], locating: ["route2", "lang", "second", "leave", "here"] }[where] as Tap[];
 };
 /** 打斷的時間點：剛開始、換字那一刻前後、快到了、剛結束 */
-export const TIMES = [50, 220, 300, 480];
+export const TIMES = [50, 220, 300, 480, 680];
 
 export function cases(times = TIMES): Case[] {
   const out: Case[] = [];
