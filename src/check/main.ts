@@ -23,6 +23,8 @@ const wait = async (ms: number) => {
 };
 const visible = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].filter((e) => e.getClientRects().length);
 
+/** 字型都到了沒 */
+let warm = false;
 let root: Root | undefined;
 async function open(name: Start) {
   const s: StartState = START[name];
@@ -35,7 +37,12 @@ async function open(name: Start) {
   root = createRoot(document.getElementById("root")!);
   flushSync(() => root!.render(createElement(App)));
   for (let i = 0; i < 200 && servedCount() < n + 2; i++) await nextFrame();
-  await document.fonts.ready; // 第一次打開時字型還沒到，版面高度會再變一次
+  await document.fonts.ready;
+  // 第一次打開要等字型，等多久看電腦快慢，倒數就會落在不同的時刻；字型到了再從頭打開一次
+  if (!warm) {
+    warm = true;
+    return open(name);
+  }
   if (s.guide) visible("button").find((b) => b.textContent === "重新看使用說明")!.click();
   if (!s.early) await wait(650);
   if (s.via) {
@@ -50,9 +57,15 @@ async function open(name: Start) {
 /** 打開之後過了多久。兩邊都在同一刻比，倒數的數字才會一樣 */
 let opened = 0;
 const LONG = 4600;
+/** 比之前這麼久對一次時：夠數字滾完，又短到中間幾乎不會再跨過一分鐘 */
+const SYNC = 400;
 async function settle() {
   speed(6);
-  await wait(opened + LONG - clock());
+  await wait(opened + LONG - SYNC - clock());
+  // 路線頁的倒數每 5 秒對一次時，從那一頁打開時算起，所以兩邊可能差幾秒，剛好跨過一分鐘就不一樣。
+  // 哪裡會跨過要看站間秒數，那份資料每天自動更新。比之前讓兩邊都對一次時（和切回分頁時一樣）
+  if (location.hash.startsWith("#route")) document.dispatchEvent(new Event("visibilitychange"));
+  await wait(SYNC);
   speed(1);
 }
 

@@ -57,7 +57,7 @@ export function navigate({ from, to, back, ys, change, wide, plain, free }: Trip
     const main = all("main")[0];
     if (still || !main || to === "home") return;
     main.animate({ opacity: [0, 1] }, { duration: MOTION.nav.fade, easing: "ease-out" });
-    main.animate({ transform: [`translateY(${MOTION.nav.rise}px)`, "none"] }, { duration: MOTION.nav.dur, easing: GLIDE });
+    main.animate({ transform: [`translateY(${MOTION.nav.rise}px)`, "none"] }, { duration: MOTION.nav.lift, easing: GLIDE });
     return;
   }
 

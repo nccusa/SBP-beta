@@ -9,12 +9,13 @@ type Theme = "light" | "dark";
 type Look = Theme | "both";
 type Size = "pt" | "real" | "fit";
 type Shell = "safari" | "app";
-type Times = [tap: number, fade: number, move: number];
-const BASE: Times = [TIME.tap, TIME.fade, TIME.move];
+type Times = [tap: number, fade: number, move: number, page: number];
+const BASE: Times = [TIME.tap, TIME.fade, TIME.move, TIME.page];
 const KNOBS = [
   ["按下", "按下去的回饋", 40, 200],
   ["變化", "淡入淡出、換色、換字、彈回", 100, 400],
   ["移動", "換位置、公車離站到站", 250, 900],
+  ["換頁", "整頁推進、推出", 250, 1200],
 ] as const;
 
 // iPhone 15：螢幕 393 × 852 pt（1179 × 2556 px、460 ppi），機身 71.6 × 147.6 mm

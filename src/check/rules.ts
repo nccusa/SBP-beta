@@ -15,10 +15,10 @@ export type Item = { name: string; text: string; /** 在那一頁裡的位置 */
 export type Shot = { t: number; width: number; scale: number; doc: number; scrollY: number; items: Map<string, Item> };
 
 /** 一格最多移動多遠：最快的曲線（GLIDE）中段的速度，走完整個螢幕寬 */
-const step = (far: number) => ((FRAME * 2.4) / TIME.move) * far + 4;
+const step = (far: number, dur = TIME.move) => ((FRAME * 2.4) / dur) * far + 4;
 const STEP = step(460);
 /** 整頁最遠：才剛從左邊讓開的位置回來，又要推出右邊 */
-const PAGE_STEP = step((innerWidth + MOTION.nav.shade) * (1 + MOTION.nav.away));
+const PAGE_STEP = step((innerWidth + MOTION.nav.shade) * (1 + MOTION.nav.away), MOTION.nav.dur);
 
 const ids = new WeakMap<Element, number>();
 let n = 0;
