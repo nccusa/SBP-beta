@@ -1,5 +1,6 @@
-name: Deploy to GitHub Pages
+name: 上鎖並發佈到公開庫
 
+# 這個程式庫是私人的。網站放在公開庫 PUBLIC_REPO，那裡只有密碼頁、加密檔、字型和圖示，由它的 GitHub Pages 提供。
 on:
   push:
     branches: [main]
@@ -7,19 +8,18 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
+
+env:
+  PUBLIC_REPO: nccusa/shuttdule-site
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,16 +29,16 @@ jobs:
       - run: npm ci
       # 型別、lint、測試沒過就不部署
       - run: npm run check
-      # 正式站要輸入密碼才能打開（vite-lock.ts）。沒設密碼就停在這裡，不會放上沒上鎖的版本
+      # 沒設密碼就停在這裡，不會放上沒上鎖的版本（vite-lock.ts）
       - name: 建置並上鎖
         env:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
         run: |
           [ -n "$SITE_PASSWORD" ] || { echo "::error::還沒設定 SITE_PASSWORD：Settings → Secrets and variables → Actions → New repository secret"; exit 1; }
           npm run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: 發佈
+        env:
+          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+        run: |
+          [ -n "$PUBLISH_TOKEN" ] || { echo "::error::還沒設定 PUBLISH_TOKEN（見 README「部署」）"; exit 1; }
+          scripts/publish.sh "https://x-access-token:$PUBLISH_TOKEN@github.com/$PUBLIC_REPO.git"

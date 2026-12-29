@@ -42,6 +42,10 @@ export function lock(password = process.env.SITE_PASSWORD): Plugin {
       writeFileSync(index, withCsp(readFileSync(join(root, "lock.html"), "utf8"), html));
       // 分享縮圖會看出網站是什麼，解開後也用不到
       rmSync(join(out, "og-image.png"), { force: true });
+      // manifest 不加密，名稱和描述也會看出來。iPhone 主畫面的名稱來自加密網頁裡的 apple-mobile-web-app-title，不受影響
+      const manifest = join(out, "manifest.webmanifest");
+      const { description: _, ...rest } = JSON.parse(readFileSync(manifest, "utf8"));
+      writeFileSync(manifest, JSON.stringify({ ...rest, name: "Open NCCU", short_name: "Open NCCU" }));
     },
   };
 }
