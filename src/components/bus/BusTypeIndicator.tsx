@@ -3,9 +3,8 @@
 // 膠囊底下永遠是同一個卡片底色，用算好的不透明色畫，看起來和毛玻璃一樣，不必每一格重算背景模糊。
 // 即時資料沒有車種，輪椅車（Wheelchair）先不畫。
 import busIcon from "@/assets/bus/bus-15.svg";
-import busMore from "@/assets/bus/bus.svg"; // 和 Figma Morethan2 的 12.5px 圖示同一個檔
+import busSmall from "@/assets/bus/bus.svg"; // Figma 的 12.5px 圖示：2 台的左邊那台、3 台以上都用這個檔
 import pairShape from "@/assets/bus/bus-pair-shape.svg";
-import pair1 from "@/assets/bus/bus-pair-1.svg";
 import pair2 from "@/assets/bus/bus-pair-2.svg";
 
 /** 三種標籤裡最寬的（3 台以上）：圓點 7.5＋短線 7.5＋膠囊 42.5。版面照這個寬度留位置，台數變了站名也不會移動 */
@@ -26,12 +25,12 @@ export function BusTypeIndicator({ count = 1 }: { count?: number }) {
           <span className="absolute left-0 top-[-0.04px] h-[20.037px] w-[39.107px]">
             <img src={pairShape} alt="" className="absolute inset-[-71.12%_-39.63%_-83.59%_-39.63%] block size-auto max-w-none dark:opacity-15" />
           </span>
-          <img src={pair1} alt="" width={12.5} height={12.5} className="absolute left-[3.75px] top-[3.75px] dark:invert" />
+          <img src={busSmall} alt="" width={12.5} height={12.5} className="absolute left-[3.75px] top-[3.75px] dark:invert" />
           <img src={pair2} alt="" width={12.5} height={12.5} className="absolute left-[22.5px] top-[3.75px] dark:invert" />
         </span>
       ) : count > 2 ? (
         <span className="flex shrink-0 items-center justify-center rounded-[25px] bg-[#f5f5f5] px-1.5 py-[3.5px] shadow-bus-tag dark:bg-[#494949]">
-          <img src={busMore} alt="" width={12.5} height={12.5} className="-me-0.5 dark:invert" />
+          <img src={busSmall} alt="" width={12.5} height={12.5} className="-me-0.5 dark:invert" />
           <span className="w-5 text-center font-mono text-xs font-medium leading-[1.5] text-text-primary tnum">×{count}</span>
         </span>
       ) : (

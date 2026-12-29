@@ -97,14 +97,13 @@
 |---|---|---|
 | 校園公車主畫面 | `#`（首頁） | campusBusHome 1:2623 |
 | 路線即時動態 | `#route-1`、`#route-2`、`#route-3`（平日假日同一頁） | busRouteOne／Two／ThreeRealtime 1:2665、1:2683、1:2701 |
-| 環線版測試頁 | `loop.html` | 用既有元件組成；環線本身不在 Figma |
 | 班表與規定 | `#info`（`#ride` 捲到乘車規定） | 由 busRouteInfo 1:1713 組成 |
 
 元件在 `src/components/bus/`，檔名對應 Figma 元件：BusNavigationHeader、BusRouteList（realtimeBusRow）、StationListWithProgress（含 busStatusBar、realtimeBusState、busRouteProgressWithState）、BusTypeIndicator、ArrivalStatus、BusRouteInfo、DepartureSchedule。路線軸上的車一律用 `BusMarker.tsx` 的 `Cars`，首頁、路線頁、介紹頁的動畫相同。
 
 停靠藍點（`BusMarker.tsx` 的 `StopGlow`）照 Figma realtimeBusState「Location=station, Status=in」畫（藍點用 CSS 陰影，不用 SVG 濾鏡，手機放大才不會有鋸齒）：`--vehicle` 藍點帶新擬態陰影，外圈是兩層白→藍的半透明柔光（不是實線外框）；到站擴散（`Ripple.ts`）也用同樣的柔光。首頁站距小，停靠中的車旁邊那段若有行駛中的車，停靠短條那一側不畫，避免兩段疊出接縫。藍條整趟是同一截：長度固定 34px（Figma 停靠是 36）、只往前移動，不在途中改長短；位置對齊螢幕像素。
 
-車的標示和站名的間距只有一個值：`BusTypeIndicator.tsx` 的 `TAG_GAP`（10px）。站名的起點以最寬的標籤（3 台以上「×N」）計算，每一列對齊，台數改變時站名不動；路線頁（手機、寬版）與環線共用。
+車的標示和站名的間距只有一個值：`BusTypeIndicator.tsx` 的 `TAG_GAP`（10px）。站名的起點以最寬的標籤（3 台以上「×N」）計算，每一列對齊，台數改變時站名不動；手機和寬版的路線頁共用。
 
 和 Figma 不同的地方：軸線欄由 63 加寬到 74，放得下多台車的標籤；識別色由綠改藍；切換器未選的字、標籤字與淺灰字加深，讓對比到 4.5:1。
 
@@ -188,22 +187,6 @@ Figma 有、本版不做：我的動線（個人課表卡）、鬧鐘提醒、�
 
 - 只跑一部分：`npm run motion -- '^home second'`。加新的操作時，把它加進 `src/check/cases.ts`。
 - 它用 Chromium 的手機模擬。iPhone 上狀態列與網址列的裁切、慣性滑動模擬不出來，仍以實機錄影為準。
-
-## 環線路線圖（測試中，`loop.html`）
-
-一條路線畫成一圈，去程、返程同時看得到。只有環線本身（`LoopMap.tsx`、計算在 `loop.ts`）是新的，其餘都用既有元件：
-
-| 畫面上的東西 | 用的元件 |
-|---|---|
-| 三條路線的切換 | SegmentedControl，按下直接換頁（不滑動） |
-| 站點 | StationListWithProgress 的 StopDot；站距窄時縮成 14px（Figma StationDot） |
-| 車 | StopGlow 放大到 24px，裡面放公車圖示 |
-| 狀態 | ArrivalSlot 三態：停靠中（車在站）／將進站（車正開往，淡藍）；在路上的那段由藍線表示 |
-| 一列 | 列高 58、numo-divider，同 Figma StationRow；列距由 80 縮成 64，九站的 2 路才能一個畫面看完 |
-
-- 藍 1 線：車剛走過的路，連回離開的站。藍 2 線：車接下來要走的路，畫到這個方向的終點；停在折返站時改往返程長出去。
-- 去程、返程的同名站共用一列，站名下方寫車往哪裡開。兩個方向都有車時，顯示比較急的那一個。
-- 返程的車占用行政大樓的膠囊時，發車時間改寫在站名下方，不會看不到。
 
 ## 標誌
 
