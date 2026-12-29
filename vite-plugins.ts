@@ -85,10 +85,12 @@ const POLICY = {
 
 const sha256 = (s: string) => `'sha256-${createHash("sha256").update(s).digest("base64")}'`;
 
-/** 給 HTML 加上 CSP：內嵌的程式與樣式用雜湊放行，其他一律不執行 */
-export function withCsp(html: string): string {
-  const inline = (tag: string) => [...html.matchAll(new RegExp(`<${tag}\\b(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)</${tag}>`, "g"))].map((m) => sha256(m[1]));
+/** 給 HTML 加上 CSP：內嵌的程式與樣式用雜湊放行，其他一律不執行。
+ *  unlocks：上鎖時（vite-lock.ts）解開後會寫進同一份文件的網頁，它的程式與樣式也要放行，並允許下載加密檔 */
+export function withCsp(html: string, unlocks = ""): string {
+  const inline = (tag: string) => [...(html + unlocks).matchAll(new RegExp(`<${tag}\\b(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)</${tag}>`, "g"))].map((m) => sha256(m[1]));
   const extra: Record<string, string[]> = { "script-src": inline("script"), "style-src": inline("style") };
+  if (unlocks) extra["connect-src"] = ["'self'"];
   if (!extra["script-src"].length) throw new Error("CSP：找不到內嵌的程式，雜湊會對不上");
   const policy = Object.entries(POLICY).map(([k, v]) => [k, ...(extra[k] ?? []), v].join(" ")).join("; ");
   const charset = '<meta charset="UTF-8" />';
