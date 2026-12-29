@@ -1,4 +1,4 @@
-// 正式頁（App.tsx）與環線版測試頁（loop/LoopPage.tsx）共用的後台：現在時間 → 班表狀態 → 即時資料 → 車輛位置。
+// 正式頁（App.tsx）的後台：現在時間 → 班表狀態 → 即時資料 → 車輛位置。
 import { useEffect, useMemo, useState } from "react";
 import type { Route, Season } from "./data";
 import { DAYS, compute, liveWindow, routesOn, seasonsOn, taipeiClock, type DayKey } from "./logic";

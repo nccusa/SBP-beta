@@ -122,7 +122,7 @@ export function StationListWithProgress({ stops, spots, known, departure, firstS
 
 /** Figma realtimeBusState：站點的內凹圓點；車正開往這一站（將進站）時淡藍（和首頁路線圖一致） */
 export function StopDot({ mark, className, style }: { mark?: Mark; className?: string; style?: CSSProperties }) {
-  // 和示範頁同一種畫法：底下是不透明的內凹灰點，上面疊一顆不透明的淡藍圓，整顆淡入淡出（不用半透明色）。
+  // 底下是不透明的內凹灰點，上面疊一顆不透明的淡藍圓，整顆淡入淡出（不用半透明色）。
   // 灰點會蓋住藍線的端點（藍線畫在站點底下）。停靠的藍點由車畫，疊在這上面。
   const pale = mark === "soon";
   return (

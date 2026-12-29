@@ -26,7 +26,7 @@ function InfoRow({ k, children }: { k: string; children: ReactNode }) {
 }
 
 /**
- * 停靠站小型路線圖（docs/polish-1-review.md B6）：和首頁路線圖同一種軸線與站點。
+ * 停靠站小型路線圖：和首頁路線圖同一種軸線與站點。
  * 每站一列，上山、下山各一條軸；不停的站沒有點，折返站加標籤。畫面給眼睛看，旁白讀下方的文字清單。
  */
 function StopsMap({ r }: { r: Info }) {

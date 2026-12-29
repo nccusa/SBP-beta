@@ -141,9 +141,9 @@ type Pose<K extends string> = Record<K, number>;
 
 /**
  * 一台車的動畫：React 只在資料改變時換目標，每一格由時鐘算出新的值交給 paint 直接寫 style。
- * 直線軸（RailCar）和環線（LoopMap.tsx）共用，差別只在 paint 怎麼把值畫出來。
+ * 怎麼把值畫出來由 paint 決定（RailCar）。
  * speed：各個值的彈簧快慢；moved 表示這次換了路段（離站、進站、離場），同一段路上的新 GPS 是 false。
- * settle：換目標前調整目前的值（環線繞完一圈時把長度接回起點）。
+ * settle：換目標前調整目前的值。
  */
 export function useMotion<K extends string>({ origin, to, leg, speed, paint, settle, glide }: {
   origin: Pose<K>;
@@ -259,7 +259,7 @@ function RailCar({ car, ys, badge, tag, size, trim }: { car: Car; ys: number[]; 
       tagEl.current.style.transform = `translate(${-3.75 + (TAG_DOCK + 3.75) * k}px, ${y}px) translateY(-50%)`;
     }
     if (badgeEl.current) badgeEl.current.style.transform = `translateY(${p.dotAt}px)`;
-    // 到站完成：外圈擴散一次（延遲 = 長出延遲 + 長出時間的 40%，和示範頁一致）
+    // 到站完成：外圈擴散一次（延遲 = 長出延遲 + 長出時間的 40%）
     if (p.seq !== seen.current) {
       seen.current = p.seq;
       if (dot.current && p.seq > 0 && !isHidden(wrap.current)) spread(dot.current, TUNING.growDelay + TUNING.grow * 0.4, size * 1.64);
