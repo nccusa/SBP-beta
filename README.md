@@ -26,15 +26,6 @@ npm run build    # 產生 dist/
 
 `dist/` 是純靜態檔案，可以放到任何主機。`vite-plugins.ts` 會在建置時替正式頁加上內容安全政策（CSP），**加新的外部服務時要一起改那裡的 `POLICY`**，否則瀏覽器會擋下；標籤上的 `style="…"` 也會被擋，樣式用 class 或 React 的 `style`。
 
-## 密碼
-
-正式站要輸入密碼才能打開。部署時 `vite-lock.ts` 用 AES-256-GCM 把整頁加密成 `page.bin`，首頁換成 `lock.html`，輸入密碼後在瀏覽器裡解密；同一個瀏覽器只要輸入一次。
-
-- 密碼放在 GitHub 的 Settings → Secrets and variables → Actions，名稱 `SITE_PASSWORD`，至少 8 個字，分大小寫。沒設定就不會部署。
-- 換密碼：改掉 `SITE_PASSWORD`，再到 Actions 手動執行一次 Deploy。所有人都要輸入新密碼。
-- 本機看上鎖的樣子：`SITE_PASSWORD=至少八個字 npm run build && npm run preview`。平常的 `npm run dev`、`npm run build` 不上鎖。
-- 上鎖的只有網站。這個程式庫是公開的，程式、班表與 `data/events/` 仍然看得到。
-
 ## 畫面
 
 | 網址 | 內容 |
