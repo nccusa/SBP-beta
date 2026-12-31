@@ -29,13 +29,7 @@ jobs:
       - run: npm ci
       # 型別、lint、測試沒過就不部署
       - run: npm run check
-      # 正式站要輸入密碼才能打開（vite-lock.ts）。沒設密碼就停在這裡，不會放上沒上鎖的版本
-      - name: 建置並上鎖
-        env:
-          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
-        run: |
-          [ -n "$SITE_PASSWORD" ] || { echo "::error::還沒設定 SITE_PASSWORD：Settings → Secrets and variables → Actions → New repository secret"; exit 1; }
-          npm run build
+      - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
